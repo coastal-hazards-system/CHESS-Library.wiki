@@ -54,7 +54,7 @@ R2%     = min(R2%_a , R2%_max)          if R2%_max > 0
 
 R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is referenced to a fixed datum.
 
-**Validity note in-code:** for slopes flatter than 1:10 (`cot α < 0.1`), R2% is not computed and the routine leaves the response undefined for that case ("1:10 is outside the range of validity for the EurOtop equations," per in-code comment).
+**Validity note in-code:** for slopes shallower than 1:10 (`cot α < 0.1`), R2% is not computed and the routine leaves the response undefined for that case ("1:10 is outside the range of validity for the EurOtop equations," per in-code comment).
 
 ## Parameters
 
