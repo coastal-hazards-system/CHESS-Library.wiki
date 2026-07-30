@@ -10,19 +10,7 @@ The mean overtopping discharge rate per unit crest length (`q`) quantifies the a
 
 ## Conceptual diagram
 
-```
-        Hm0, Tm-1,0                     overtopping jet
-        (incident wave)  ▶▶▶▶▶▶        ┌──────► q  [discharge / time / crest length]
-                          ▶▶▶▶▶▶▶▶╲     │
-                                   ╲    ▼
-      SWL ════════════════════════▶╲═══■═══════════════  landward side
-      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~╲  crest (crest_elevation, crest_width)
-                                      ╲
-                        Rc (freeboard) ╲
-                                        ▼
-       toe_elevation ──────────────────■───────────  seaward slope cot(α) (Types 1,3,4)
-                                                       or vertical wall (Type 2)
-```
+![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, incident wave forcing, and the overtopping jet arcing over the crest to the landward side with discharge rate q](images/eurotop-q-cross-section.png)
 
 For a negative freeboard (submerged crest, `Rc < 0`) the structure is treated as a broad-crested weir and an unconditional overflow discharge is added regardless of wave action.
 
@@ -89,3 +77,7 @@ Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherev
 ## Output units — note on ambiguity
 
 The function's own header docstring documents the discharge output as `q_final ... [cm./s./m]`, and the downstream nappe-response function (`floodwall_nappe_response.m`) explicitly treats `q` as **liters per second per meter** (`q = q / 1000` to obtain m³/s/m before further use). However, the discharge formulas themselves (`√(g·Hm0³) · coefficient`) are the standard EurOtop SI forms that yield **m³/s per m** directly with no explicit ×1000 unit conversion applied anywhere between this function and its callers. This is a genuine ambiguity in the source documentation/units convention rather than something that can be confidently resolved by reading the code alone — treat the numeric value of `q` as consistent with whatever convention `floodwall_nappe_response.m` and `Q_vol` integration assume (L/s/m), but be aware the underlying formula is dimensionally an SI m³/s/m expression.
+
+## References
+
+- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `Eurotop_r2p_q_Final.m`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)

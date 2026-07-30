@@ -10,17 +10,7 @@ The wave transmission coefficient `Kt` is the ratio of the transmitted wave heig
 
 ## Conceptual diagram
 
-```
-      Hm0 (incident)  ▶▶▶▶▶▶▶
-                             ╲
-                              ╲          Rc (freeboard)
-                               ╲        ▲
-      SWL ══════════════════════╪════════╪══════════            Hm0t (transmitted)
-      ~~~~~~~~~~~~~~~~~~~~~~~~╲          │                       ▶▶▶▶▶▶
-                                ╲ tan α   ▼         B (crest width)
-       toe ──────────────────────■───────┴────────────■───────
-                            seaside slope        crest        Hm0t = Hm0 · Kt
-```
+![Cross-section of a structure with incident wave Hm0 on the seaside, Rc freeboard, crest width B, and the transmitted wave Hm0t on the landward side equal to Hm0 times Kt](images/wave-transmission-cross-section.png)
 
 ## The equation
 
@@ -69,3 +59,11 @@ Hm0t = Hm0 · Kt                (LCS workflow 3, deterministic single-realizatio
 - The commented-out alternative branches (vertical wall via Goda/Alberti et al.; conventional rubblemound and reef forms per CEM; Goda LCS effective-width form) are documented in the file but **not active** in the current dispatch — only the general EurOtop rough-slope formula runs.
 - The commented-out code also notes an oblique-wave attenuation term (`Kt = 0` for `|β| > 0.70` rad) that is likewise inactive; wave obliquity is not applied to the active `Kt` calculation.
 - No structure-type switch is exercised at runtime — the same formula is applied regardless of `struc_type`, aside from the `tan α = 0` fallback for structures without a defined slope.
+
+## References
+
+The function header lists three candidate formulations that were compared during development; only the second is active in the current dispatch (see The equation), but all three are recorded here since the file cites them as the basis for the comparison:
+
+- EurOtop. Cited in-code as "**EurOtop II Manual** pg 65, Eq 4.7" — this is presumed to be the same document cited elsewhere in this library as *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual* (2018) — see the References section on [[EurOtop Wave Runup R2p]] — but this file refers to it as "EurOtop II" without restating the year, so the exact edition intended is not independently confirmed to be the 2018 manual from this file alone.
+- U.S. Army Corps of Engineers (USACE). *Coastal Engineering Manual (CEM)*, EM 1110-2-1100. Washington, DC: USACE. Cited in-code as "CEM Table VI-5-15, pg VI-5-47." Per the file's own comparison notes, the developer found this formulation "not reasonable" against Midbay project data and it is not active in the current dispatch. No specific CEM publication date/part printing is stated in-file.
+- Goda, Y. *Random Seas and Design of Maritime Structures.* Cited in-code as "Goda LCS (originally from Goda and Ahrens) pg 150, Eq 3.60–3.62, Random Seas and Design of Maritime Structures" — no year or publisher given in this file. This book is commonly published by World Scientific (originally 1985, revised 2000 2nd edition); the specific edition/year is not stated in-file and is not confirmed here. Not active in the current dispatch. See also the related, separately-sourced "Goda, 1995" breaker-formula citation discussed on [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] and [[Damaging Depth]] — the file does not tie these two Goda citations together, so they are documented as distinct, unconfirmed-to-be-identical sources.

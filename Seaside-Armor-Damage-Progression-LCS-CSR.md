@@ -10,25 +10,7 @@ Rather than sizing armor stone for a target damage level (as [[Melby Seaside Arm
 
 ## Conceptual diagram
 
-```
-      Hm0, Tm  ▶▶▶▶▶▶▶
-                      ╲
-                       ╲     Rc (freeboard)
-                        ╲   ▲
-      SWL ═══════════════╪══╪═══   ▲
-      ~~~~~~~~~~~~~~~~~~~╲          │ h (depth at toe)
-                           ╲cot α   │
-                            ╲=slope │
-       toe_elevation ─────────■────▼──── crest (crest_elevation)
-                    seaside armor, existing Dn50 = SDn
-                    (from structure.seaside_mass — fixed, not solved for)
-
-      S(t)   ▲  damage number accumulation over a life cycle
-             │        ___repair (if S > limit state)___
-             │       /                                  \___
-             │  ____/                                        \___
-             └──────────────────────────────────────────────────► t (storms in life cycle)
-```
+![Two-panel figure: left panel is a cross-section of the seaside armor slope with SWL, Rc, toe/crest elevations, and the existing (fixed) armor stone size SDn; right panel is a schematic S(t) damage-accumulation curve over a life cycle showing damage rising then dropping at a repair event](images/seaside-damage-progression.png)
 
 ## The equation
 
@@ -105,3 +87,14 @@ else:
 
 - **Submerged-crest damage is not actually computed.** The `Rc < 0 && compute_S_submerged == 1` branch contains only a commented-out call to a `submerged_armor_stone_damage.m` function (present in the repository but not wired into any active dispatch) and a lengthy explanatory comment describing the intended approach (a "potential damage" `S_pot` scaled by the square-root-of-time rule from a reference of `Nref = 3000` waves). As currently implemented, this branch simply carries forward the previous damage state (`S = S_last`) — i.e., no new seaside damage accrues while the crest is submerged, regardless of the `csr_compute_S_submerged` setting.
 - This function is called twice per timestep in `stormsim_csr_dpa.m` — once for the "with repairs" damage track and once for the "no repairs" track — each maintaining an independent damage-state history.
+
+## References
+
+Full citation list transcribed from `stormsim_csr_dpa.m`'s "RELEVANT PUBLICATIONS" header block:
+
+- Melby, J. A. 1999. *Damage Progression on Breakwaters.* PhD dissertation. Newark, Delaware: University of Delaware.
+- Melby, J. A. 2009. "Time-Dependent Life-Cycle Analysis of Coastal Structures." *Proceedings of Coastal Structures 2007*, 1842–1853. Singapore: World Scientific.
+- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE.
+- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119.
+- Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." *Coastal Engineering 2004*, 3481–93. World Scientific Publishing Company. (Listed in the same source-material block; governs the leeside counterpart of this module — see [[Leeside Armor Damage Progression LCS CSR]] — not the seaside formulation on this page, but reproduced here for completeness since both share the same header block.)
+- Applied in: Gonzalez, Victor M., et al. 2020. "Alabama Barrier Island Restoration Assessment Life-Cycle Structure Response Modeling." ERDC/CHL TR-20-5. Vicksburg, MS: U.S. Army Engineer Research and Development Center.

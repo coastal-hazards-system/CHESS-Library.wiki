@@ -10,26 +10,7 @@ Goda's pressure formula estimates the wave-induced hydrodynamic and hydrostatic 
 
 ## Conceptual diagram
 
-```
-                    η* (max wave crest elevation above SWL)
-                     ▲
-                     │
-   P2 ◄──────────────┤  top of wall (hw = wall_bottom_elevation + crest_elevation)
-      \              │
-       \             │
-        \            │  wall face
-   SWL ══\═══════════╪══════════════════   P1 ◄── dynamic pressure at SWL
-          \          │
-           \         │
-            \        │  d = water depth at wall base
-   P3 ◄──────\        (top of berm / rubble mound in front of wall)
-              \______│____________________
-               ▲                          wall base (toe/heel)
-               │
-              Pu (uplift pressure, seaward edge of base)
-
-   hs = seaward (toe) water depth       Bm = berm width       m = cot(berm slope)
-```
+![Vertical wall pressure diagram showing the P2/P1/P3 pressure trapezoid on the seaward wall face, uplift pressure Pu at the seaward heel, the berm in front of the wall, and SWL, d, hs, Bm, and eta-star labels](images/goda-pressure-diagram.png)
 
 ## The equation
 
@@ -113,3 +94,8 @@ where `γw = ρw·g` is the specific weight of water, and `λ1, λ2, λ3` are lo
 - Moments are computed about the heel of the caisson in the underlying formulation; the code comments flag that this simplification may not be appropriate for a floodwall whose actual rotation point depends on geotechnical failure geometry.
 - The breaker index (0.6, embedded in the `Hb/Lo` Goda 1995 formula) and the design wave height factor (1.8) are hard-coded rather than exposed as user inputs — flagged as a known limitation in developer comments in the source.
 - The P1 function's own output variable is named `p1dyn` (dynamic pressure), but its header comment labels it "total pressure at still water level." No separate hydrostatic term is added to P1 anywhere in the code, so despite the "total" label, `Resp.p1` as computed is the dynamic component only.
+
+## References
+
+- U.S. Army Corps of Engineers (USACE). *Coastal Engineering Manual (CEM)*, EM 1110-2-1100. Washington, DC: USACE. Cited in-code (both `goda_forces_on_vertical_p1.m` and `goda_forces_on_vertical_p2p3.m`) as "Table VI-5-53 and Table VI-5-55 in the CEM," identifying Part VI, Chapter 5 ("Fundamentals of Design"). **Incomplete citation:** neither file states a specific publication/revision date for the CEM edition used — the CEM was issued in parts between 2002 and 2008 and has been reprinted since; the source does not indicate which printing these table numbers were verified against.
+- Goda, Y. 1995. Cited in-code only as the inline comment `%Goda, 1995` attached to the depth-limited breaking wave height formula (`HbonLo`) shared by this function and [[Damaging Depth]]. **Incomplete citation:** no title, journal, or publisher is given in either source file. This is very likely (but not confirmed in-file) the same breaker-depth relation published in Goda's book *Random Seas and Design of Maritime Structures* (World Scientific), which is cited by title (without a year) elsewhere in the library — see the References section on [[EurOtop Wave Transmission Kt]] — but the two in-code citations are never explicitly tied together, so treat the "1995" date and the book title as unconfirmed to belong to the same edition.

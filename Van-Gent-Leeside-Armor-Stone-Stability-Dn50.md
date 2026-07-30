@@ -1,6 +1,6 @@
 # Van Gent Leeside (Rear-Side) Armor Stone Stability (Dn50)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m`, dispatched from `compute_structure_response.m`. Depends on `z1p_calc.m` and `u1p_calc.m`.
+**Source:** `StormSim_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m`, dispatched from `compute_structure_response.m`. Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applies to:** `struc_type = 3` (Rubblemound) only.
 **Enable flag:** `config.compute_dn50_leeside`
 
@@ -10,26 +10,13 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 
 ## Conceptual diagram
 
-```
-      Hm0, Tm-1,0  ▶▶▶▶▶
-                        ╲          z1% (1%-exceedance run-up)
-                         ╲          ▲
-                          ╲         │  u1% (1%-exceedance crest velocity)
-      SWL ═════════════════╲════════╪══════════►►►  overtopping flow across crest
-      ~~~~~~~~~~~~~~~~~~~~~~╲       │  ┌── crest_width ──┐
-                              ╲cot α │  │                 ╲
-                               ╲=slope  │                  ╲  leeside slope
-                                ╲       ▼                   ╲  cot(leeside_slope)
-       toe_elevation ────────────■─────────────────────────────■──
-                          seaside slope       crest (Rc = freeboard)   leeside armor, Dn50_Lee
-                                                                       (this page solves for it)
-```
+![Full cross-section of a rubblemound structure showing the seaside slope, crest with z1% run-up and u1% crest velocity, overtopping flow across the crest, Rc freeboard, and the leeside slope armored with Dn50_Lee](images/van-gent-leeside-cross-section.png)
 
 ## The equation
 
 Source: header comment attributes authorship to Jeff Melby (May 2012), modified by Abigail Stehno (Dec 2020 / Nov 2021). The function name and formulation (crest velocity `u1p`, empirical coefficients `K_ls1`/`K_ls2`, exponent `r`) match the **Van Gent & Pozueta rear-side stability method**, which is explicitly cited by name in the companion function `leeside_armor_stone_damage.m` ("Armor damage based on Melby revision of van Gent, M., and Pozueta, B. (2004)...") and in `stormsim_csr_dpa.m`'s reference list: *Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." Coastal Engineering 2004, 3481–93.* Note: this file's own header comment block is a verbatim copy of the seaside Dn50 file's header (still crediting "Jeff Melby") and does not itself name Van Gent — the Van Gent/Pozueta attribution is inferred from the matching formulation and explicit citations in the sibling files described above, not from this file's own header.
 
-**1%-exceedance run-up and crest velocity** (see `z1p_calc.m` / `u1p_calc.m`; also used by [[Leeside Armor Damage Progression LCS CSR]]):
+**1%-exceedance run-up and crest velocity** (see [[Wave Runup Exceedance z1p]] / [[Crest Velocity Exceedance u1p]]; the same helper functions, called with the same seaside-slope argument, are also used by [[Leeside Armor Damage Progression LCS CSR]] — see its equation section):
 
 ```
 z1% = z1p_calc(Hsig, Tm-1,0, Rc, cot(seaside_slope), g)
@@ -72,3 +59,10 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 ## Notes / limitations (from in-code comments)
 
 - Several validity-range checks are present in the source but commented out (not enforced): `Nz ≥ 4000`, `0.3 ≤ Rc/Hsig ≤ 6`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, and a relative run-up bound involving `γf`. Because these checks are inactive, `γf` is currently passed into the function but does not affect the computed `Dn50_Lee`.
+
+## References
+
+- **Attribution is inferred, not confirmed from this file's own text.** `van_gent_Dn50_leeside_stability.m`'s header is a verbatim copy of the seaside Dn50 file's header — it credits "Jeff Melby, May 2012" (modified by Abigail Stehno, Dec 2020/Nov 2021) and does not itself name Van Gent, Pozueta, or any specific rear-side-stability publication anywhere in the file. The Van Gent & Pozueta attribution below is inferred from the matching formulation (crest velocity `u1p`, coefficients `K_ls1`/`K_ls2`, exponent `r`) and from explicit citations found in this function's *sibling* files, not from this file's own header or comments:
+  - Van Gent, M., and B. Pozueta. 2004. Cited by title *"?"* — the literal title field is left as an unfilled placeholder (`"?"`), as is the page range (`?`) — in the header of `leeside_armor_stone_damage.m`: *"Armor damage based on Melby revision of van Gent, M., and Pozueta, B. (2004). '?,' Proc. of Coastal Structures 2003, ASCE, Reston, VA, ?."* This citation is genuinely incomplete in the source itself, not just abbreviated here.
+  - Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." *Coastal Engineering 2004*, 3481–93. World Scientific Publishing Company. — a complete citation, transcribed from `stormsim_csr_dpa.m`'s "RELEVANT PUBLICATIONS" list.
+- Given the above, treat the Van Gent/Pozueta attribution for `van_gent_Dn50_leeside_stability.m` specifically (as opposed to its sibling CSR-DPA function) as a well-supported inference rather than an in-file-confirmed citation.

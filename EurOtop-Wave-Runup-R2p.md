@@ -10,24 +10,7 @@ The 2% run-up height (R2%) is the vertical elevation, above the still water leve
 
 ## Conceptual diagram
 
-```
-                                   R2% ▲  (2% run-up elevation,
-                                       |   exceeded by only 2% of waves)
-                                     . '
-                                   .   '
-                    Hm0, Tm-1,0  .     '
-                    (incident   .      '
-                     wave)     .       '   cot(α) = seaside_slope
-                               .        '
-      SWL ══════════════════.═══════════'══════════════  (still water level)
-      ~~~~~~~~~~~~~~~~~~~~~.             '
-                           .              '
-                          .    Rc (freeboard = crest_elevation - SWL)
-                         .                 '
-                        .                   ▼
-       toe_elevation ──┴────────────────────■───── crest_elevation, crest_width
-                          seaward slope     (structure crest)
-```
+![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
 
 ## The equation
 
@@ -93,3 +76,7 @@ R2% is also reported as an elevation, `R2p_SWL = R2% + SWL`.
 - Does not model battered (sloped-face) walls.
 - Wave characteristics are assumed to be measured/transformed to the structure toe.
 - Thin run-up layers (below ~2 cm thickness) are not counted toward R2%.
+
+## References
+
+- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `Eurotop_r2p_q_Final.m`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)

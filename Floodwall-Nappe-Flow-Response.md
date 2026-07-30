@@ -10,23 +10,7 @@ When water overtops a floodwall, it leaves the crest as a falling jet ("nappe") 
 
 ## Conceptual diagram
 
-```
-                    h_wall (wall crest height, wall_bottom_elevation + crest_elevation)
-                        │
-        Hm0  ▶▶▶▶▶▶▶▶▶  │  q (overtopping discharge)
-                        ▼
-      SWL ══════════════■═══╗
-      ~~~~~~~~~~~~~~~~~~║    ╲   θ_low (lower jet trajectory angle)
-                         ║     ╲___
-                         ║         ╲___  θ_up (upper jet trajectory angle)
-                         ║             ╲___
-      landward ground ───╨────────X_low────X_up──────────►  distance from wall
-                              │◄── Bx ──►│
-                                   │
-                              X_c_surge (center of impact zone)
-                              Bjet (impinging jet width)
-                              Vjet (jet entry velocity), Fjet (impact force/length)
-```
+![Floodwall nappe jet trajectory diagram showing the overtopping jet arcing from the wall crest to the landward ground, with lower/upper trajectory angles, X_low/X_up landing distances, impact footprint width Bx, and jet width/velocity/force labels](images/nappe-jet-trajectory.png)
 
 ## The equation
 
@@ -75,3 +59,7 @@ Fjet = ρw · Bjet · Vjet²                                (impact force per un
 - The empirical coefficients A, B, C, D are hard-coded and specific to this formulation; no sensitivity/validity range is documented in-file.
 - The file also carries a block of alternative/candidate formulas (e.g., an `X_c_wave` distance using an assumed jet velocity `v1 = 3·√(g·toe)`) that are commented out and explicitly noted as **"PARAMETERS NOT FOUND IN TR-21-15 Appendix F"** — i.e., abandoned/unimplemented alternatives, not part of the active calculation.
 - `θ_center` is explicitly noted in-code as "Did Not Find This In TR 12-15" (a derived average, not something drawn directly from the source report).
+
+## References
+
+- **Incomplete citation — flagged explicitly.** The only source identification anywhere in `floodwall_nappe_response.m` is the in-code comment `% COMPUTE WALL NAPPE RESPONSE (AS PER TR-21-15)`, plus later comments referencing "TR-21-15 Appendix F" and (with an inconsistent number) "TR 12-15." No report title, author, publisher, or full ERDC/CHL series designation is given anywhere in the file. A report numbered "TR-21-15" (consistent with an ERDC-CHL technical report numbering convention, e.g. `ERDC/CHL TR-21-15`) could not be independently confirmed or titled from this codebase alone. Do not cite this as a complete reference — it is recorded here exactly as it appears in-code, as an acknowledged gap rather than a resolved citation.

@@ -12,20 +12,7 @@ This is not an independent empirical formulation from the coastal engineering li
 
 ## Conceptual diagram
 
-```
-   q(t)  [discharge rate]
-    ▲
-    │        ___
-    │       /   \
-    │      /     \___
-    │     /          \___
-    │  __/                \____
-    └──────────────────────────────► t (storm duration)
-    │◄──────── dt (per-timestep) ──►│
-
-   Q_vol = Σ [ q(t) · dt(t) ]   over the full storm timeseries
-         = shaded area under the q(t) curve
-```
+![Schematic q(t) storm hydrograph curve with the area under the curve shaded to represent Q_vol as the time-integral of discharge, with a dt per-timestep marker](images/q-vol-time-integral.png)
 
 ## The equation
 
@@ -48,3 +35,7 @@ where the sum is taken over all timesteps of a given storm/life-cycle realizatio
 
 - Because `Q_vol` is a straightforward numerical integral of `q`, the same output-unit ambiguity noted on the [[EurOtop Overtopping Discharge q]] page (L/s/m vs. m³/s/m) propagates directly into `Q_vol`'s units (volume per unit crest length, either L/m or m³/m depending on which convention `q` is actually in).
 - Only produced for response-based (RB) workflows operating on storm timeseries data; peak-only forcing datasets will not trigger this calculation.
+
+## References
+
+`Q_vol` has no independent literature citation of its own — it is computed inline in `compute_structure_response.m` as a direct numerical time-integral of `q`, with no separate formula or reference cited at that computation site. Its governing physics is entirely inherited from the discharge formula it integrates; see the References section on [[EurOtop Overtopping Discharge q]] (EurOtop 2018 manual).

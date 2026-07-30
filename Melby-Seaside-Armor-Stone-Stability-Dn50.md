@@ -10,20 +10,7 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 
 ## Conceptual diagram
 
-```
-        Hm0, Tm  ▶▶▶▶▶▶▶
-                        ╲
-                         ╲     Rc (freeboard)
-                          ╲   ▲
-                           ╲  │
-      SWL ═══════════════════╪══════   ▲
-      ~~~~~~~~~~~~~~~~~~~~~~~╲          │ h (water depth at toe)
-                               ╲ cot(α) │  = SWL − toe_elevation
-                                ╲=slope │
-                                 ╲      │
-       toe_elevation ─────────────■────▼──── crest (crest_elevation)
-                          seaside armor layer, stone size Dn50 (this page solves for it)
-```
+![Cross-section of a rubblemound structure's seaside armor slope showing SWL, Rc freeboard, h water depth at the toe, toe and crest elevations, incident wave forcing, and the seaside armor layer sized for Dn50](images/melby-seaside-cross-section.png)
 
 ## The equation
 
@@ -88,3 +75,10 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 ## Notes
 
 - A commented-out "Low Crested" block (Burcharth et al. 2006, Eq. 5, valid for `-3 ≤ Rc/Dn50 < 2`) is present in the file but inactive; the active LCBW path in the current codebase is [[Melby Low Crested Breakwater Stability]] instead.
+
+## References
+
+- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119. — the critical wave steepness term (`smc = cot(α)^-3`) is explicitly annotated in-code as "Melby & Kobayashi (2011)"; the full citation is transcribed from `stormsim_csr_dpa.m`'s "RELEVANT PUBLICATIONS" list, which documents the same underlying momentum-flux/damage methodology family.
+- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE. — the momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach cited under this title/venue in `stormsim_csr_dpa.m`'s reference list; not independently re-cited inside `melby_Dn50_seaside_stability.m` itself.
+- Melby, J. A. Author attribution ("Written by Jeff Melby May 2012") per this file's own header, modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. No specific paper title is attached to this authorship credit in the file itself — it is a general authorship/revision-history note, not a citation to a specific publication.
+- A commented-out, inactive alternative low-crested block in this same file cites **Burcharth et al. 2006, Eq. 5** (per CEM) by author/year only — no full title given in-code; not used by the active dispatch (see [[Melby Low Crested Breakwater Stability]] for the active LCBW path) and not independently verified here.

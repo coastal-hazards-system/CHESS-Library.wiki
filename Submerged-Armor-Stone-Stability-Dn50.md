@@ -10,18 +10,7 @@ The seaside (Melby) and leeside (Van Gent) armor stability formulas are only val
 
 ## Conceptual diagram
 
-```
-      Hm0, Tp  ▶▶▶▶▶▶▶
-                      ╲
-                       ╲                     ▲
-      SWL ════════════════════════════════   │  Rc < 0  (crest below SWL — submerged)
-      ~~~~~~~~~~~~~~~~~~╲   overflow  ▼▼▼▼    │
-                          ╲ ▼▼▼▼▼▼▼▼▼▼▼▼▼▼    ▼
-                           ■══════════════■      ◄── crest (submerged), height hc above seabed
-                          ╱                  ╲
-                         ╱ h (total depth)     ╲
-       seabed ──────────┴──────────────────────┴──── Dn50 sized for depth-limited submerged flow
-```
+![Cross-section of a fully submerged rubblemound crest below SWL, showing overflow across the crest, Rc less than zero, total water depth h, crest height hc above the seabed, and armor sized for depth-limited submerged flow](images/submerged-armor-cross-section.png)
 
 ## The equation
 
@@ -64,3 +53,8 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."
 - The 2/18/26 revision explicitly removed a previously-implemented CEM Table VI-5-24 low-crested formula due to a discontinuity artifact at SWL — flagged here as a recent, deliberate change to the stability approach for submerged/low-crested armor.
 - This function is the same one invoked from within the [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] response chains in `compute_structure_response.m` — it does not have its own standalone `config.compute_*` flag beyond `compute_dn50_submerged`, which gates both seaside and leeside submerged corrections.
+
+## References
+
+- van der Meer, J. W., and I. F. R. Daemen. 1994. Cited in-code only as "the vdM and Daemen 1994 paper" (and, per-equation, "Equation 8/10/11 in v&D paper") — no title or journal is given anywhere in `submerged_stone_armor_stability.m`. The submerged-stone-size formula (`Dn50_sub`) is stated in-code to be a rearrangement of that paper's Equation 11. The commonly cited paper matching this description and date is "Stability and Wave Transmission at Low-Crested Rubble-Mound Structures," *Journal of Waterway, Port, Coastal, and Ocean Engineering* (ASCE) 120(1): 1–19 — supplied here from general literature knowledge, **not confirmed by the source file itself**, which gives only the author-abbreviation-plus-year shorthand.
+- U.S. Army Corps of Engineers (USACE). *Coastal Engineering Manual (CEM)*, EM 1110-2-1100. Washington, DC: USACE. In-code comments cite the active submerged-armor formula to "CEM Table VI-5-25" (spectral/Ahrens stability number) and note that a previously active **CEM Table VI-5-24** low-crested formula was deliberately removed (JAM revision, 2/18/26–4/9/26) due to a discontinuity artifact at SWL. No specific CEM publication date/part printing is stated in-file — see the same caveat on [[Goda Vertical Wall Pressures P1 P2 P3 Pu]].

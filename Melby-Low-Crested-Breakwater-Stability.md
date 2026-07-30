@@ -10,17 +10,7 @@ This is a dual-purpose stability check for a low-crested breakwater (LCBW) crest
 
 ## Conceptual diagram
 
-```
-        Hm0  ▶▶▶▶▶▶▶
-                    ╲
-                     ╲          Rc (freeboard; can be ≤ 0 for a low-crested/submerged crest)
-                      ╲        ▲
-      SWL ═══════════════▲═════╪═══════════   (Rc measured from crest to SWL)
-      ~~~~~~~~~~~~~~~~~~╱      │
-                        ╱       ▼
-       toe ────────────┴────────■──── crest — armor sized with Dn50_LCBW, or
-                                        checked for stability via FS_LCBW
-```
+![Cross-section of a low-crested breakwater with the crest near or below SWL, showing Rc freeboard (which can be negative) and the crest armored/checked with Dn50_LCBW or FS_LCBW](images/lcbw-cross-section.png)
 
 ## The equation
 
@@ -72,3 +62,7 @@ end
 
 - The academic/technical source of this specific empirical fit (the `a = 0.567`, `b = 1.5` coefficients and the Dn50/stability-number relation) is **not identified anywhere in the source file**. It is attributed informally to "Melby" only through comments in the calling function (`compute_structure_response.m`), which describe it as a project-specific ("Midbay") addition rather than citing a publication. Treat the specific literature source as unconfirmed.
 - A related, explicitly-cited low-crested formula (Burcharth et al. 2006, Eq. 5, CEM-referenced) exists in a commented-out block inside [[Melby Seaside Armor Stone Stability Dn50]] but is not the active LCBW path — it is not wired into the current dispatch logic.
+
+## References
+
+**No citation found in source.** `melby_low_crested_stability.m` carries no header, license-style comment block, author line, date, or literature reference of any kind — it is the only equation file surveyed across this wiki with zero in-file attribution. The only indication of provenance anywhere in the codebase is informal: `compute_structure_response.m` labels the call site "Melby addition for LCBW" in a code comment, and describes it as a project-specific ("Midbay") fix rather than citing a publication. No author, title, or year can be honestly attributed to this equation from the source alone. If a literature source exists for the `a = 0.567`, `b = 1.5` coefficients, it has not been located in this codebase and should be confirmed independently (e.g., with the original developer) before being cited externally.

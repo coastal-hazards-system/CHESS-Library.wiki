@@ -10,20 +10,7 @@ Damaging depth is the total water column height, from the topographic/ground sur
 
 ## Conceptual diagram
 
-```
-                       ▲  Hc (controlling/highest-1% wave height,
-                       │   depth-limited by Goda's breaker equation)
-                     0.7·Hc
-                       │
-      DamDepthElev ────┤ ◄── top of controlling wave crest above datum
-                       │
-      SWL ═════════════╪═══════════════
-      ~~~~~~~~~~~~~~~~~│
-                        │
-      SPdepth ──────────┴──────────────  savepoint / topographic reference depth (datum)
-
-      DamDepth = DamDepthElev + SPdepth   (damaging depth measured from grade)
-```
+![Vertical elevation stack showing SPdepth at the seabed/datum, SWL above it, and DamDepthElev at SWL plus 0.7 times Hc, with DamDepth measured from grade](images/damaging-depth-diagram.png)
 
 Note: this response is computed independent of `structure.*` geometry (no crest elevation or slope is used) — it characterizes the forcing/environment at the CHS save point, not a specific structure's response to it.
 
@@ -57,3 +44,7 @@ DamDepth     = DamDepthElev + SPdepth
 
 - The file is explicitly labeled `***ALPHA VERSION ** FOR INTERNAL TESTING ONLY***` in its own header — treat outputs as provisional pending further validation.
 - Unlike every other response on this wiki, damaging depth does not reference any `structure.*` geometry field — it is purely a forcing/bathymetry-derived hazard, not a structure performance metric.
+
+## References
+
+- Goda, Y. 1995. Cited in-code only as the inline comment `%Goda, 1995` attached to the depth-limited breaking wave height formula (`HbonLo`), which is identical to the formula used in `goda_forces_on_vertical_p1.m`. **Incomplete citation:** no title, journal, or publisher is stated in this file. Overall authorship of `damaging_depth.m` itself is attributed in-header to "Jeffrey A. Melby (JAM)," distinct from the Goda attribution for the specific breaker formula. See the parallel, equally incomplete "Goda, 1995" citation and discussion on [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] — the two are very likely the same underlying source given the identical formula, but this is not confirmed by either file.

@@ -32,10 +32,18 @@ Each equation below has its own page with a conceptual diagram, the governing fo
 
 These two damage-progression equations reuse the same underlying Melby momentum-flux (seaside) and Van Gent & Pozueta rear-side (leeside) stability formulations as the PROS Dn50 pages above, but solve them "in reverse" — given a fixed existing stone size (`structure.seaside_mass` / `structure.leeside_mass`), they solve for the damage number S produced by each storm and accumulate it, timestep by timestep, life cycle by life cycle, optionally applying structure repairs (`config.csr_apply_structure_repair`) when a limit state is exceeded.
 
+## Leeside helper equations (shared by both dispatch paths)
+
+These two functions have no `config.compute_*` enable flag of their own — they run as helper building blocks wherever their caller runs — but each has its own page because both the Van Gent Dn50 equation and the CSR-DPA leeside damage equation depend on them. All current callers pass the **seaside slope** into these helpers (an earlier version of the CSR-DPA leeside damage function passed the leeside slope here instead; that inconsistency was fixed in commit `c639475`, "Fixed missing seaward slope input for z1% & u1%"):
+
+| Page | Response | Applies to | Called from |
+|---|---|---|---|
+| [[Wave Runup Exceedance z1p]] | 1%-exceedance run-up elevation (z1%) | 3 (Rubblemound) | [[Van Gent Leeside Armor Stone Stability Dn50]], [[Leeside Armor Damage Progression LCS CSR]], `stormsim_csr_dpa.m`'s own diagnostic-only pre-loop computation — all three pass the seaside slope |
+| [[Crest Velocity Exceedance u1p]] | 1%-exceedance crest overtopping velocity (u1%) | 3 (Rubblemound) | Same three call sites as z1p, immediately after each one's `z1p_calc` call |
+
 ## Shared building blocks
 
-A few helper routines are reused across nearly all of the pages above and are noted on each page rather than documented separately:
+A few other helper routines are reused across nearly all of the pages above and are noted on each page rather than documented separately:
 
 - **`wavnum1_VG.m`** — solves the linear (Airy) wave theory dispersion relation for wave number `k`, with an explicit estimate per Guo (2002), *"Simple and explicit solution of wave dispersion equation,"* Coastal Engineering, Vol 45, No. 2, pp 71–74. Used wherever a local wavelength/wave number is needed (Melby stability equations, Goda pressures).
 - **`call_eurotop_ifactors.m`** — computes the EurOtop influence factors (`gamma_f` roughness, `gamma_beta` obliquity, `gamma_b` berm, `gamma_v`/`gamma_star` wall-on-slope) consumed by the run-up/overtopping equations.
-- **`z1p_calc.m` / `u1p_calc.m`** — compute the 1%-exceedance crest run-up (`z1%`) and crest overtopping velocity (`u1%`) used by both the Van Gent leeside Dn50 equation and the leeside damage progression equation.
