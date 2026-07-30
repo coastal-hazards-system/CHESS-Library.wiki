@@ -6,11 +6,11 @@
 
 ## What it models
 
-The 2% run-up height (R2%) is the vertical elevation, above the still water level (SWL), that is exceeded by the run-up of only 2% of the incident wave crests climbing a sloped structure face (embankment, levee, or rubblemound armor slope). It is used both as a stand-alone hazard (freeboard/crest design against wave run-up) and, in the LCS-CSR damage-progression module, as an input to the leeside overtopping-velocity calculation (see [[Van Gent Leeside Armor Stone Stability Dn50]]).
+The 2% run-up height (R2%) is the vertical distance, above the still water level (SWL), that is exceeded by the run-up of only 2% of the incident wave crests climbing a sloped structure face (embankment, levee, or rubblemound armor slope). It is used both as a stand-alone hazard (freeboard/crest design against wave run-up) and, in the LCS-CSR damage-progression module, as an input to the leeside overtopping-velocity calculation (see [[Van Gent Leeside Armor Stone Stability Dn50]]).
 
 ## Conceptual diagram
 
-![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
+![Cross-section of a sloped structure showing SWL, freeboard (Rc), structure toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
 
 ## The equation
 
