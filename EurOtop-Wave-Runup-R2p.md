@@ -6,11 +6,11 @@
 
 ## What it models
 
-The 2% run-up height (R2%) is the vertical elevation, above the still water level (SWL), that is exceeded by the run-up of only 2% of the incident wave crests climbing a sloped structure face (embankment, levee, or rubblemound armor slope). It is used both as a stand-alone hazard (freeboard/crest design against wave run-up) and, in the LCS-CSR damage-progression module, as an input to the leeside overtopping-velocity calculation (see [[Van Gent Leeside Armor Stone Stability Dn50]]).
+The 2% run-up height (R2%) is the vertical distance, above the still water level (SWL), that is exceeded by the run-up of only 2% of the incident wave crests climbing a sloped structure face (embankment, levee, or rubblemound armor slope). It is used both as a stand-alone hazard (freeboard/crest design against wave run-up) and, in the LCS-CSR damage-progression module, as an input to the leeside overtopping-velocity calculation (see [[Van Gent Leeside Armor Stone Stability Dn50]]).
 
 ## Conceptual diagram
 
-![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
+![Cross-section of a sloped structure showing SWL, freeboard (Rc), structure toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
 
 ## The equation
 
@@ -52,9 +52,9 @@ R2%     = min(R2%_a , R2%_max)          if R2%_max > 0
         = R2%_a                         otherwise
 ```
 
-R2% is also reported as an elevation, `R2p_SWL = R2% + SWL`.
+R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is referenced to a fixed datum.
 
-**Validity note in-code:** for slopes flatter than 1:10 (`cot α < 0.1`), R2% is not computed and the routine leaves the response undefined for that case ("1:10 is outside the range of validity for the EurOtop equations," per in-code comment).
+**Validity note in-code:** for slopes shallower than 1:10 (`cot α < 0.1`), R2% is not computed and the routine leaves the response undefined for that case ("1:10 is outside the range of validity for the EurOtop equations," per in-code comment).
 
 ## Parameters
 
