@@ -58,7 +58,7 @@ Applies to all structure types. Sourced from Excel.
 | `outfolder` | string | — | `'SS_Outputs_7175_T3'` | All | Root StormSim output folder path (relative or absolute) |
 | `project_datum` | string | — | `'IGLD85'` | All | Vertical datum label used in plot titles and axis labels |
 | `project_CLs` | string | — | `'[84 90]'` | All | Confidence limit percentiles to compute (max 4; 50th always included). Entered as a string expression, e.g. `'[84 90]'` |
-| `workflow` | integer | — | `1` | All | StormSim workflow selector: `1`=PROS, `2`=EVA (alias for 1 at runtime), `3`=LCS, `4`=PROS-FB |
+| `workflow` | integer | — | `1` | All | StormSim workflow selector: `1`=PROS, `3`=LCS, `4`=PROS-FB. Any other value raises an explicit validation error in `call_input_parser.m` (the former `2`=EVA alias has been removed) |
 | `struc_type` | integer | — | `1` / `2` / `3` / `4` | All | Structure type: `1`=Levee, `2`=Floodwall, `3`=Rubblemound, `4`=Low-Crested Breakwater (LCBW) |
 | `storm_sampling` | string | — | `'XC'` | All | Storm sampling scheme: `'XC'` (extratropical), `'TC'` (tropical), or `'CC'` (combined) |
 | `swl_slr` | numeric | m | — | All | Sea level rise applied as a vertical offset to still water level (SWL) |
@@ -271,7 +271,6 @@ The following fields are **overridden** at runtime by `call_environment_setup.m`
 | `compute_q` | `compute_nappe == 1` | Forced to `1` (nappe computation requires q) |
 | `create_wlp` | `use_peaks` or `use_timeseries` is `0` | Forced to `0` |
 | `create_whp` | `use_peaks` or `use_timeseries` is `0` | Forced to `0` |
-| `workflow` | `workflow == 2` | Remapped to `1` (EVA is an alias for PROS at runtime) |
 | `storm_sampling` | TC probability masses not found | Forced to `'XC'` as a fallback |
 | `pros_compute_forcing_HC` | `workflow == 4` or nappe/P2P3 requested | Forced to `1` |
 | `compute_q_vol` | `workflow == 4` | Forced to `0` (cannot integrate q hazard curve in FB mode) |

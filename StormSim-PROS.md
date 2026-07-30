@@ -1,100 +1,61 @@
 # StormSim: PROS Workflow
 
-**Entry points:** `StormSim_Library/Structure_Reponses/call_project_response.m` → `StormSim_Library/Structure_Reponses/PROS/stormsim_pros.m` → `StormSim_Library/Structure_Reponses/PROS/stormsim_pros_frequency_base.m`
-**Workflow selector:** `config.workflow` = `1` (PROS), `2` (EVA — alias for `1`, remapped by `call_environment_setup.m`), `4` (PROS-FB)
-**Sibling workflow:** `config.workflow = 3` is Life Cycle Simulation (LCS) — see the [[Structure Response Equations]] page for how the same per-storm response dispatcher (`compute_structure_response.m`) is shared between PROS and LCS.
+**Workflow selector:** `config.workflow` = `1` (PROS), `4` (PROS-FB)
+**Sibling workflow:** `config.workflow = 3` is Life Cycle Simulation (LCS) — see [[Structure Response Equations]] for the per-storm response equations shared between PROS and LCS.
 
-## What PROS is
+## What question PROS answers
 
-In the running code, PROS is announced to the user as **"StormSim: Probabilistic Response(s) Of Structures"** — this is the phrase actually printed to the console in `call_project_response.m` (`"Running StormSim: Probabilistic Response Of Structures (PROS) - Peaks/Timeseries...."`) and in `call_environment_setup.m` (`"StormSim: Probabilistic Responses of Structures (PROS)"`). `StormSim_Library/docs/config_reference.md` labels the same module **"Probabilistic Response Output System"** — a naming drift between the doc and the in-code banner text that is flagged here rather than silently resolved in one direction; both names refer to the same `config.workflow ∈ {1,2,4}` code path.
+PROS — **"Probabilistic Response(s) Of Structures"** in the code's own console banners (`config_reference.md` separately labels it "Probabilistic Response Output System"; both names refer to the same `workflow ∈ {1,4}` code path) — is StormSim's frequency-based extreme value analysis. It answers a single design question:
 
-PROS is StormSim's **frequency-based / response-based** analysis: for a fixed population of storms (extratropical XC and/or tropical TC, drawn from CHS), it computes a structure response for every storm (or every replicate of every storm), then runs that population of responses through StormSim's extreme value engines — the Stochastic Simulation Technique (**SST**, for XC) and the Joint Probability Method (**JPM**, for TC) — to produce a **hazard curve**: response magnitude as a function of annual exceedance probability/frequency (AEP/AEF), together with confidence limits (CLs).
+> *For this structure, at this site, what response level (run-up, overtopping discharge, armor stone size, wall pressure, etc.) is associated with a given annual exceedance probability — e.g., "what is the R2% for the 1%-AEP event"?*
 
-This is a fundamentally different question from what **LCS** (Life Cycle Simulation, `workflow = 3`) answers. LCS samples storms into simulated multi-year *life cycles* (Monte Carlo, Poisson-sampled storm arrivals) and tracks how a structure's condition evolves over time — e.g., cumulative rubblemound armor damage across repeated storm hits, with optional repair logic (`config.csr_call_dpa`, `config.csr_apply_structure_repair`). PROS asks "what is the R2% (or overtopping, or Dn50, etc.) associated with the 1%-AEP event," a single-storm-in-isolation, structure-condition-static question; LCS asks "how does this structure's condition change over 50 years of storms." Both workflows re-use the same underlying single-storm response equations (`compute_structure_response.m`, documented on [[Structure Response Equations]]) but assemble them into different probabilistic frameworks.
+That is a fundamentally different question from what **LCS** (`workflow = 3`) answers. LCS samples storms into simulated multi-year *life cycles* (Monte Carlo, Poisson-sampled storm arrivals) and tracks how a structure's condition evolves over time — e.g., cumulative rubblemound armor damage across repeated storm hits, with optional repair logic. PROS instead treats the structure's condition as static and asks how a response is distributed across the full population of possible storms; LCS asks how repeated storms degrade the structure over a service life. Both workflows call the same single-storm response equations (`compute_structure_response.m`, documented on [[Structure Response Equations]]) but assemble them into different probabilistic frameworks.
 
-## The two response bases: RB1 (Peaks) vs. RB3 (Timeseries)
+## Hazard curves: the central object
 
-PROS can compute responses from two different kinds of CHS forcing data, controlled by `config.use_peaks` and `config.use_timeseries`:
+A **hazard curve** is a plot of a response magnitude against its annual exceedance probability (or frequency) — AEP/AEF. Rather than designing to a single "design storm," coastal engineering practice wants to know the full relationship between "how big" and "how often": the response level that a 10%-chance-per-year event produces, the response level a 1%-chance-per-year event produces, and so on down to very rare, very large events. PROS builds this curve directly from the full population of historical/synthetic storms available for a site (CHS extratropical and/or tropical storm data) rather than from any single storm run in isolation, because the whole point of a probabilistic design basis is to characterize risk across the full range of storm severity, not just at one arbitrarily chosen event.
 
-- **RB1 — Peaks-derived.** Uses CHS *Peaks* files (storm-peak SWL/Hm0/Tp values only). Naming in the code and output folders uses `RB1` (or `FB1` for PROS-FB) as a prefix. Within Peaks, a project can optionally also process **WLP** (Water Level Priority) and/or **WHP** (Wave Height Priority) peak-matching datasets — enabled by `config.create_wlp` / `config.create_whp`, both of which additionally require `use_peaks=1` and `use_timeseries=1` to be set. `call_project_response.m` loops over whichever of `Default`/`WLP`/`WHP` peak fields are present under `project_forcing.Peaks`.
-- **RB3 — Timeseries-derived.** Uses full CHS storm hydrograph *Timeseries* data (`project_forcing.Timeseries.Default`). Because a full timeseries is available, RB3 is also the only basis from which `compute_q_vol` (integrated overtopping discharge volume) can be computed — it is integrated over the storm's discharge timeseries rather than evaluated at a single peak.
+Every hazard curve PROS produces can also carry **confidence limits (CLs)**: instead of a single best-estimate line, the curve can be reported as a family of percentile curves (e.g., 5th/50th/95th, configurable via `config.project_CLs`, max 4 plus the always-included 50th). These percentiles are not decorative — they represent the statistical uncertainty in the extreme-value fit itself (arising from finite sample size, bootstrap resampling, etc.), and a design decision based only on the 50th-percentile curve ignores that spread. Reporting the 5%/95% (or similar) bounds alongside the median lets an engineer see how much confidence the estimate deserves at a given AEP, which matters most at the rare, low-probability end of the curve where data is thinnest.
 
-Both bases funnel through the same `stormsim_pros.m` function; `call_project_response.m` just calls it once per Peaks match-type and once for the Timeseries default, saving results as `Resp.Peaks.<Default|WLP|WHP>` / `Resp.Timeseries.Default`.
+## Two storm populations, two statistical engines
 
-## End-to-end pipeline
+Coastal storm climates at most sites are a mix of two very different kinds of storms, and each is handled by a purpose-built statistical engine because the nature of the historical record for each is different:
 
-```
-call_project_response.m  (workflow ∈ {1,2,4} branch)
-   │
-   ├─ per Peaks match-type (Default/WLP/WHP), if use_peaks
-   │      └─ stormsim_pros.m  ──► HC_out.<Peaks match-type>
-   │
-   ├─ Timeseries.Default, if use_timeseries
-   │      └─ stormsim_pros.m  ──► HC_out.Timeseries
-   │
-   └─ call_pros_plots.m       (if create_plots)
-```
+- **Extratropical (XC) storms — Stochastic Simulation Technique (SST).** Extratropical storms occur frequently enough that a station typically has a reasonably long historical/hindcast record to work from. SST's role (called into by PROS as the external routine `StormSim_PST`) is to build a synthetic, much-longer-than-observed record from that shorter historical population — effectively a resampling/simulation approach — so that low-probability, rarely-observed response levels can be estimated with a defensible statistical basis rather than by extrapolating a short record by eye. The internal mechanics of `StormSim_PST` are outside this codebase (it is called as an external routine); this page describes only the role it plays in PROS.
+- **Tropical (TC) storms — Joint Probability Method (JPM).** Tropical cyclones are comparatively rare at any single site — a hurricane making a direct, damaging pass close to a given project location may only have happened a handful of times (or never) in the actual historical record. That sparsity makes a resampling approach (like SST) impractical for TC. JPM instead works by synthesizing a large set of storms spanning the plausible parameter space (track, intensity, size, forward speed, etc. — as encoded upstream in the CHS TC storm suite) and assigning each synthetic storm a **discrete probability of occurrence weight** rather than treating it as drawn from an observed sequence. PROS calls this via `StormSim_JPM`, weighting each TC storm/replicate's response by its Discrete Storm Weight (`project_forcing.TC.TC_Prob`) pulled from the CHS Probability Masses.
+- **Combining the two (CC).** At a site exposed to both storm climates (e.g., much of the Gulf and Atlantic coasts), the SST-derived XC hazard curve and the JPM-derived TC hazard curve are combined into a single all-storms hazard curve (`config.storm_sampling = 'CC'`) — because the true annual exceedance probability of a given response level is driven by both populations acting together, not either one alone.
 
-Inside `stormsim_pros.m`, for each requested `storm_sampling` type:
+## Response-based vs. forcing-based hazard curves
 
-1. **XC branch** (`storm_sampling` contains `'XC'` or `'CC'`): `compute_structure_response.m` computes the response for every XC storm/replicate, then `call_hazard_curve_builder.m` calls `StormSim_PST` (SST) to fit/bootstrap a hazard curve per response variable.
-2. **TC branch** (`storm_sampling` contains `'TC'` or `'CC'`): same response computation, but `call_hazard_curve_builder.m` calls `StormSim_JPM`, weighting storms by their Discrete Storm Weights (`project_forcing.TC.TC_Prob`).
-3. **CC (combined) branch**: if both TC and XC hazard curves were produced, `call_hazard_curve_combiner.m` combines them into a single `HC_out.CC` hazard curve.
-4. **Frequency-base secondary responses**: if any secondary-response switches are on (`config.compute_p2_p3`, `config.compute_nappe`) or `config.workflow == 4` (PROS-FB), `stormsim_pros_frequency_base.m` is called on the resulting hazard curves (see next section).
+PROS can build a hazard curve for the structure **response** itself (R2%, overtopping discharge, armor stone Dn50, wall pressure, etc.) — the primary product most design questions need. It can also build hazard curves for the **forcing** variables directly (SWL/SSL, Hm0, Tp), controlled by `config.pros_compute_forcing_HC`. Both are useful: a response hazard curve directly answers "what response level corresponds to this AEP," while a forcing hazard curve characterizes the AEP of the driving conditions themselves — and, critically, a forcing hazard curve is the *input* the frequency-base secondary-response step (below) needs, since some responses can only be derived from already-built forcing hazard curves rather than computed storm-by-storm.
 
-`call_hazard_curve_builder.m` is explicitly documented (in its own header) as supporting hazard-curve construction for: `SWL`/`SSL`, `Hm0`, `Tp`, `R2p`, `R2p+SWL`, `q`, `Dn50`, `Dn50_LCBW`, `p1` — i.e., the "primary" responses that can be computed directly, storm-by-storm, from raw forcing. It also reports whether AEP or AEF convention is used (`config.pros_use_aep`), applies percentile/confidence-limit computation (`config.project_CLs`), and — when `use_aep`/`pros_use_aep` is on — records a reciprocal table (`tbl_rsp_x`/`tbl_rsp_y`) used later to look up a response magnitude from an AEP/AEF directly.
+## Two sampling strategies: peaks-only vs. full-timeseries
 
-## `stormsim_pros_frequency_base.m`: PROS-FB and secondary responses
+PROS can draw its storm population from two different representations of the CHS forcing data, controlled by `config.use_peaks` / `config.use_timeseries` (naming: `RB1` = peaks, `RB3` = timeseries):
 
-Some structure responses cannot be computed directly per-storm from raw forcing because they themselves depend on a *primary* response's hazard curve (not the raw storm population). `stormsim_pros_frequency_base.m` takes the primary-response hazard curves already built (`SWL`/`SSL`, `Hm0`, `Tp`, and — for Type 2 floodwalls — `p1`/`q` if already computed) and derives secondary responses **from the hazard curve values themselves**, for both the plotted curve (`y_plot`) and the tabulated curve (`y_table`). It dispatches on `config.workflow`:
+- **RB1 — Peaks.** Each storm is represented by its single peak SWL/Hm0/Tp combination. This is the standard extreme-value-analysis approach: treat each storm as one representative event, compute one response value per storm, and build the hazard curve from that population of per-storm peak responses. It is fast and is sufficient whenever the response of interest is itself a peak-type quantity (a peak run-up, a peak pressure, a peak armor stone size requirement). Within RB1, a project can optionally also process **WLP** (Water Level Priority) and/or **WHP** (Wave Height Priority) peak-matching datasets, which represent alternate ways of pairing SWL and wave peaks within the same storm.
+- **RB3 — Timeseries.** Uses the full CHS storm hydrograph rather than a single peak triplet. This is necessary whenever the response itself is not a peak value but a *time-integral* — most notably cumulative overtopping discharge volume (`compute_q_vol`), which has to be integrated across the rising and falling stages of the storm's forcing rather than evaluated once at the peak. A peaks-only approach cannot produce this quantity at all, because it discards the shape of the storm's time history that the integration needs.
 
-- **`workflow` 1 (or 2) — "EB1" branch.** Runs only when the RB1/RB3 primary-response hazard curves already contain what's needed: Goda uplift/toe pressures P2/P3 (`goda_forces_on_vertical_p2p3`, requires `config.compute_p2_p3=1` and an existing `p1` hazard curve) and/or the floodwall nappe-flow response (`floodwall_nappe_response`, requires `config.compute_nappe=1` and an existing `q` hazard curve). Both are strictly Type 2 (Floodwall) responses.
-- **`workflow` 4 — "PROS-FB" / "EB2" branch.** Instead of reusing an already-computed primary hazard curve for every response, this branch samples a 10,000-draw Monte Carlo cloud (`MCsim = 10000`) of SWL/Hm0/Tp around each point on the primary hazard curves — applying epistemic forcing uncertainty (`config.chs_swl_u_a/u_r`, `config.chs_hm0_u_a/u_r`) via `pcha_forcing_uncertainty_EB2` (with a special TC/CC partitioning of the uncertainty budget, subtracting a fixed 0.1 partition before recombining) — then re-runs the **full** `compute_structure_response.m` dispatcher on the sampled cloud and picks off the percentile of interest (`hc_data(1).CL`) from the sorted Monte Carlo results. In this branch `config.pros_compute_forcing_HC` is forced to `1` and `config.compute_q_vol` is forced to `0` (an overtopping-volume hazard curve cannot be integrated from a discharge hazard curve).
+Both sampling strategies funnel through the same hazard-curve-building machinery (SST/JPM as described above) once the per-storm response population has been computed; the difference is only in how that per-storm response population is generated.
 
-> The exact meaning of the "EB1"/"EB2" abbreviation is not defined anywhere in the source comments — it appears only as an inline label in `stormsim_pros_frequency_base.m` (`% PROS-RB (Only Compute Secondary Responses As EB1`, `% PROS-EB2 (Compute All PSE Responses As EB2)`). This page reports the labels as found rather than guessing their expansion.
+## Secondary/derived responses and epistemic uncertainty (PROS-FB)
 
-After computing secondary responses, results are merged back into the hazard-curve struct per storm type, with existing entries (matched by `var` name) taking priority over newly-computed ones (`rm_indx = ismember({Output.var}, {hc_data.var})`).
+Some structure responses cannot be computed storm-by-storm from raw forcing at all — they are only meaningful once a primary response's hazard curve already exists. Two examples in the codebase: Goda uplift/toe wall pressures (P2/P3), which are derived from an already-built `p1` (wave pressure) hazard curve, and floodwall nappe flow, which is derived from an already-built overtopping discharge (`q`) hazard curve. These are handled as a distinct **frequency-base** step (`config.workflow = 4`, PROS-FB, or the `compute_p2_p3`/`compute_nappe` switches layered onto ordinary PROS) rather than inside the main per-storm response loop, because there is no raw-forcing storm to compute them from directly — the hazard curve itself is the input.
 
-A related function, `StormSim_Library/Structure_Reponses/Frequency_Base/compute_frequency_base_responses.m`, implements a broader "recompute all primary responses from a proxy forcing built out of hazard-curve values" approach. **It is not called anywhere in the current codebase** (no other `.m` file references it) — it appears to be an earlier or alternate implementation that has been superseded by `stormsim_pros_frequency_base.m` for the active PROS-FB path. Treat it as historical/orphaned rather than as documentation of current behavior.
+PROS-FB's Monte Carlo branch goes a step further and is worth understanding conceptually even though the exact numerical procedure lives in the code: for each point on a primary forcing hazard curve (SWL, Hm0, Tp), it draws a large synthetic cloud of forcing values (10,000 draws) scattered around that hazard-curve point according to assigned **epistemic uncertainty** bands for SWL and Hm0 (`config.chs_swl_u_a/u_r`, `config.chs_hm0_u_a/u_r`), then re-runs the full structure-response calculation on every draw in the cloud and reads off the desired percentile from the resulting distribution. Conceptually, this is propagating *measurement/model uncertainty in the forcing* (how confident are we in the estimated SWL or wave height at a given AEP) through the response equations to get *uncertainty in the derived response* at that same AEP — the same epistemic-uncertainty propagation logic used in USACE/FEMA-style coastal storm surge studies, where still water level and wave height are never known with certainty and that uncertainty needs to show up in the final risk product rather than being silently dropped. It is a different uncertainty concept from the confidence-limit percentiles discussed above (those come from the extreme-value statistical fit itself); here the uncertainty is being injected deliberately from externally-assigned bounds on the forcing.
 
-## Config fields
+## Implementation reference
 
-### PROS module switches (`config_reference.md` §9 — sourced from Excel, active only when `workflow` = 1 or 4)
+This section is a pointer for readers who want to trace the code directly; it is intentionally not the focus of this page.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `pros_compute_forcing_HC` | integer | `1` | Compute hazard curves for the forcing variables themselves (SWL, Hm0, Tp) in addition to structure responses. Forced to `1` at runtime when `workflow=4` or when nappe/P2-P3 responses are requested. |
-| `pros_use_aep` | logical | `0` | Hazard curve x-axis convention: `1`=AEP, `0`=AEF. |
-| `pros_plot_hc` | logical | `1` | Plot individual response hazard curves. |
-| `pros_plot_forcing_hc_w_pot` | logical | `1` | Plot forcing hazard curves with peaks-over-threshold (POT) storm scatter overlay. |
-| `pros_plot_prioty_comp` | logical | `0` | Plot RB1 priority-dataset (Default/WLP/WHP) response comparisons against one another. |
-| `pros_plot_hc_xsec` | logical | `1` | Plot hazard-curve cross-section (structure geometry + SWL/Hm0/R2p) plots. |
+- **Entry points:** `StormSim_Library/Structure_Reponses/call_project_response.m` → `StormSim_Library/Structure_Reponses/PROS/stormsim_pros.m` → `StormSim_Library/Structure_Reponses/PROS/stormsim_pros_frequency_base.m`
+- **Hazard curve construction:** `StormSim_Library/Extreme_Value_Analysis/call_hazard_curve_builder.m` (calls `StormSim_PST` for XC/SST and `StormSim_JPM` for TC/JPM) and `call_hazard_curve_combiner.m` (builds the CC curve from XC+TC).
+- **Frequency-base / secondary responses:** `stormsim_pros_frequency_base.m` dispatches on `config.workflow`: the `workflow = 1` branch (internally labeled "EB1" in code comments) reuses already-built primary hazard curves for P2/P3 and nappe flow; the `workflow` 4 branch (labeled "EB2") runs the Monte Carlo forcing-uncertainty resampling described above via `pcha_forcing_uncertainty_EB2`. Neither "EB1" nor "EB2" is spelled out anywhere in the source comments; the labels are reported as found. A related, broader function, `StormSim_Library/Structure_Reponses/Frequency_Base/compute_frequency_base_responses.m`, is not called anywhere in the current codebase and should be treated as historical/orphaned rather than documentation of current behavior.
+- **Config fields:** all PROS-specific fields (`pros_compute_forcing_HC`, `pros_use_aep`, `pros_plot_*`, etc.) plus the related response/uncertainty/workflow fields PROS consumes are documented in `StormSim_Library/docs/config_reference.md` §9 (PROS Module) and cross-referenced from §1 (workflow/storm_sampling/use_peaks/use_timeseries), §5 (response switches), and §6 (forcing uncertainty). This page does not reproduce those tables — see `config_reference.md` for field-by-field defaults and types.
+- **Visualization:** plotting is orchestrated by `StormSim_Library/Visualization/PROS/call_pros_plots.m`, gated by the `pros_plot_*` switches. The entire `StormSim_Library/Visualization/` module is being reworked outside this repo, so its current implementation is not documented here and should not be treated as ground truth going forward.
 
-### Related fields consumed by PROS but documented elsewhere in `config_reference.md`
+## Naming and terminology notes
 
-| Field | Section | Relevance to PROS |
-|---|---|---|
-| `workflow` | §1 | Selects PROS (`1`/`2`) vs. PROS-FB (`4`) vs. LCS (`3`). |
-| `storm_sampling` | §1 | `'XC'`, `'TC'`, or `'CC'` — which of the SST/JPM/combined branches `stormsim_pros.m` runs. |
-| `use_peaks` / `use_timeseries` | §1 | Selects RB1 (Peaks) vs. RB3 (Timeseries) response basis, or both. |
-| `create_wlp` / `create_whp` | §1 | Adds Water-Level-Priority / Wave-Height-Priority peak-matching datasets to the RB1 Peaks loop; both require `use_peaks=1` **and** `use_timeseries=1`. |
-| `project_CLs` | §1 | Confidence limit percentiles (max 4, 50th always included) computed onto every hazard curve. |
-| `compute_p2_p3`, `compute_nappe` | §5 | Type 2-only secondary responses computed by `stormsim_pros_frequency_base.m` (EB1 branch) rather than directly by `compute_structure_response.m` inside PROS. |
-| `compute_q_vol` | §5 | RB3-only (timeseries-integrated); forced to `0` for `workflow=4`. |
-| `chs_swl_u_a/u_r`, `chs_hm0_u_a/u_r` | §6 | Epistemic forcing uncertainty sampled by the PROS-FB (workflow 4 / EB2) Monte Carlo cloud. |
-| `Nyrs_XC` | §10 | Number of years of extratropical record; feeds `response_data.Nyrs` in `call_hazard_curve_builder.m` for the SST return-period calculation. |
-
-No PROS-specific config fields were found beyond those listed above; all field descriptions here are taken verbatim or paraphrased from `StormSim_Library/docs/config_reference.md` and cross-checked against the source functions that consume them.
-
-## Visualization
-
-PROS plotting is currently orchestrated by `StormSim_Library/Visualization/PROS/call_pros_plots.m` (invoked from `call_project_response.m` when `create_plots` is true), fanning out to per-plot functions such as `plot_hazard_curves.m`, `peaks_hc_and_storms_stack_plot.m`, `peaks_hc_stack_plot.m`, `plot_structure_and_forcing.m`, and `response_base_comparison.m` gated by the `pros_plot_*` switches above.
-
-**The entire `StormSim_Library/Visualization/` module is being reworked outside this repo** and its current implementation should not be treated as ground truth going forward — this page intentionally does not document individual plotting function signatures/behavior, since they are expected to change. Once the reworked module lands, this section should be revisited.
-
-## Open questions / ambiguities
-
-- **PROS name drift.** `config_reference.md` calls this module "Probabilistic Response Output System," while two in-code disp() banners call it "Probabilistic Response(s) Of Structures." Both were left in place here; readers should not assume one is more authoritative without checking with the maintainers.
-- **`compute_frequency_base_responses.m` has no live caller** in the current codebase, and its logic overlaps substantially with `stormsim_pros_frequency_base.m`. It is documented above as historical/orphaned rather than as an active part of the PROS-FB pipeline — confirmed as accurate by the maintainer.
-- **"EB1"/"EB2" terminology** used inside `stormsim_pros_frequency_base.m` is not spelled out in any comment or doc found during this investigation; the labels are reported as-is rather than expanded.
-- **Visualization module is mid-rework** (see above) — plotting behavior described in earlier drafts of this page was intentionally dropped since it's being replaced outside this repo.
+- **PROS name drift:** `config_reference.md` calls this module "Probabilistic Response Output System," while in-code `disp()` banners call it "Probabilistic Response(s) Of Structures." Both are reported here without assuming one is more authoritative.
+- **"EB1"/"EB2"** are used as inline labels in `stormsim_pros_frequency_base.m` but are not defined in any comment or doc found during this investigation.
+- **`compute_frequency_base_responses.m`** has no live caller in the current codebase (confirmed as orphaned by the maintainer) despite overlapping logic with `stormsim_pros_frequency_base.m`.
