@@ -1,0 +1,74 @@
+# Low-Crested Breakwater Stability (Dn50_LCBW / Stability Factor FS_LCBW)
+
+**Source:** `StormSim_Library/Structure_Reponses/Equations/melby_low_crested_stability.m`, dispatched from `compute_structure_response.m`.
+**Applies to:** `struc_type = 4` (Low-Crested Breakwater); also reachable for `struc_type = 3` (Rubblemound) toe berms/low-crested sections when `config.compute_dn50_lcbw = 1` is manually enabled (per an in-code comment describing this as a "temporary fix for Midbay," where a single project has both a normal and a low-crested/toe-berm structure).
+**Enable flag:** `config.compute_dn50_lcbw`
+
+## What it models
+
+This is a dual-purpose stability check for a low-crested breakwater (LCBW) crest: given the incident wave height and freeboard, it either (a) estimates the required armor **Dn50** for a design condition (used for PROS/RB sizing, `workflow ≠ 3`), or (b) computes a **stability factor / stability number ratio (FS_LCBW)** for an already-specified stone size, used as a life-cycle stability check when running under the LCS workflow (`workflow = 3`). The function name attributes this to "Melby" via the surrounding code comments in `compute_structure_response.m` ("Melby addition for LCBW"), but the equation file itself carries no header, author, date, or literature citation — the specific academic source (paper/report) for this exact empirical fit could not be confirmed from the code and should be verified independently before being cited externally.
+
+## Conceptual diagram
+
+```
+        Hm0  ▶▶▶▶▶▶▶
+                    ╲
+                     ╲          Rc (freeboard; can be ≤ 0 for a low-crested/submerged crest)
+                      ╲        ▲
+      SWL ═══════════════▲═════╪═══════════   (Rc measured from crest to SWL)
+      ~~~~~~~~~~~~~~~~~~╱      │
+                        ╱       ▼
+       toe ────────────┴────────■──── crest — armor sized with Dn50_LCBW, or
+                                        checked for stability via FS_LCBW
+```
+
+## The equation
+
+Source: no in-file citation; empirical mean-fit coefficients `a = 0.567`, `b = 1.5` are hard-coded with no derivation shown.
+
+**Case 1 — solving for required Dn50 (design/PROS mode, when no existing Dn50 is supplied):**
+
+```
+Dn50_LCBW = (Hsig/Δ + a·Rc) / b            a = 0.567, b = 1.5
+
+NFB = Rc / Dn50_LCBW                        (normalized freeboard)
+Ns  = b                                     (stability number, constrained to b when NFB ≥ 0)
+
+Dn50_LCBW is returned as NaN where NFB < -3 or NFB ≥ 2.4, or where Hsig ≤ 0.1
+```
+
+**Case 2 — solving for the stability factor (life-cycle/LCS mode, when an existing Dn50 is supplied):**
+
+```
+NFB = Rc / Dn50_LCBW
+Ns  = Hsig / Δ / Dn50_LCBW                  (stability number for the given stone size)
+Ns  = b                                     if NFB ≥ 0 (constrained)
+
+FS_LCBW = Dn50 / (Hsig / Ns / Δ)            (stability factor: ratio of provided stone size
+                                              to the size implied by the stability-number relation)
+```
+
+In `compute_structure_response.m`, the dispatch logic explicitly distinguishes these two modes:
+
+```
+if workflow == 3   % LCS — compute stability factor
+    FS_LCBW = melby_low_crested_stability(Hm0, Rc, delta, SDn)     % SDn = existing seaside Dn50, from structure.seaside_mass
+else                % PROS/RB — compute required Dn50
+    Dn50_LCBW = melby_low_crested_stability(Hm0, Rc, delta, [])
+end
+```
+
+## Parameters
+
+| Symbol | Meaning | Units | Source |
+|---|---|---|---|
+| `Hsig` (Hm0) | Zero-moment significant wave height (values below 0.1 m set to NaN) | m | Project forcing |
+| `Rc` | Freeboard: `crest_elevation − SWL`, may be negative for a submerged/low crest | m | `structure.crest_elevation`, forcing SWL |
+| `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
+| `Dn50` (input, LCS mode only) | Existing/design seaside armor stone nominal diameter, back-computed from stone mass: `SDn = (seaside_mass / ((1+Δ)·ρw))^(1/3)` | m | `structure.seaside_mass`, `structure.armor_delta`, `config.water_density` |
+| `a`, `b` | Empirical mean-fit coefficients | — | Hard-coded in-file: `a = 0.567`, `b = 1.5` |
+
+## Notes / limitations
+
+- The academic/technical source of this specific empirical fit (the `a = 0.567`, `b = 1.5` coefficients and the Dn50/stability-number relation) is **not identified anywhere in the source file**. It is attributed informally to "Melby" only through comments in the calling function (`compute_structure_response.m`), which describe it as a project-specific ("Midbay") addition rather than citing a publication. Treat the specific literature source as unconfirmed.
+- A related, explicitly-cited low-crested formula (Burcharth et al. 2006, Eq. 5, CEM-referenced) exists in a commented-out block inside [[Melby Seaside Armor Stone Stability Dn50]] but is not the active LCBW path — it is not wired into the current dispatch logic.

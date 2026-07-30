@@ -1,0 +1,74 @@
+# Van Gent Leeside (Rear-Side) Armor Stone Stability (Dn50)
+
+**Source:** `StormSim_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m`, dispatched from `compute_structure_response.m`. Depends on `z1p_calc.m` and `u1p_calc.m`.
+**Applies to:** `struc_type = 3` (Rubblemound) only.
+**Enable flag:** `config.compute_dn50_leeside`
+
+## What it models
+
+This equation estimates the required nominal armor stone diameter (Dn50) on the **landward (rear/lee) side** of a rubblemound structure, sized against the overtopping-driven flow that runs across the crest and down the leeside slope. It is the PROS/RB-workflow counterpart to the LCS-CSR leeside damage-progression calculation on [[Leeside Armor Damage Progression LCS CSR]] — both use the same crest run-up/velocity and rear-side stability formulation, but this one solves for the required stone size at a target damage level, while the CSR version accumulates damage on a fixed stone size over a life cycle.
+
+## Conceptual diagram
+
+```
+      Hm0, Tm-1,0  ▶▶▶▶▶
+                        ╲          z1% (1%-exceedance run-up)
+                         ╲          ▲
+                          ╲         │  u1% (1%-exceedance crest velocity)
+      SWL ═════════════════╲════════╪══════════►►►  overtopping flow across crest
+      ~~~~~~~~~~~~~~~~~~~~~~╲       │  ┌── crest_width ──┐
+                              ╲cot α │  │                 ╲
+                               ╲=slope  │                  ╲  leeside slope
+                                ╲       ▼                   ╲  cot(leeside_slope)
+       toe_elevation ────────────■─────────────────────────────■──
+                          seaside slope       crest (Rc = freeboard)   leeside armor, Dn50_Lee
+                                                                       (this page solves for it)
+```
+
+## The equation
+
+Source: header comment attributes authorship to Jeff Melby (May 2012), modified by Abigail Stehno (Dec 2020 / Nov 2021). The function name and formulation (crest velocity `u1p`, empirical coefficients `K_ls1`/`K_ls2`, exponent `r`) match the **Van Gent & Pozueta rear-side stability method**, which is explicitly cited by name in the companion function `leeside_armor_stone_damage.m` ("Armor damage based on Melby revision of van Gent, M., and Pozueta, B. (2004)...") and in `stormsim_csr_dpa.m`'s reference list: *Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." Coastal Engineering 2004, 3481–93.* Note: this file's own header comment block is a verbatim copy of the seaside Dn50 file's header (still crediting "Jeff Melby") and does not itself name Van Gent — the Van Gent/Pozueta attribution is inferred from the matching formulation and explicit citations in the sibling files described above, not from this file's own header.
+
+**1%-exceedance run-up and crest velocity** (see `z1p_calc.m` / `u1p_calc.m`; also used by [[Leeside Armor Damage Progression LCS CSR]]):
+
+```
+z1% = z1p_calc(Hsig, Tm-1,0, Rc, cot(seaside_slope), g)
+u1% = u1p_calc(crest_width, Rc, z1%, Tm-1,0, Hsig, cot(seaside_slope), g)
+```
+
+**Leeside stone size:**
+
+```
+r = 6                                                  (fixed constant wave-condition exponent)
+Nz = duration / Tm
+
+a_ls = cot(β_lee)^(-2.5/r) · (1 + 10·exp(-Rc/Hsig))^(1/r)
+term1 = (S_lee / (K_ls2 · √Nz))^(-1/r)
+term2 = (u1% · Tm-1,0) / (K_ls1 · √Δ)
+
+Dn50_Lee = a_ls · term1 · term2
+```
+
+Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest), where `u1% ≤ 0`, or where `Rc ≤ 0` (submerged/zero-freeboard crest — outside this equation's validity, handled instead by [[Submerged Armor Stone Stability Dn50]] when `config.compute_dn50_submerged = 1`).
+
+## Parameters
+
+| Symbol | Meaning | Units | Source |
+|---|---|---|---|
+| `Hsig` (Hm0) | Zero-moment significant wave height | m | Project forcing |
+| `Tm-1,0` | Spectral mean wave period (`Tp/1.1`) | s | Derived from `project_forcing.Tp` |
+| `Tm` | Mean wave period (`Tp/1.2`), used only for `Nz` | s | Derived from `project_forcing.Tp` |
+| `Rc` | Freeboard: `crest_elevation − SWL` | m | `structure.crest_elevation`, forcing SWL |
+| `crest_width` | Structure crest width | m | `structure.crest_width` |
+| `cot(seaside_slope)` (`Sslp`) | Cotangent of seaward slope, used in the run-up/velocity calc | — | `structure.seaside_slope` |
+| `cot(leeside_slope)` (`Lslp`, `β_lee`) | Cotangent of landward slope | — | `structure.leeside_slope` |
+| `duration` | Storm duration | s | `config.storm_duration` |
+| `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
+| `S_lee` | Target/design leeside damage level | — | `structure.leeside_design_S` (from `config.leeside_design_S`) |
+| `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
+| `K_ls1`, `K_ls2` | Empirical leeside stability coefficients | — | `emp_coeff.k_ls1` (default 125), `emp_coeff.k_ls2` (default 1), from `StormSim_empirical_coefficients.txt` |
+| `γf` | Roughness influence factor (passed in but not used in the active `Dn50_Lee` formula — see notes) | — | `call_eurotop_ifactors.m`, from `config.roughness_ifactor` |
+
+## Notes / limitations (from in-code comments)
+
+- Several validity-range checks are present in the source but commented out (not enforced): `Nz ≥ 4000`, `0.3 ≤ Rc/Hsig ≤ 6`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, and a relative run-up bound involving `γf`. Because these checks are inactive, `γf` is currently passed into the function but does not affect the computed `Dn50_Lee`.
