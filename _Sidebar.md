@@ -2,6 +2,8 @@
 
 ### Workflows
 - [StormSim PROS](StormSim-PROS)
+  - [StormSim PST (XC hazard curves)](StormSim-PST)
+  - [StormSim JPM (TC hazard curves)](StormSim-JPM)
 
 ### Modeling Equations
 - [Overview](Structure-Response-Equations)
