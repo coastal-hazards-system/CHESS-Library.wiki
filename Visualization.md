@@ -172,7 +172,7 @@ The hazard curve of `field_to_plot`: best estimate (solid black) and up to four 
 
 Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SSL, Hm0 and Tp hazard curves taken at the same frequency, so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
 
-FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The y limits are set by the RB curves, so FB curves above them are cut off.
+FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The y limits are widened to fit both the RB and FB curves. If PROS-FB has no curve for the requested field, the RB curves are kept and no FB lines are added.
 
 ![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue) is close to RB; FB 84 % (dotted red) leaves the top of the axes](images/visualization/pros_fb_comparison_r2p.png)
 
