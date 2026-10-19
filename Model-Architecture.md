@@ -1,6 +1,6 @@
 # Model Architecture
 
-StormSim turns a population of coastal storms into the probabilistic response of one coastal structure transect, a **Protective System Element (PSE)**. Every run follows the same six steps. The library script (`StormSim_Usage_Example.m`) and the GUI call the same functions; only the input screens differ.
+CHESS turns a population of coastal storms into the probabilistic response of one coastal structure transect, a **Protective System Element (PSE)**. Every run follows the same six steps. The library script (`CHESS_Usage_Example.m`) and the GUI call the same functions; only the input screens differ.
 
 ## The four building blocks
 
@@ -15,7 +15,7 @@ StormSim turns a population of coastal storms into the probabilistic response of
 
 ```
  PSE input file ──► 1. SETUP                call_input_parser.m
-                        │                  read_stormsim_input → finalize_structure_config → finalize_config
+                        │                  read_chess_input → finalize_structure_config → finalize_config
                         │                  call_environment_setup.m (output paths, hotstart level)
                         ▼
  CHS .zip/.h5/.mat ─► 2. STORM DATABASE      call_chs_data_formater.m
@@ -31,18 +31,18 @@ StormSim turns a population of coastal storms into the probabilistic response of
                         │                  sea level rise, random tides, depth limitation, dry toe
                         ▼
                      6. RESPONSES            call_project_response.m
-                                           PROS: stormsim_pros → hazard curves (PST / JPM)
-                                           LCS:  stormsim_csr  → life-cycle reliability, damage
-                                           DET:  stormsim_det  → response per storm
+                                           PROS: chess_pros → hazard curves (PST / JPM)
+                                           LCS:  chess_csr  → life-cycle reliability, damage
+                                           DET:  chess_det  → response per storm
                         ▼
-                     Results + plots       <db>_<wflow>_project_responses.mat, StormsimPlots
+                     Results + plots       <db>_<wflow>_project_responses.mat, CHESSPlots
 ```
 
 | Step | Main function | Output | Details |
 |---|---|---|---|
 | 1. Setup | `call_input_parser.m` | `config`, `structure` | [[config_reference]], [[Hotstart Levels]] |
 | 2. Storm database | `call_chs_data_formater.m` | `storm`, `prob_mass`, `db_info` | [[Model Inputs]] |
-| 3. Project forcing | `call_project_forcing_formater.m` | `project_forcing` | [[StormSim PROS]], [[StormSim LCS]], [[StormSim DET]] |
+| 3. Project forcing | `call_project_forcing_formater.m` | `project_forcing` | [[CHESS PROS]], [[CHESS LCS]], [[CHESS DET]] |
 | 4. Uncertainty | `call_uncertainty_engine.m` | perturbed `project_forcing` | [[Model Conventions]] |
 | 5. Adjustments | `call_project_forcing_adjuster.m` | adjusted `project_forcing` | [[Model Conventions]] |
 | 6. Responses | `call_project_response.m` | `Resp` | [[PSE Hydraulic Responses]] |
@@ -53,10 +53,10 @@ Each step saves its result, so a rerun of the same case can skip the steps whose
 
 | `workflow` | Name | Forcing (step 3) | Responses (step 6) | Answers |
 |---|---|---|---|---|
-| 1 | [[StormSim PROS]] | Every storm, with uncertainty replicates | Response per replicate → hazard curve with confidence limits | What response has a 1% annual chance of being exceeded? |
+| 1 | [[CHESS PROS]] | Every storm, with uncertainty replicates | Response per replicate → hazard curve with confidence limits | What response has a 1% annual chance of being exceeded? |
 | 4 | PROS-FB | As PROS | Forcing hazard curves → responses from them | Same, for responses built from forcing hazard curves |
-| 3 | [[StormSim LCS]] | Monte Carlo life cycles of Poisson-sampled storms | Response per storm per life cycle → reliability, damage progression | How does the structure perform over a 50-year life? |
-| 2 | [[StormSim DET]] | Every storm once, as recorded | Response per storm, no statistics | What does each storm do to this structure? |
+| 3 | [[CHESS LCS]] | Monte Carlo life cycles of Poisson-sampled storms | Response per storm per life cycle → reliability, damage progression | How does the structure perform over a 50-year life? |
+| 2 | [[CHESS DET]] | Every storm once, as recorded | Response per storm, no statistics | What does each storm do to this structure? |
 
 ## Code map
 
@@ -68,7 +68,7 @@ Each step saves its result, so a rerun of the same case can skip the steps whose
 | `Uncertainty/` | Forcing uncertainty |
 | `Structure_Reponses/` | Response equations, PROS, LCS-CSR and DET drivers |
 | `Extreme_Value_Analysis/` | PST (XC) and JPM (TC) hazard curve engines |
-| `Visualization/` | Plot classes (`StormsimPlots` → `pros_methods`, `lcs_methods`, `det_methods`) |
+| `Visualization/` | Plot classes (`CHESSPlots` → `pros_methods`, `lcs_methods`, `det_methods`) |
 | `PSE_Templates/` | One input template per structure type |
-| `GUI/` | The StormSim app |
+| `GUI/` | The CHESS app |
 | `docs/` | `config_reference.md` |

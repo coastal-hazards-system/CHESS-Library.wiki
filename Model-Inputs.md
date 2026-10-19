@@ -1,6 +1,6 @@
 # Model Inputs
 
-A StormSim run needs a **PSE input file**, a **storm database source** and, optionally, a **tide file** and the **CHS_Dependencies** folder. Field-by-field details are in [[config_reference]].
+A CHESS run needs a **PSE input file**, a **storm database source** and, optionally, a **tide file** and the **CHS_Dependencies** folder. Field-by-field details are in [[config_reference]].
 
 ## 1. PSE input file
 
@@ -14,7 +14,7 @@ One file describes the project, the PSE (structure transect) and the run setting
 | Low-crested breakwater | 4 | `PSE_Templates/low_crested_breakwater_pse.csv` | `CHESS_low_crested_breakwater_inputs.xlsx` |
 
 - **Format.** `.csv` or `.xlsx`. The `.csv` files need no Excel; the GUI reads them first and falls back to the `.xlsx` copy.
-- **Layout.** `read_stormsim_input.m` finds every section by its **"Model Variable Symbol"** header, in any column and any order, and reads each section to the next title. Only the symbol and the value matter; do not rename symbols.
+- **Layout.** `read_chess_input.m` finds every section by its **"Model Variable Symbol"** header, in any column and any order, and reads each section to the next title. Only the symbol and the value matter; do not rename symbols.
 - **Hidden fields.** A few advanced fields (e.g. the LCS sampling switches) are not in the templates. Add their row with the symbol and value to use them; otherwise defaults apply.
 - **Elevations are signed**, in the project datum. Enter a toe below datum zero as a negative elevation, not as a positive depth ([[Model Conventions]]).
 
@@ -60,7 +60,7 @@ File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>
 | `TC` | Tropical | Discrete storm weights from `CHS_Dependencies` (needs the region's probability masses) |
 | `CC` | Combined | TC and XC together |
 
-Without `CHS_Dependencies` coverage for the region, StormSim runs **XC only**; a TC or CC request stops the run with an explanation.
+Without `CHS_Dependencies` coverage for the region, CHESS runs **XC only**; a TC or CC request stops the run with an explanation.
 
 ## 3. CHS_Dependencies (regional data)
 
@@ -79,7 +79,7 @@ Needed only when `apply_random_tides = 1`. An **hourly** two-column `.csv` (`Dat
 Create one with:
 
 ```matlab
-create_tide_file('8423898', 'MSL', '20260101', 'stormsim_tidal_file.csv');
+create_tide_file('8423898', 'MSL', '20260101', 'chess_tidal_file.csv');
 ```
 
 - The datum must match the storm data datum, because the tide is added directly to the storm water levels.

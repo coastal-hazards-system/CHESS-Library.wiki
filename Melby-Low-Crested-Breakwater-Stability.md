@@ -1,6 +1,6 @@
 # Low-Crested Breakwater Stability (Dn50_LCBW / Stability Factor FS_LCBW)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/melby_low_crested_stability.m`, dispatched from `compute_structure_response.m`.
+**Source:** `CHESS_Library/Structure_Reponses/Equations/melby_low_crested_stability.m`, dispatched from `compute_structure_response.m`.
 **Applies to:** `struc_type = 4` (Low-Crested Breakwater) only. `compute_structure_response.m` turns `compute_dn50_lcbw` off for rubble mounds (Type 3), so the Midbay toe-berm use described in the in-code comment is not reachable in the current code. PROS and DET compute the stone size `Dn50_LCBW`; LCS computes the stability factor `FS_LCBW` for the existing stone.
 **Enable flag:** `config.compute_dn50_lcbw`
 
@@ -69,7 +69,7 @@ end
 
 ## Notes / limitations
 
-- **LCS stability factor on a submerged crest.** In LCS mode the stability number for `NFB < 0` is computed from the existing stone itself (`Ns = Hs/(Δ·Dn50)`), so the size it implies equals the existing stone and `FS_LCBW = 1` for every submerged time step. Only emergent time steps give a factor other than 1. Whether this is intended is **under review** with the StormSim team.
+- **LCS stability factor on a submerged crest.** In LCS mode the stability number for `NFB < 0` is computed from the existing stone itself (`Ns = Hs/(Δ·Dn50)`), so the size it implies equals the existing stone and `FS_LCBW = 1` for every submerged time step. Only emergent time steps give a factor other than 1. Whether this is intended is **under review** with the CHESS team.
 
 - The academic/technical source of this specific empirical fit (the `a = 0.567`, `b = 1.5` coefficients and the Dn50/stability-number relation) is **not identified anywhere in the source file**. It is attributed informally to "Melby" only through comments in the calling function (`compute_structure_response.m`), which describe it as a project-specific ("Midbay") addition rather than citing a publication. Treat the specific literature source as unconfirmed.
 - A related, explicitly-cited low-crested formula (Burcharth et al. 2006, Eq. 5, CEM-referenced) exists in a commented-out block inside [[Melby Seaside Armor Stone Stability Dn50]] but is not the active LCBW path — it is not wired into the current dispatch logic.

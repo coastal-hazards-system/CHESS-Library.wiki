@@ -1,7 +1,7 @@
-# StormSim: DET Workflow
+# CHESS: DET Workflow
 
 **Workflow selector:** `config.workflow = 2` (Deterministic). It replaces the former EVA alias.
-**Main functions:** `stormsim_det_formater.m` (forcing), `Structure_Reponses/Deterministic/stormsim_det.m` (responses).
+**Main functions:** `chess_det_formater.m` (forcing), `Structure_Reponses/Deterministic/chess_det.m` (responses).
 
 ## What question DET answers
 
@@ -18,10 +18,10 @@ Use it to:
 
 | Step | DET behaviour |
 |---|---|
-| Forcing | `stormsim_det_formater.m`: every storm once, with its storm ID and time |
+| Forcing | `chess_det_formater.m`: every storm once, with its storm ID and time |
 | Uncertainty | Skipped (`u_engine = 1`); manual uncertainty prompts are skipped and missing values set to 0. Bias prompts are unchanged |
 | Adjustments | As configured: sea level rise, random tides, depth limitation, dry toe ([[Model Conventions]]) |
-| Responses | `stormsim_det.m`: `compute_structure_response.m` on the adjusted forcing |
+| Responses | `chess_det.m`: `compute_structure_response.m` on the adjusted forcing |
 
 **Tides.** `apply_random_tides = 1` is allowed. The start hours drawn for each storm are saved in the config (`tide_indx_xc`, `tide_indx_tc`) and shared by the Peaks and Timeseries versions of a storm. Peaks get the tide at the start hour, while Timeseries get the tide series from that hour on, so the tide at the storm peak differs between the two. The Peaks vs Timeseries plot shows this on purpose.
 
@@ -44,11 +44,13 @@ Use it to:
 
 ## Plots
 
-From `Visualization/det_methods.m` via `StormsimPlots`:
+From `Visualization/det_methods.m` via `CHESSPlots`:
 
 - `response_vs_forcing_plot`: any response against any forcing, coloured by a third field.
 - `response_table`: a pop-out table of every storm's values.
 - `peaks_vs_timeseries_plot`: the same response from Peaks and from Timeseries, storm by storm.
+
+See [[Visualization]] for examples.
 
 ## Inputs
 

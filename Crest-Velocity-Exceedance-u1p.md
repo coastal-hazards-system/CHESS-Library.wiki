@@ -1,6 +1,6 @@
 # 1%-Exceedance Crest Overtopping Velocity (u1%)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `stormsim_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction).
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa` for the CSR-DPA path).
 
@@ -8,7 +8,7 @@
 
 `u1p_calc.m` computes the flow velocity across the structure crest, exceeded by only 1% of the incident waves, given the 1%-exceedance run-up elevation from [[Wave Runup Exceedance z1p]]. Physically, it represents how fast the overtopping "sheet" of water is moving as it crosses the crest — the excess of run-up above the freeboard (`z1% − Rc`) drives the flow, while a wider crest attenuates it. This crest velocity is the direct forcing term for the leeside/rear-side armor stability and damage equations ([[Van Gent Leeside Armor Stone Stability Dn50]], [[Leeside Armor Damage Progression LCS CSR]]), since it is the velocity of water descending the leeside slope that determines whether the rear-side armor stones are dislodged.
 
-As with [[Wave Runup Exceedance z1p]], the slope argument this function's surf-similarity/friction-factor calculation depends on is supplied by the caller — every current call site (Van Gent Dn50, CSR-DPA leeside damage, and `stormsim_csr_dpa.m`'s diagnostic pre-loop call) supplies the seaside slope; see that page's "What it models" section for the full breakdown.
+As with [[Wave Runup Exceedance z1p]], the slope argument this function's surf-similarity/friction-factor calculation depends on is supplied by the caller — every current call site (Van Gent Dn50, CSR-DPA leeside damage, and `chess_csr_dpa.m`'s diagnostic pre-loop call) supplies the seaside slope; see that page's "What it models" section for the full breakdown.
 
 ### Conceptual model
 
@@ -76,7 +76,7 @@ u1% = 0   where Rc / H < 0.3              (JAM in-code comment: "from v&P paper"
 
 ## Notes / limitations
 
-- `u1p_calc.m` has no license/header/purpose comment block at all — unlike every other equation file surveyed in this wiki, which at minimum carry the standard StormSim file header. This makes independent verification of authorship or intended scope harder than for its sibling `z1p_calc.m`.
+- `u1p_calc.m` has no license/header/purpose comment block at all — unlike every other equation file surveyed in this wiki, which at minimum carry the standard CHESS file header. This makes independent verification of authorship or intended scope harder than for its sibling `z1p_calc.m`.
 - The `Rc/H < 0.3` restriction carries an explicit in-code attribution: `%JAM added on 2/23/26 from v&P paper` — i.e., a developer (JAM) added this specific validity guard citing the Van Gent & Pozueta paper. This is the strongest direct evidence in either `z1p_calc.m` or `u1p_calc.m` tying the run-up/velocity formulation to that source (see References).
 - `gam_crest` is set equal to `γf` with no further transformation — the duplicate variable name suggests the code may once have distinguished a separate "crest" friction factor from a general one, but in the current implementation they are identical.
 - This function has no independent `config.compute_*` enable flag; it always runs as part of whichever caller invokes it, immediately after that caller's own `z1p_calc` call.
@@ -84,5 +84,5 @@ u1% = 0   where Rc / H < 0.3              (JAM in-code comment: "from v&P paper"
 ## References
 
 - No title, author, or year is stated anywhere in `u1p_calc.m` itself beyond the inline initialed comment described above.
-- Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." *Coastal Engineering 2004*, 3481–93. World Scientific Publishing Company. — cited in full by `stormsim_csr_dpa.m`'s reference list (see [[Leeside Armor Damage Progression LCS CSR]]) and independently corroborated for this specific function by the in-code comment `% from v&P paper` attached to the `Rc/H < 0.3` restriction. This is the best-supported attribution available for `u1p_calc.m`, but note it confirms only that one restriction line, not the full velocity formula, as sourced from that paper.
+- Van Gent, M. R. A., and B. Pozueta. 2005. "Rear-Side Stability of Rubble Mound Structures." *Coastal Engineering 2004*, 3481–93. World Scientific Publishing Company. — cited in full by `chess_csr_dpa.m`'s reference list (see [[Leeside Armor Damage Progression LCS CSR]]) and independently corroborated for this specific function by the in-code comment `% from v&P paper` attached to the `Rc/H < 0.3` restriction. This is the best-supported attribution available for `u1p_calc.m`, but note it confirms only that one restriction line, not the full velocity formula, as sourced from that paper.
 - Van Gent, M., and B. Pozueta. 2004. Cited by title in the header of `leeside_armor_stone_damage.m` as *Proc. of Coastal Structures 2003, ASCE, Reston, VA* (see [[Leeside Armor Damage Progression LCS CSR]]) — the same likely lineage, not independently confirmed within `u1p_calc.m`.

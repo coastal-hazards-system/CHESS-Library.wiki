@@ -1,11 +1,11 @@
-# StormSim: LCS Workflow
+# CHESS: LCS Workflow
 
 **Workflow selector:** `config.workflow = 3` (Life Cycle Simulation, with Coastal Structure Reliability, CSR).
-**Main functions:** `stormsim_lcs.m` (sampling), `stormsim_csr.m` (responses and reliability), `stormsim_csr_dpa.m` (damage progression).
+**Main functions:** `chess_lcs.m` (sampling), `chess_csr.m` (responses and reliability), `chess_csr_dpa.m` (damage progression).
 
 ## What question LCS answers
 
-[[StormSim PROS]] asks *"what response level has a given annual chance of being exceeded?"* and treats the structure as unchanging. LCS asks *"how does this structure perform over its service life?"* It simulates many possible futures, **life cycles** of `mcs_nYears` years each, built from storms drawn at their natural rates. Each storm is run through the structure response equations, and the results are summarised across life cycles:
+[[CHESS PROS]] asks *"what response level has a given annual chance of being exceeded?"* and treats the structure as unchanging. LCS asks *"how does this structure perform over its service life?"* It simulates many possible futures, **life cycles** of `mcs_nYears` years each, built from storms drawn at their natural rates. Each storm is run through the structure response equations, and the results are summarised across life cycles:
 
 - Response per storm and per year (e.g. the expected yearly maximum overtopping).
 - **Reliability and probability of failure** of rubble mound armor (CSR Peaks).
@@ -52,7 +52,7 @@ Each storm of each life cycle goes through `compute_structure_response.m` with t
 
 ## CSR: reliability (Peaks, rubble mound)
 
-`stormsim_csr_peaks.m`, for `struc_type = 3`. For each storm, two limit states compare the resistance of the existing armor (from `seaside_mass` / `leeside_mass` and the design damage levels) with the storm load:
+`chess_csr_peaks.m`, for `struc_type = 3`. For each storm, two limit states compare the resistance of the existing armor (from `seaside_mass` / `leeside_mass` and the design damage levels) with the storm load:
 
 - **Seaside** (Melby and Kobayashi 2011, momentum flux): `G_ss = R_ss − F_ss`.
 - **Leeside** (Van Gent and Pozueta 2004; Melby 2009): `G_ls = R_ls − F_ls`, using z1% and u1%.
@@ -62,7 +62,7 @@ A storm fails when `G < 0`. The reliability of a life cycle is the fraction of i
 
 ## CSR: damage progression (Timeseries, rubble mound)
 
-`stormsim_csr_dpa.m` (`csr_call_dpa = 1`) follows the armor damage number `S` through each life cycle, time step by time step, for the existing stone size. Damage accumulates storm after storm. With repairs on, the structure is repaired at the end of the storm in which `S` exceeds the repair limit: `csr_apply_structure_repair = 1` repairs at the service limit (`seaside_design_S`, `leeside_design_S`), `2` at the ultimate limit (`seaside_S_uls`, `leeside_S_uls`), `3` at either. Reliability is the share of life cycles without a repair (repairs on) or that never reach the ultimate limit (repairs off). Life cycles without storms keep their initial damage. Equations: [[Seaside Armor Damage Progression LCS CSR]] and [[Leeside Armor Damage Progression LCS CSR]].
+`chess_csr_dpa.m` (`csr_call_dpa = 1`) follows the armor damage number `S` through each life cycle, time step by time step, for the existing stone size. Damage accumulates storm after storm. With repairs on, the structure is repaired at the end of the storm in which `S` exceeds the repair limit: `csr_apply_structure_repair = 1` repairs at the service limit (`seaside_design_S`, `leeside_design_S`), `2` at the ultimate limit (`seaside_S_uls`, `leeside_S_uls`), `3` at either. Reliability is the share of life cycles without a repair (repairs on) or that never reach the ultimate limit (repairs off). Life cycles without storms keep their initial damage. Equations: [[Seaside Armor Damage Progression LCS CSR]] and [[Leeside Armor Damage Progression LCS CSR]].
 
 ## Inputs
 
@@ -81,10 +81,10 @@ Details: [[config_reference]].
 
 ## Outputs and plots
 
-Files are in `PSE/<struc_id>/<case_name>/LCS/` ([[Model Outputs]]). Plots come from `Visualization/lcs_methods.m`: armor damage, event sampling distribution, annual response distribution, the sampling scheme dashboard (with the convergence panel) and the damage dashboard.
+Files are in `PSE/<struc_id>/<case_name>/LCS/` ([[Model Outputs]]). Plots come from `Visualization/lcs_methods.m`: armor damage, event sampling distribution, annual response distribution, the sampling scheme dashboard (with the convergence panel) and the damage dashboard. See [[Visualization]] for each plot with an example.
 
 ## References
 
 - Gonzalez, V. M., et al. 2020. *Alabama Barrier Island Restoration Assessment life-cycle structure response modeling.* ERDC/CHL TR-20-5. Vicksburg, MS: U.S. Army Engineer Research and Development Center.
-- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119 (as listed in `stormsim_csr_dpa.m`).
-- Van Gent and Pozueta (2004); Melby (2009): leeside limit state, cited in-code in `stormsim_csr_peaks.m` without full titles. See [[Van Gent Leeside Armor Stone Stability Dn50]].
+- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119 (as listed in `chess_csr_dpa.m`).
+- Van Gent and Pozueta (2004); Melby (2009): leeside limit state, cited in-code in `chess_csr_peaks.m` without full titles. See [[Van Gent Leeside Armor Stone Stability Dn50]].

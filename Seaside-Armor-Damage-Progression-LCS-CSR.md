@@ -1,12 +1,12 @@
 # Seaside Armor Damage Progression (LCS Coastal Structure Reliability)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/seaside_armor_stone_damage.m`, called from `StormSim_Library/Structure_Reponses/LCS_CSR/stormsim_csr_dpa.m` inside the per-timestep, per-life-cycle loop.
+**Source:** `CHESS_Library/Structure_Reponses/Equations/seaside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Reponses/LCS_CSR/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop.
 **Applies to:** `struc_type = 3` (Rubblemound) only. This is the **LCS Coastal Structure Reliability — Damage Progression Analysis (CSR-DPA)** workflow, a distinct code path from the PROS/RB dispatch documented on [[Melby Seaside Armor Stone Stability Dn50]].
 **Enable flag:** `config.csr_call_dpa` (activates the CSR-DPA module); `config.csr_compute_S_submerged` additionally gates the submerged-crest damage handling within this function.
 
 ## What it models
 
-Rather than sizing armor stone for a target damage level (as [[Melby Seaside Armor Stone Stability Dn50]] does), this equation tracks the **cumulative seaside armor damage number S** for a structure with an already-specified stone size, storm by storm, timestep by timestep, across a stochastically-sampled life cycle of storms. Damage accumulates using a square-root-of-time (Miles/Van der Meer-style) rule and can be reset by structure repairs when a limit state is exceeded (see `stormsim_csr_dpa.m`'s repair logic).
+Rather than sizing armor stone for a target damage level (as [[Melby Seaside Armor Stone Stability Dn50]] does), this equation tracks the **cumulative seaside armor damage number S** for a structure with an already-specified stone size, storm by storm, timestep by timestep, across a stochastically-sampled life cycle of storms. Damage accumulates using a square-root-of-time (Miles/Van der Meer-style) rule and can be reset by structure repairs when a limit state is exceeded (see `chess_csr_dpa.m`'s repair logic).
 
 ### Conceptual model
 
@@ -25,7 +25,7 @@ Rather than sizing armor stone for a target damage level (as [[Melby Seaside Arm
 
 ## The equation
 
-Source: this function shares its core momentum-flux formulation with [[Melby Seaside Armor Stone Stability Dn50]] (same `Mf`, `A0`, `A1`, critical steepness `smc`, and plunging/surging `am` coefficients). `stormsim_csr_dpa.m`'s header explicitly lists the governing publications for this damage-progression approach:
+Source: this function shares its core momentum-flux formulation with [[Melby Seaside Armor Stone Stability Dn50]] (same `Mf`, `A0`, `A1`, critical steepness `smc`, and plunging/surging `am` coefficients). `chess_csr_dpa.m`'s header explicitly lists the governing publications for this damage-progression approach:
 
 - Melby, J. A. 1999. *Damage Progression on Breakwaters*. PhD dissertation, University of Delaware.
 - Melby, J. A. 2009. "Time-Dependent Life-Cycle Analysis of Coastal Structures." *Proc. Coastal Structures 2007*, 1842–1853.
@@ -69,7 +69,7 @@ else:
     S = S_last
 ```
 
-`Ks` (damage-state coefficient) and `dS` are selected upstream in `stormsim_csr_dpa.m`'s `damage_state()` helper: `Ks = k_si` (initiation coefficient) with `dS = 0.5` for the first damaging storm of a life cycle, or `Ks = k_sp` (progression coefficient) with `dS = 0` for subsequent damaging storms.
+`Ks` (damage-state coefficient) and `dS` are selected upstream in `chess_csr_dpa.m`'s `damage_state()` helper: `Ks = k_si` (initiation coefficient) with `dS = 0.5` for the first damaging storm of a life cycle, or `Ks = k_sp` (progression coefficient) with `dS = 0` for subsequent damaging storms.
 
 ## Parameters
 
@@ -86,22 +86,22 @@ else:
 | `P` | Notional permeability coefficient | — | `structure.cem_P` |
 | `Nz` | Number of waves in the current timestep, `duration_of_step / Tm` | — | Sampled LC forcing (storm increment duration, column 9) |
 | `Rc` | Freeboard: `crest_elevation − WL` | m | `structure.crest_elevation`, LC forcing SWL |
-| `Szerolim` | Threshold below which a timestep's forcing is treated as non-damaging | — | Hard-coded `0.2` in `stormsim_csr_dpa.m` |
+| `Szerolim` | Threshold below which a timestep's forcing is treated as non-damaging | — | Hard-coded `0.2` in `chess_csr_dpa.m` |
 | `cutoff` | Cutoff elevation delta for the artificial-freeboard correction | m | `config.csr_cutoff_offset` (used when `config.csr_apply_cutoff_correction = 1`) |
 | `WL` | Storm water level for the current timestep | m | Sampled LC forcing, column 5 |
 | `km1`, `km2` | Empirical stability coefficients (plunging/surging) | — | `emp_coeff.km1` (5.06), `emp_coeff.km2` (4.87) |
-| `Ks`, `dS` | Damage-state initiation/progression coefficient and offset, selected per storm timing | — | `emp_coeff.k_si` (2), `emp_coeff.k_sp` (0.6), via `damage_state()` in `stormsim_csr_dpa.m` |
+| `Ks`, `dS` | Damage-state initiation/progression coefficient and offset, selected per storm timing | — | `emp_coeff.k_si` (2), `emp_coeff.k_sp` (0.6), via `damage_state()` in `chess_csr_dpa.m` |
 | `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | `config.csr_compute_S_submerged` |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations
 
 - **Submerged-crest damage is not actually computed.** The `Rc < 0 && compute_S_submerged == 1` branch contains only a commented-out call to a `submerged_armor_stone_damage.m` function (present in the repository but not wired into any active dispatch) and a lengthy explanatory comment describing the intended approach (a "potential damage" `S_pot` scaled by the square-root-of-time rule from a reference of `Nref = 3000` waves). As currently implemented, this branch simply carries forward the previous damage state (`S = S_last`) — i.e., no new seaside damage accrues while the crest is submerged, regardless of the `csr_compute_S_submerged` setting.
-- This function is called twice per timestep in `stormsim_csr_dpa.m` — once for the "with repairs" damage track and once for the "no repairs" track — each maintaining an independent damage-state history.
+- This function is called twice per timestep in `chess_csr_dpa.m` — once for the "with repairs" damage track and once for the "no repairs" track — each maintaining an independent damage-state history.
 
 ## References
 
-Full citation list transcribed from `stormsim_csr_dpa.m`'s "RELEVANT PUBLICATIONS" header block:
+Full citation list transcribed from `chess_csr_dpa.m`'s "RELEVANT PUBLICATIONS" header block:
 
 - Melby, J. A. 1999. *Damage Progression on Breakwaters.* PhD dissertation. Newark, Delaware: University of Delaware.
 - Melby, J. A. 2009. "Time-Dependent Life-Cycle Analysis of Coastal Structures." *Proceedings of Coastal Structures 2007*, 1842–1853. Singapore: World Scientific.

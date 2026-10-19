@@ -1,6 +1,6 @@
 # Overtopping Damage Classification
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/get_overtopping_damage.m`, with the thresholds also tabulated in `CEM_table_VI-5-6.csv` in the same folder.
+**Source:** `CHESS_Library/Structure_Reponses/Equations/get_overtopping_damage.m`, with the thresholds also tabulated in `CEM_table_VI-5-6.csv` in the same folder.
 **Applies to:** any overtopping rate `q`, from any structure type.
 **Enable flag:** none. A standalone utility: it is not called by the response pipeline; call it on any `q` result.
 

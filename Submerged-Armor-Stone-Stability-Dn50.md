@@ -1,6 +1,6 @@
 # Submerged Armor Stone Stability (Dn50)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/submerged_stone_armor_stability.m`, dispatched from `compute_structure_response.m` as a correction step applied after [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]].
+**Source:** `CHESS_Library/Structure_Reponses/Equations/submerged_stone_armor_stability.m`, dispatched from `compute_structure_response.m` as a correction step applied after [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]].
 **Applies to:** `struc_type = 3` (Rubblemound). Called for both the seaside and leeside Dn50 responses whenever the crest is submerged.
 **Enable flag:** `config.compute_dn50_submerged` (applies the correction only where `Rc < 0` — the emergent-crest Dn50 from the Melby/Van Gent equations is left unchanged elsewhere).
 
@@ -58,7 +58,7 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 
 ## Notes / limitations (from in-code comments)
 
-- **Crest height input (under review).** `compute_structure_response.m` passes `crest_elev` as `hc`, while the function documents `hc` as the height from the bottom to the crest. With signed elevations in a datum such as IGLD85 (crest ≈ 178 m), `hc / h` exceeds 1, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite. `crest_elevation − toe_elevation` would match the documented meaning. The input is under review with the StormSim team; the code is unchanged until then.
+- **Crest height input (under review).** `compute_structure_response.m` passes `crest_elev` as `hc`, while the function documents `hc` as the height from the bottom to the crest. With signed elevations in a datum such as IGLD85 (crest ≈ 178 m), `hc / h` exceeds 1, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite. `crest_elevation − toe_elevation` would match the documented meaning. The input is under review with the CHESS team; the code is unchanged until then.
 
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."
 - The 2/18/26 revision explicitly removed a previously-implemented CEM Table VI-5-24 low-crested formula due to a discontinuity artifact at SWL — flagged here as a recent, deliberate change to the stability approach for submerged/low-crested armor.

@@ -1,6 +1,6 @@
 # EurOtop Overtopping Discharge (q)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
+**Source:** `CHESS_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
 **Applies to:** All structure types — `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), 4 (Low-Crested Breakwater), each with a different sub-formula.
 **Enable flag:** `config.compute_q` (forced to `1` at runtime whenever `config.compute_nappe = 1`, since the nappe response needs a discharge rate to work with — see [[Floodwall Nappe Flow Response]])
 

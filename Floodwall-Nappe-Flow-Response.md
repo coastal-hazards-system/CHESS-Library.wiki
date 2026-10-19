@@ -1,6 +1,6 @@
 # Floodwall Nappe Flow Response
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/floodwall_nappe_response.m`, called from `compute_structure_response.m` (PROS, DET, LCS) and from `stormsim_pros_frequency_base.m` (PROS-FB).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/floodwall_nappe_response.m`, called from `compute_structure_response.m` (PROS, DET, LCS) and from `chess_pros_frequency_base.m` (PROS-FB).
 **Applies to:** `struc_type = 2` (Floodwall) only.
 **Enable flag:** `config.compute_nappe` (forces `config.compute_q = 1`, because the jet velocity needs the overtopping rate — see [[EurOtop Overtopping Discharge q]]).
 
@@ -11,9 +11,9 @@ When water flows over a floodwall it leaves the crest as a free-falling jet (the
 ### Conceptual model
 
 - **The wall acts as a sharp-crested weir.** The nappe trajectory is the surge-overflow nappe of a sharp-crested weir, with the trajectory coefficients of TR-21-15 Report 1, Appendix F (Figure F-8).
-- **The head over the crest includes the wave crest.** The head is `h1 = SWL + Hm0 − crest_elevation`. Adding the full `Hm0` is deliberate and conservative. In combined wave and surge overtopping the flow pulses, and the jet lands farther from the wall when a wave crest passes over, so protection has to extend farther than for surge alone (HSDRRS Design Guidelines, 2010, Ch. 4 "Wave and Surge Overtopping", pp. 4-18/4-19). HSDRRS places the wave crest at `0.7·H` above SWL (Eq. 4.25); StormSim uses the full `Hm0`, which is more conservative.
+- **The head over the crest includes the wave crest.** The head is `h1 = SWL + Hm0 − crest_elevation`. Adding the full `Hm0` is deliberate and conservative. In combined wave and surge overtopping the flow pulses, and the jet lands farther from the wall when a wave crest passes over, so protection has to extend farther than for surge alone (HSDRRS Design Guidelines, 2010, Ch. 4 "Wave and Surge Overtopping", pp. 4-18/4-19). HSDRRS places the wave crest at `0.7·H` above SWL (Eq. 4.25); CHESS uses the full `Hm0`, which is more conservative.
 - **No head, no nappe.** When `h1 ≤ 0` (SWL plus wave crest below the wall crest) there is no jet, and every output is NaN for that time step or storm. Outputs are also NaN wherever `q` is NaN (for example a dry toe).
-- **Coordinates and sign convention** (Report 1, Sec. 5.6 and Fig. 53): `x = 0` at the flood face of the wall, positive landward. Angles are reported **positive, as the angle below the leeside horizontal**. The report's slope angles (F.32–F.33) are negative, so StormSim reports `θ = −θ_report`, and F.34 becomes `Bjet = Bx·sin(θ_center)`. Every output is ≥ 0.
+- **Coordinates and sign convention** (Report 1, Sec. 5.6 and Fig. 53): `x = 0` at the flood face of the wall, positive landward. Angles are reported **positive, as the angle below the leeside horizontal**. The report's slope angles (F.32–F.33) are negative, so CHESS reports `θ = −θ_report`, and F.34 becomes `Bjet = Bx·sin(θ_center)`. Every output is ≥ 0.
 
 ## Conceptual diagram
 
@@ -69,7 +69,7 @@ Fjet = ρw · Bjet · Vjet²                                   (F.36)  force per
 
 ## Notes / limitations
 
-- In PROS-FB (`workflow = 4`) the nappe is computed from the `q` hazard curve rather than storm by storm; see [[StormSim PROS]].
+- In PROS-FB (`workflow = 4`) the nappe is computed from the `q` hazard curve rather than storm by storm; see [[CHESS PROS]].
 - The coefficients A–D are fixed. Their validity range is that of the TR-21-15 weir formulation.
 - The file keeps a commented-out block of candidate formulas (e.g. an `X_c_wave` distance) marked "PARAMETERS NOT FOUND IN TR-21-15 Appendix F". They are not used.
 

@@ -1,6 +1,6 @@
 # Hotstart Levels
 
-Building project forcing can take a long time, especially LCS life cycles. When a case is run again (same project, PSE, alternative, workflow and storm database), StormSim compares the new `config` with the cached `*_config_file.mat` and reuses as much as it safely can. The comparison is `hotstart_level.m` / `hotstart_plan.m`, the action is `apply_hotstart_level.m`; the library (`resolve_hotstart_state.m`) and the GUI share both.
+Building project forcing can take a long time, especially LCS life cycles. When a case is run again (same project, PSE, alternative, workflow and storm database), CHESS compares the new `config` with the cached `*_config_file.mat` and reuses as much as it safely can. The comparison is `hotstart_level.m` / `hotstart_plan.m`, the action is `apply_hotstart_level.m`; the library (`resolve_hotstart_state.m`) and the GUI share both.
 
 ## Levels
 
@@ -25,7 +25,7 @@ Only the run's own project forcing and LCS seed file are ever deleted, never fol
 
 ## Reusing another case (LCS)
 
-With `load_project_forcing = 1` and `ref_case_name`, an LCS case reuses the **reference case's** life cycles instead of its own: storm identities from the reference's seed file, its sampling mode and its XC copula values. Storm values are rebuilt from the storm database. When the reference has no project forcing or no usable seed file, StormSim warns and samples fresh storms.
+With `load_project_forcing = 1` and `ref_case_name`, an LCS case reuses the **reference case's** life cycles instead of its own: storm identities from the reference's seed file, its sampling mode and its XC copula values. Storm values are rebuilt from the storm database. When the reference has no project forcing or no usable seed file, CHESS warns and samples fresh storms.
 
 ## GUI
 

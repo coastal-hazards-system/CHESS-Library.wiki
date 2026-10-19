@@ -1,19 +1,19 @@
 # GUI Quick Start
 
-This page goes from an empty app to a hazard curve in eight steps. The screenshots come from the CHS-NA test savepoint that ships with the library (`StormSim_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater.
+This page goes from an empty app to a hazard curve in eight steps. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater.
 
-The GUI runs the same library functions as `StormSim_Usage_Example.m` and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]].
+The GUI runs the same library functions as `CHESS_Usage_Example.m` and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]].
 
 ## 1. Open the app
 
-In MATLAB, open `StormSim_Library/GUI/StormSim_UI_canvas.mlapp` and press **Run**. The app adds the library to the MATLAB path.
+In MATLAB, open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` and press **Run**. The app adds the library to the MATLAB path.
 
-![StormSim app at startup: Project Tree, Project Navigation and Constants on the left; PSE Viewer, Storm DB Viewer, StormSim Run and Results Viewer tabs on the right](images/gui/01_startup.png)
+![CHESS app at startup: Project Tree, Project Navigation and Constants on the left; PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs on the right](images/gui/01_startup.png)
 
 The window has two parts:
 
 - **Left panel.** The **Project Tree** (project → PSE → alternative), the **Project Navigation** dropdowns, which follow the tree, and the **Constants** table (water density, gravity, and the offshore elevation once a storm database is loaded).
-- **Tabs.** **PSE Viewer**, **Storm DB Viewer**, **StormSim Run** and **Results Viewer**.
+- **Tabs.** **PSE Viewer**, **Storm DB Viewer**, **CHESS Run** and **Results Viewer**.
 
 The two menus do everything else:
 
@@ -83,12 +83,12 @@ Pick the station and datum and a start date. The end date is set for you (one ye
 
 ## 6. Set up the run
 
-Select the alternative in the Project Tree, then open the **StormSim Run** tab.
+Select the alternative in the Project Tree, then open the **CHESS Run** tab.
 
-![StormSim Run tab: storm DB, storm type, tide file, depth limitation and sea level change; workflow dropdown and its inputs; response and data type check boxes; Run Simulation button and status bar](images/gui/08_run_tab.png)
+![CHESS Run tab: storm DB, storm type, tide file, depth limitation and sea level change; workflow dropdown and its inputs; response and data type check boxes; Run Simulation button and status bar](images/gui/08_run_tab.png)
 
 1. **Define Project Forcing:** the storm database, the storm type (XC, TC or CC), the tide file, **Apply Depth Limitation** and **Sea Level Change**.
-2. **Define StormSim Workflow:** **PROS-RB**, **Deterministic**, **LCS** or **PROS-FB** ([[StormSim PROS]], [[StormSim DET]], [[StormSim LCS]]). The table below lists that workflow's own inputs (storm duration, AEP or AEF, life cycles, and so on).
+2. **Define CHESS Workflow:** **PROS-RB**, **Deterministic**, **LCS** or **PROS-FB** ([[CHESS PROS]], [[CHESS DET]], [[CHESS LCS]]). The table below lists that workflow's own inputs (storm duration, AEP or AEF, life cycles, and so on).
 3. **Define Project Responses & Data Types:** tick the responses to compute. Only those valid for the PSE type are listed ([[PSE Hydraulic Responses]]). Also tick the data types: Peaks (expand it for the WLP/WHP datasets, when the database has them) and/or Timeseries.
 4. The status bar says whether a saved simulation exists for this alternative, workflow and storm database.
 

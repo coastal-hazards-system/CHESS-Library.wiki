@@ -1,6 +1,6 @@
 # Damaging Depth
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/damaging_depth.m` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `goda_Hmax.m`. Called from `compute_structure_response.m`.
+**Source:** `CHESS_Library/Structure_Reponses/Equations/damaging_depth.m` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `goda_Hmax.m`. Called from `compute_structure_response.m`.
 **Applies to:** All structure types.
 **Enable flag:** `config.compute_damaging_depth`
 

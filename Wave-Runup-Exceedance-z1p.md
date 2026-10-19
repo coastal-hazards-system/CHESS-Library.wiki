@@ -1,6 +1,6 @@
 # 1%-Exceedance Wave Run-up (z1%)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/z1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `stormsim_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/z1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa` for the CSR-DPA path).
 
@@ -12,7 +12,7 @@
 
 - `van_gent_Dn50_leeside_stability.m` passes the seaside slope.
 - `leeside_armor_stone_damage.m` passes the seaside slope (fixed in commit `c639475`, "Fixed missing seaward slope input for z1% & u1%" — an earlier version of this function passed the leeside slope here instead, which was inconsistent with the other two callers; see [[Leeside Armor Damage Progression LCS CSR]]).
-- `stormsim_csr_dpa.m`'s own separate, diagnostic-only pre-loop call passes the seaside slope.
+- `chess_csr_dpa.m`'s own separate, diagnostic-only pre-loop call passes the seaside slope.
 
 ### Conceptual model
 

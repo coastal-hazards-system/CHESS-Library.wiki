@@ -1,6 +1,6 @@
 # Overtopping Discharge Volume (Q_vol)
 
-**Source:** computed inline in `StormSim_Library/Structure_Reponses/compute_structure_response.m` (not a separate `Equations/` file) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
+**Source:** computed inline in `CHESS_Library/Structure_Reponses/compute_structure_response.m` (not a separate `Equations/` file) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
 **Applies to:** all structure types, Timeseries datasets only. PROS (`workflow = 1`) and DET (`2`) give one volume per storm; LCS (`3`) integrates over each life cycle's Timeseries. `config.compute_q_vol` is forced to `0` for PROS-FB (`4`), because a hazard curve cannot be integrated over time.
 **Enable flag:** `config.compute_q_vol`
 

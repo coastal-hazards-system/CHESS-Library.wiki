@@ -1,6 +1,6 @@
 # PSE Hydraulic Responses
 
-A **Protective System Element (PSE)** is a 1-D cross-section of a coastal structure. For every storm (PROS replicate, LCS storm or DET storm), StormSim computes the structure's hydraulic responses from the forcing at the toe: still water level (SWL), significant wave height (Hm0) and peak period (Tp). The dispatcher is `compute_structure_response.m`; each response has its own `config.compute_*` switch, and the structure type decides which responses apply.
+A **Protective System Element (PSE)** is a 1-D cross-section of a coastal structure. For every storm (PROS replicate, LCS storm or DET storm), CHESS computes the structure's hydraulic responses from the forcing at the toe: still water level (SWL), significant wave height (Hm0) and peak period (Tp). The dispatcher is `compute_structure_response.m`; each response has its own `config.compute_*` switch, and the structure type decides which responses apply.
 
 ## Which responses apply to which structure
 

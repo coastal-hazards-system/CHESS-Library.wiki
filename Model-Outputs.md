@@ -1,6 +1,6 @@
 # Model Outputs
 
-Every output folder and file name comes from one function, `Setup/stormsim_paths.m`, so the library and the GUI write the same layout.
+Every output folder and file name comes from one function, `Setup/chess_paths.m`, so the library and the GUI write the same layout.
 
 ## Folder layout
 
@@ -10,7 +10,7 @@ Every output folder and file name comes from one function, `Setup/stormsim_paths
         <db>.mat                              storm + prob_mass + db_info (shared by every PSE)
         <db>_raw_files.mat                    raw converted CHS files (CHS_Data)
     Tides/                                    GUI only
-    StormSim_project_<project_name>.mat       GUI only
+    CHESS_project_<project_name>.mat       GUI only
     PSE/<struc_id>/<case_name>/<WF>/
         <db>_<wflow>_config_file.mat          config of the run
         <db>_<wflow>_project_forcing.mat      project forcing (cache for hotstart)
@@ -44,7 +44,7 @@ Every output folder and file name comes from one function, `Setup/stormsim_paths
 | `*_config_file.mat` | setup, updated through the run | `config` and the PSE geometry |
 | `*_project_forcing.mat` | `call_project_forcing_formater.m` | `project_forcing`: replicates (PROS), life cycles (LCS) or storms (DET) |
 | `*_project_responses.mat` | `call_project_response.m` | `Resp`: responses, hazard curves or life-cycle summaries |
-| `*_sampling_seed.mat` | `stormsim_lcs.m` | Sampling mode, sampled storm IDs per life cycle, raw XC copula samples |
+| `*_sampling_seed.mat` | `chess_lcs.m` | Sampling mode, sampled storm IDs per life cycle, raw XC copula samples |
 
 ### Storm database details (`db_info`)
 

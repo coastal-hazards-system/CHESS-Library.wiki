@@ -8,7 +8,7 @@ Rules that apply across the whole library. Most "unexpected" results trace back 
 - **Depths are derived**: toe depth `h = SWL − toe_elevation`, freeboard `Rc = crest_elevation − SWL`. `h < 0` is a dry toe; `Rc < 0` is a submerged crest.
 - **Floodwall toe.** Without a toe berm (the current case: berms are hidden for levees, floodwalls and rubble mounds), the floodwall toe is `wall_bottom_elevation`. Wall height is `hw = crest_elevation − wall_bottom_elevation`.
 - **Offshore elevation** (`offshore_elevation`) is the bed elevation offshore of the structure, positive up, in the CHS study datum. It comes from the CHS study grid point nearest the savepoint (stored in the storm database) or, when the database has none, from the PSE file. Every run stops early without one (`check_offshore_elevation.m`). It is used by [[Damaging Depth]] and shown on the PSE transect plot.
-- **Datum consistency.** Storm water levels, tide predictions, sea level rise and structure elevations must all be in the same datum; StormSim adds them directly.
+- **Datum consistency.** Storm water levels, tide predictions, sea level rise and structure elevations must all be in the same datum; CHESS adds them directly.
 
 ## Slopes
 

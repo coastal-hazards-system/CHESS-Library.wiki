@@ -1,6 +1,6 @@
 # Goda Vertical Wall Pressures (P1, P2, P3) and Uplift (Pu)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/goda_forces_on_vertical_p1.m` (P1), `goda_forces_on_vertical_p2p3.m` (P2, P3, Pu) and `goda_Hmax.m` (design wave height). Called from `compute_structure_response.m` (PROS, DET, LCS); in PROS-FB, P2/P3/Pu come from the P1 hazard curve (`stormsim_pros_frequency_base.m`).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/goda_forces_on_vertical_p1.m` (P1), `goda_forces_on_vertical_p2p3.m` (P2, P3, Pu) and `goda_Hmax.m` (design wave height). Called from `compute_structure_response.m` (PROS, DET, LCS); in PROS-FB, P2/P3/Pu come from the P1 hazard curve (`chess_pros_frequency_base.m`).
 **Applies to:** `struc_type = 2` (Floodwall) only.
 **Enable flags:** `config.compute_p1` (P1) and `config.compute_p2_p3` (P2, P3, Pu; forces `compute_p1 = 1`, since P2/P3 scale P1).
 

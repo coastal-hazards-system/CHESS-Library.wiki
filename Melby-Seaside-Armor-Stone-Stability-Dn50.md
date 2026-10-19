@@ -1,6 +1,6 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
-**Source:** `StormSim_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m`, dispatched from `compute_structure_response.m`.
+**Source:** `CHESS_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m`, dispatched from `compute_structure_response.m`.
 **Applies to:** `struc_type = 3` (Rubblemound) only. `compute_structure_response.m` turns the switch off for every other type; low-crested breakwaters (Type 4) use [[Melby Low Crested Breakwater Stability]] instead.
 **Enable flag:** `config.compute_dn50_seaside`
 
@@ -23,7 +23,7 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 
 ## The equation
 
-Source: header comment attributes authorship to Jeff Melby (May 2012), later modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. The critical wave steepness term is explicitly annotated in-code as **"Melby & Kobayashi (2011)"**, matching the publication *Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." Journal of Coastal Research 27(1): 110–119* (cited in the "RELEVANT PUBLICATIONS" list of `stormsim_csr_dpa.m`, which documents the same underlying methodology family). The momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach also referenced there as *Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." Proc. of Coastal Structures 2003, 53–65*.
+Source: header comment attributes authorship to Jeff Melby (May 2012), later modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. The critical wave steepness term is explicitly annotated in-code as **"Melby & Kobayashi (2011)"**, matching the publication *Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." Journal of Coastal Research 27(1): 110–119* (cited in the "RELEVANT PUBLICATIONS" list of `chess_csr_dpa.m`, which documents the same underlying methodology family). The momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach also referenced there as *Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." Proc. of Coastal Structures 2003, 53–65*.
 
 **Momentum flux:**
 
@@ -78,7 +78,7 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 | `P` | Notional permeability coefficient | — | `structure.cem_P` (from `config.cem_P`, CEM Fig. VI-5-11) |
 | `S` | Target/design seaside damage level | — | `structure.seaside_design_S` (from `config.seaside_design_S`) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
-| `km1`, `km2` | Empirical stability coefficients (plunging/surging) | — | `emp_coeff.km1` (default 5.06, σ=0.4), `emp_coeff.km2` (default 4.87, σ=0.6), from `StormSim_empirical_coefficients.txt` |
+| `km1`, `km2` | Empirical stability coefficients (plunging/surging) | — | `emp_coeff.km1` (default 5.06, σ=0.4), `emp_coeff.km2` (default 4.87, σ=0.6), from `CHESS_empirical_coefficients.txt` |
 | `Rc` | Freeboard: `crest_elevation − SWL`, used only for the post-hoc validity check | m | `structure.crest_elevation`, forcing SWL |
 
 ## Notes
@@ -87,7 +87,7 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 
 ## References
 
-- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119. — the critical wave steepness term (`smc = cot(α)^-3`) is explicitly annotated in-code as "Melby & Kobayashi (2011)"; the full citation is transcribed from `stormsim_csr_dpa.m`'s "RELEVANT PUBLICATIONS" list, which documents the same underlying momentum-flux/damage methodology family.
-- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE. — the momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach cited under this title/venue in `stormsim_csr_dpa.m`'s reference list; not independently re-cited inside `melby_Dn50_seaside_stability.m` itself.
+- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119. — the critical wave steepness term (`smc = cot(α)^-3`) is explicitly annotated in-code as "Melby & Kobayashi (2011)"; the full citation is transcribed from `chess_csr_dpa.m`'s "RELEVANT PUBLICATIONS" list, which documents the same underlying momentum-flux/damage methodology family.
+- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE. — the momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach cited under this title/venue in `chess_csr_dpa.m`'s reference list; not independently re-cited inside `melby_Dn50_seaside_stability.m` itself.
 - Melby, J. A. Author attribution ("Written by Jeff Melby May 2012") per this file's own header, modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. No specific paper title is attached to this authorship credit in the file itself — it is a general authorship/revision-history note, not a citation to a specific publication.
 - A commented-out, inactive alternative low-crested block in this same file cites **Burcharth et al. 2006, Eq. 5** (per CEM) by author/year only — no full title given in-code; not used by the active dispatch (see [[Melby Low Crested Breakwater Stability]] for the active LCBW path) and not independently verified here.
