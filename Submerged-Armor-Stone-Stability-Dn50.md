@@ -8,6 +8,14 @@
 
 The seaside (Melby) and leeside (Van Gent) armor stability formulas are only valid for an **emergent** crest (positive freeboard). When the crest is submerged (`Rc < 0`), armor stones on top of and immediately behind the crest experience a fundamentally different, depth-limited flow regime (a spectral/overflow-driven stability problem), and typically require **larger** stone sizes than the emergent formulas would predict. This equation replaces the emergent-crest Dn50 with a submerged-crest estimate wherever `Rc < 0`, following the spectral stability number (Ahrens) approach referenced in CEM Table VI-5-25.
 
+### Conceptual model
+
+- **A different load once the crest is under water.** With `Rc < 0` waves pass over the crest instead of running up and overtopping it, so the run-up/overtopping-based seaside and leeside formulas no longer describe the load. The stone is sized with the spectral stability number of a submerged structure instead.
+- **Relative crest height decides.** The key ratio is `hc / h`, the crest height over the water depth. A crest just below the surface (`hc / h` near 1) is hit hardest and needs the largest stones; a deeply submerged crest (`hc / h` small) is sheltered by the water above it.
+- **Wave steepness.** Steep local waves (`sp`, from the local wavelength at `Tp`) need smaller stones than long, low waves of the same height.
+- **Replaces, does not add.** Where `Rc < 0` this size replaces the seaside or leeside `Dn50`; where `Rc ≥ 0` the emergent result is kept. `Dn50_tag` marks the replaced values.
+- **Small waves.** `Hm0 < 0.1 m` gives NaN, to avoid spikes from very small waves.
+
 ## Conceptual diagram
 
 ![Cross-section of a fully submerged rubblemound crest below SWL, showing overflow across the crest, Rc less than zero, total water depth h, crest height hc above the seabed, and armor sized for depth-limited submerged flow](images/submerged-armor-cross-section.png)
@@ -41,7 +49,7 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 | `Hs` (Hm0) | Zero-moment significant wave height (values below 0.1 m are set to NaN to avoid errant spikes) | m | Project forcing |
 | `Tp` | Peak wave period | s | Project forcing |
 | `h` | Total water depth (used as `depth` in the call, i.e. water depth referenced to the structure toe) | m | Forcing SWL minus `structure.toe_elevation` |
-| `hc` | Structure crest height above the seabed (passed as `crest_elev` at the call site) | m | `structure.crest_elevation` |
+| `hc` | Structure crest height above the bed. The call site passes `structure.crest_elevation` (an elevation in the datum), which equals the crest height only when the toe is at datum zero — **under review** | m | `structure.crest_elevation` |
 | `Rc` | Freeboard: `crest_elevation − SWL` — determines which entries get the submerged correction | m | `structure.crest_elevation`, forcing SWL |
 | `S` | Damage limit state (seaside `structure.seaside_design_S` or leeside `structure.leeside_design_S`, depending on which Dn50 is being corrected) | — | `config.seaside_design_S` / `config.leeside_design_S` |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
@@ -49,6 +57,8 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations (from in-code comments)
+
+- **Crest height input (under review).** `compute_structure_response.m` passes `crest_elev` as `hc`, while the function documents `hc` as the height from the bottom to the crest. With signed elevations in a datum such as IGLD85 (crest ≈ 178 m), `hc / h` exceeds 1, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite. `crest_elevation − toe_elevation` would match the documented meaning. The input is under review with the StormSim team; the code is unchanged until then.
 
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."
 - The 2/18/26 revision explicitly removed a previously-implemented CEM Table VI-5-24 low-crested formula due to a discontinuity artifact at SWL — flagged here as a recent, deliberate change to the stability approach for submerged/low-crested armor.

@@ -8,6 +8,16 @@
 
 The mean overtopping discharge rate per unit crest length (`q`) quantifies the average volume of water passing over a structure crest per second, per meter of crest length, under a given quasi-stationary sea state. It is the primary overtopping hazard metric and also the input needed to compute cumulative overtopping volume (see [[EurOtop Overtopping Discharge Volume Q vol]]) and the floodwall nappe jet response (see [[Floodwall Nappe Flow Response]]).
 
+### Conceptual model
+
+- **Two sources of water.** `q = q_wave + q_overflow`. Wave overtopping happens whenever run-up reaches past the crest, and decays exponentially with the relative freeboard `Rc / Hm0`. Overflow happens only when the SWL is above the crest (`Rc < 0`); the crest then acts as a broad-crested weir.
+- **Submerged crest.** For `Rc < 0` the wave term uses `Rc = 0` (the most overtopping waves can produce) and the overflow term is added on top.
+- **The face decides the formula.** Sloping faces (levee, rubble mound, low-crested breakwater) use the run-up-based EurOtop slope formulas; floodwalls use the vertical wall formulas, choosing between deep water at the wall (`h/Hm0 > 4`, Eq. 7.1) and an influencing foreshore (Eq. 7.5), with `h = SWL − wall_bottom_elevation`.
+- **Rough, permeable mounds overtop less.** For rubble mounds the roughness factor in the overtopping formula is `γf_orBB`: 0.6 for a permeable core (`cem_P > 0.1`), 1 for an impermeable one, blended towards 1 for surging waves (5 < ξ < 10). The roughness input `roughness_ifactor` does not enter the rubble mound overtopping rate outside that ξ range.
+- **Very small rates are zero.** `q_wave < 10⁻⁶ m³/s per m` is set to 0.
+- **No waves.** With `Hm0 = 0`, `q` is NaN unless the crest is overflowing, where `q = q_overflow`.
+- **What `q` means.** A mean rate over the sea state: individual waves deliver far larger volumes in a few seconds. [[Overtopping Damage Classification]] translates `q` into hazard levels.
+
 ## Conceptual diagram
 
 ![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, incident wave forcing, and the overtopping jet arcing over the crest to the landward side with discharge rate q](images/eurotop-q-cross-section.png)
@@ -67,16 +77,16 @@ Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherev
 |---|---|---|---|
 | `Hm0` | Zero-moment significant wave height at the structure toe | m | Project forcing |
 | `Tm-1,0` | Spectral mean wave period (`Tp/1.1`) | s | Derived from `project_forcing.Tp` |
-| `Rc` | Freeboard: `crest_elevation − SWL` (Types 1/3/4) or `crest_elevation − SWL` referenced to `wall_bottom_elevation` (Type 2) | m | `structure.crest_elevation`, forcing SWL |
+| `Rc` | Freeboard: `crest_elevation − SWL`, the same for every structure type. For Type 2 the wall bottom enters only through the toe depth `SWL − wall_bottom_elevation` (choice between Eq. 7.1 and 7.5) | m | `structure.crest_elevation`, forcing SWL |
 | `cot(α)` | Cotangent of seaward slope (not used for Type 2) | — | `structure.seaside_slope` |
 | `γf`, `γβ`, `γb`, `γv`, `γ*` | EurOtop influence factors (roughness, obliquity, berm, wall-on-slope, wall-on-levee) | — | `call_eurotop_ifactors.m`, seeded from `config.roughness_ifactor` and geometry |
 | `P` | Notional permeability coefficient (caps `γf_orBB` at 0.6 when `P > 0.1`) | — | `structure.cem_P` (from `config.cem_P`), Type 3/4 only |
 | `wall_bottom_elev` / `wall_toe` | Elevation of the floodwall base | m, datum | `structure.wall_bottom_elevation` (Type 2 only) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
-## Output units — note on ambiguity
+## Output units
 
-The function's own header docstring documents the discharge output as `q_final ... [cm./s./m]`, and the downstream nappe-response function (`floodwall_nappe_response.m`) explicitly treats `q` as **liters per second per meter** (`q = q / 1000` to obtain m³/s/m before further use). However, the discharge formulas themselves (`√(g·Hm0³) · coefficient`) are the standard EurOtop SI forms that yield **m³/s per m** directly with no explicit ×1000 unit conversion applied anywhere between this function and its callers. This is a genuine ambiguity in the source documentation/units convention rather than something that can be confidently resolved by reading the code alone — treat the numeric value of `q` as consistent with whatever convention `floodwall_nappe_response.m` and `Q_vol` integration assume (L/s/m), but be aware the underlying formula is dimensionally an SI m³/s/m expression.
+`q` is in **m³/s per m** of crest. The EurOtop formulas (`√(g·Hm0³)·coefficient`) give SI units directly and no conversion is applied anywhere downstream: the hazard curve labels use m³/s per m (`response_library_headers.m`), and [[Floodwall Nappe Flow Response]] uses `q` as m³/s per m. The `[cm./s./m]` in the `Eurotop_r2p_q_Final.m` header docstring is out of date.
 
 ## References
 

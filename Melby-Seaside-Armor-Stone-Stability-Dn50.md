@@ -1,12 +1,21 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
 **Source:** `StormSim_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m`, dispatched from `compute_structure_response.m`.
-**Applies to:** `struc_type = 3` (Rubblemound), `struc_type = 4` (Low-Crested Breakwater, when using the general armor-sizing path rather than [[Melby Low Crested Breakwater Stability]]).
+**Applies to:** `struc_type = 3` (Rubblemound) only. `compute_structure_response.m` turns the switch off for every other type; low-crested breakwaters (Type 4) use [[Melby Low Crested Breakwater Stability]] instead.
 **Enable flag:** `config.compute_dn50_seaside`
 
 ## What it models
 
 This equation estimates the required nominal armor stone diameter (Dn50) on the seaward face of a rubblemound/breakwater structure to achieve a target damage level S under given wave momentum flux forcing. It is the PROS/RB-workflow counterpart to the LCS-CSR seaside damage-progression calculation on [[Seaside Armor Damage Progression LCS CSR]] — both share the same underlying momentum-flux stability physics, but this equation solves for the stone size needed to satisfy a design damage limit, whereas the CSR version tracks accumulated damage for a fixed, already-specified stone size over a simulated life cycle.
+
+### Conceptual model
+
+- **Load = wave momentum flux.** Instead of the wave height alone, the load on the armor is the depth-integrated momentum flux of the waves at the toe, `Mf`. It captures how shallow, steep, nearly breaking waves hit harder than the wave height suggests.
+- **Resistance = stone weight.** A stone resists in proportion to its immersed weight, through `Δ·Dn50`.
+- **Two breaking regimes.** Plunging waves (steep waves, `sm ≥ smc`) and surging waves (`sm < smc`) load the slope differently; the switch is the critical steepness `smc = cot(α)^−3`. Permeability `P` lets the core absorb part of the wave, so a permeable mound needs smaller stones.
+- **Damage grows with storm length.** Damage `S` grows with the number of waves `Nz = duration / Tm` (as `Nz^0.5`), so a longer `storm_duration` needs a larger stone for the same `S`.
+- **Design question.** Given a target damage `S` (`seaside_design_S`), what stone size is needed? The LCS counterpart, [[Seaside Armor Damage Progression LCS CSR]], asks the reverse: given the stone, how much damage accumulates?
+- **When it is not valid** the result is NaN: small waves (`Hm0 ≤ 0.1 m`), a dry toe, or a crest too low for the stone (`Rc / Dn50 < 1`, low-crested or submerged). A submerged crest is handled by [[Submerged Armor Stone Stability Dn50]] when `compute_dn50_submerged = 1`.
 
 ## Conceptual diagram
 
@@ -63,7 +72,7 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 | `Hsig` (Hm0) | Zero-moment significant wave height at the structure toe | m | Project forcing |
 | `Tm` | Mean wave period, `Tp/1.2` | s | Derived from `project_forcing.Tp` |
 | `h` | Water depth at the toe: `SWL − toe_elevation` | m | Forcing SWL, `structure.toe_elevation` |
-| `duration` | Storm duration, used to compute number of waves `Nz` | s | `config.storm_duration` (days, converted to s) |
+| `duration` | Storm duration, used to compute number of waves `Nz` | s | `config.storm_duration` (hours, converted to s) |
 | `cot(α)` (`Sslp`) | Cotangent of the seaward slope | — | `structure.seaside_slope` |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` (from `config.armor_delta`) |
 | `P` | Notional permeability coefficient | — | `structure.cem_P` (from `config.cem_P`, CEM Fig. VI-5-11) |

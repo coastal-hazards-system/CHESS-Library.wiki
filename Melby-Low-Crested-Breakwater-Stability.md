@@ -1,12 +1,20 @@
 # Low-Crested Breakwater Stability (Dn50_LCBW / Stability Factor FS_LCBW)
 
 **Source:** `StormSim_Library/Structure_Reponses/Equations/melby_low_crested_stability.m`, dispatched from `compute_structure_response.m`.
-**Applies to:** `struc_type = 4` (Low-Crested Breakwater); also reachable for `struc_type = 3` (Rubblemound) toe berms/low-crested sections when `config.compute_dn50_lcbw = 1` is manually enabled (per an in-code comment describing this as a "temporary fix for Midbay," where a single project has both a normal and a low-crested/toe-berm structure).
+**Applies to:** `struc_type = 4` (Low-Crested Breakwater) only. `compute_structure_response.m` turns `compute_dn50_lcbw` off for rubble mounds (Type 3), so the Midbay toe-berm use described in the in-code comment is not reachable in the current code. PROS and DET compute the stone size `Dn50_LCBW`; LCS computes the stability factor `FS_LCBW` for the existing stone.
 **Enable flag:** `config.compute_dn50_lcbw`
 
 ## What it models
 
 This is a dual-purpose stability check for a low-crested breakwater (LCBW) crest: given the incident wave height and freeboard, it either (a) estimates the required armor **Dn50** for a design condition (used for PROS/RB sizing, `workflow ≠ 3`), or (b) computes a **stability factor / stability number ratio (FS_LCBW)** for an already-specified stone size, used as a life-cycle stability check when running under the LCS workflow (`workflow = 3`). The function name attributes this to "Melby" via the surrounding code comments in `compute_structure_response.m` ("Melby addition for LCBW"), but the equation file itself carries no header, author, date, or literature citation — the specific academic source (paper/report) for this exact empirical fit could not be confirmed from the code and should be verified independently before being cited externally.
+
+### Conceptual model
+
+- **A crest near the water line.** A low-crested breakwater's crest sits close to SWL, so waves break over and through it instead of running up a tall face. The run-up-based seaside formulas do not apply; the stone size depends on the wave height and on how far the crest is above or below the water.
+- **Emergent crest** (`Rc ≥ 0`): a fixed stability number `Ns = Hs/(Δ·Dn50) = 1.5`, so the stone size scales with the wave height only.
+- **Submerged crest** (`Rc < 0`): the water over the crest shelters the armor. The `+0.567·Rc` term (negative) reduces the required size the deeper the crest is.
+- **Two questions.** PROS and DET ask what stone is needed (`Dn50_LCBW`). LCS asks whether the existing stone (from `seaside_mass`) is enough: `FS_LCBW = Dn50_existing / Dn50_needed`, so `FS > 1` means the stone is larger than needed.
+- **Validity.** Only for relative freeboards `−3 ≤ Rc/Dn50 < 2.4` and waves of at least 0.1 m; outside that the result is NaN.
 
 ## Conceptual diagram
 
@@ -19,12 +27,13 @@ Source: no in-file citation; empirical mean-fit coefficients `a = 0.567`, `b = 1
 **Case 1 — solving for required Dn50 (design/PROS mode, when no existing Dn50 is supplied):**
 
 ```
-Dn50_LCBW = (Hsig/Δ + a·Rc) / b            a = 0.567, b = 1.5
+Dn50_0 = (Hsig/Δ + a·Rc) / b                a = 0.567, b = 1.5   (first estimate)
+NFB    = Rc / Dn50_0                        (normalized freeboard)
 
-NFB = Rc / Dn50_LCBW                        (normalized freeboard)
-Ns  = b                                     (stability number, constrained to b when NFB ≥ 0)
+emergent crest  (NFB ≥ 0):  Ns = b              →  Dn50_LCBW = Hsig / (1.5·Δ)
+submerged crest (NFB < 0):  Ns = Hsig/(Δ·Dn50_0) →  Dn50_LCBW = Dn50_0 = (Hsig/Δ + 0.567·Rc) / 1.5
 
-Dn50_LCBW is returned as NaN where NFB < -3 or NFB ≥ 2.4, or where Hsig ≤ 0.1
+Dn50_LCBW is NaN where NFB < -3 or NFB ≥ 2.4, or where Hsig ≤ 0.1
 ```
 
 **Case 2 — solving for the stability factor (life-cycle/LCS mode, when an existing Dn50 is supplied):**
@@ -59,6 +68,8 @@ end
 | `a`, `b` | Empirical mean-fit coefficients | — | Hard-coded in-file: `a = 0.567`, `b = 1.5` |
 
 ## Notes / limitations
+
+- **LCS stability factor on a submerged crest.** In LCS mode the stability number for `NFB < 0` is computed from the existing stone itself (`Ns = Hs/(Δ·Dn50)`), so the size it implies equals the existing stone and `FS_LCBW = 1` for every submerged time step. Only emergent time steps give a factor other than 1. Whether this is intended is **under review** with the StormSim team.
 
 - The academic/technical source of this specific empirical fit (the `a = 0.567`, `b = 1.5` coefficients and the Dn50/stability-number relation) is **not identified anywhere in the source file**. It is attributed informally to "Melby" only through comments in the calling function (`compute_structure_response.m`), which describe it as a project-specific ("Midbay") addition rather than citing a publication. Treat the specific literature source as unconfirmed.
 - A related, explicitly-cited low-crested formula (Burcharth et al. 2006, Eq. 5, CEM-referenced) exists in a commented-out block inside [[Melby Seaside Armor Stone Stability Dn50]] but is not the active LCBW path — it is not wired into the current dispatch logic.

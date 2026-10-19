@@ -8,6 +8,17 @@
 
 Rather than sizing armor stone for a target damage level (as [[Melby Seaside Armor Stone Stability Dn50]] does), this equation tracks the **cumulative seaside armor damage number S** for a structure with an already-specified stone size, storm by storm, timestep by timestep, across a stochastically-sampled life cycle of storms. Damage accumulates using a square-root-of-time (Miles/Van der Meer-style) rule and can be reset by structure repairs when a limit state is exceeded (see `stormsim_csr_dpa.m`'s repair logic).
 
+### Conceptual model
+
+- **Fixed stone, growing damage.** The armor stone is what was built (`SDn` from `seaside_mass`). Each hourly time step of each storm adds damage; the damage number `S` (eroded area over the stone size squared) only grows, until a repair.
+- **Damage grows with the square root of the number of waves.** A time step's waves are added to an *equivalent* number of waves that would have produced the current damage (`Nze`), so the same storm does less additional damage to an already-damaged slope.
+- **Initiation versus progression.** The first damaging storm of a life cycle uses the initiation coefficient `k_si` and a jump `dS = 0.5`; once damage exists, later steps use the progression coefficient `k_sp`.
+- **A threshold.** A time step whose damage potential `Szero` (on an undamaged slope) is 0.2 or less adds nothing, so small storms do not slowly erode the slope.
+- **Load as on the design page.** Momentum flux at the toe, plunging or surging, permeability `P` and storm duration, as in [[Melby Seaside Armor Stone Stability Dn50]].
+- **Where it does not apply** damage is carried over unchanged: waves under 0.1 m, a dry toe, a crest too low for the stone (`Rc/SDn < 1`), or a submerged crest. With `csr_apply_cutoff_correction = 1` the validity check uses a crest raised by `csr_cutoff_offset`.
+- **Two tracks.** Damage is followed with and without repairs. With repairs (`csr_apply_structure_repair`), once `S` exceeds the limit (1: `seaside_design_S`, the service limit; 2: `seaside_S_uls`, the ultimate limit; 3: either), the rest of that storm is skipped and the slope is restored to `S = 0` at the storm's end.
+- **Outputs.** Damage histories per life cycle, the mean and percentile damage per year, the final damage, the number of repairs and the reliability: the share of life cycles with no repair (with repairs on) or that never reach `seaside_S_uls` (repairs off).
+
 ## Conceptual diagram
 
 ![Two-panel figure: left panel is a cross-section of the seaside armor slope with SWL, Rc, toe/crest elevations, and the existing (fixed) armor stone size SDn; right panel is a schematic S(t) damage-accumulation curve over a life cycle showing damage rising then dropping at a repair event](images/seaside-damage-progression.png)

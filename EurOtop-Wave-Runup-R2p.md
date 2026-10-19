@@ -8,6 +8,16 @@
 
 The 2% run-up height (R2%) is the vertical distance, above the still water level (SWL), that is exceeded by the run-up of only 2% of the incident wave crests climbing a sloped structure face (embankment, levee, or rubblemound armor slope). It is used both as a stand-alone hazard (freeboard/crest design against wave run-up) and, in the LCS-CSR damage-progression module, as an input to the leeside overtopping-velocity calculation (see [[Van Gent Leeside Armor Stone Stability Dn50]]).
 
+### Conceptual model
+
+- **Waves climb the seaward face.** Run-up grows with the wave height and with the **breaker parameter** `ξ = tan α / √s` (gentle, steep-fronted waves surge up steep slopes; steep waves break on gentle slopes and run up less). It is capped by a maximum that the run-up cannot exceed however surging the waves (Eq. 5.2 / 6.1).
+- **The sea state at the toe.** `Hm0` is the depth-limited wave height at the toe ([[Model Conventions]]) and the period is the spectral `Tm-1,0 = Tp / 1.1`.
+- **Surface and geometry reduce run-up** through influence factors: roughness `γf` (grass, asphalt, rock), a berm `γb` (1 while toe berms are hidden), and wave obliquity `γβ` (1: perpendicular attack assumed).
+- **Rough, permeable slopes** (rubble mound, low-crested breakwater) use `γf_surge`, which tends back to 1 for surging waves (1.8 < ξ < 10), because surging waves are less affected by roughness.
+- **Grass** (`roughness_ifactor = 2` in the input) is not a fixed factor: `γf = 1.15·√Hm0` for `Hm0 < 0.75 m`, else 1.
+- **No waves, no run-up.** With `Hm0 = 0` (dry toe or a storm without waves) R2% is NaN.
+- **Outputs.** `R2p` is the height above SWL; `R2p_SWL = R2p + SWL` is the run-up elevation, to compare with the crest.
+
 ## Conceptual diagram
 
 ![Cross-section of a sloped structure showing SWL, freeboard (Rc), structure toe and crest elevations, crest width, incident wave forcing, and the R2% run-up elevation on the seaward slope](images/eurotop-r2p-cross-section.png)
@@ -54,7 +64,7 @@ R2%     = min(R2%_a , R2%_max)          if R2%_max > 0
 
 R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is referenced to a fixed datum.
 
-**Validity note in-code:** for slopes shallower than 1:10 (`cot α < 0.1`), R2% is not computed and the routine leaves the response undefined for that case ("1:10 is outside the range of validity for the EurOtop equations," per in-code comment).
+**Slope range.** The levee formulas cover `0.1 < cot α ≤ 9.99`. For a levee outside that range (near-vertical `cot α ≤ 0.1`, or gentler than 1:10) R2% is not computed and stays 0. For rubble mounds and low-crested breakwaters, `cot α < 0.1` gives NaN. The in-code comment notes that 1:10 is outside the range of validity of the EurOtop equations.
 
 ## Parameters
 
@@ -67,7 +77,7 @@ R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is refe
 | `cot(α)` (`slope`) | Cotangent of the seaward structure slope | — | `structure.seaside_slope` (from `config.seaside_slope`) |
 | `γf` | Influence factor for surface roughness | — | `call_eurotop_ifactors.m`, seeded by `config.roughness_ifactor` |
 | `γβ` (`gamma_beta_r2p`) | Influence factor for oblique wave attack (run-up-specific) | — | `call_eurotop_ifactors.m` |
-| `γb` | Influence factor for a berm | — | `call_eurotop_ifactors.m`; forced to a non-zero, no-berm-equivalent value when `config.add_berm = 0` |
+| `γb` | Influence factor for a berm (EurOtop Eq. 5.40): `γb = 1 − rB·(1 − rdB)`, `rB = B/Lberm`, `Lberm = B + 2·Hm0/tan(α_berm)`, bounded to [0.6, 1] | — | `berm_influence_factor.m` via `call_eurotop_ifactors.m`, from `structure.berm_crest_width`, `berm_crest_elevation`, `berm_seaward_slope` (cot α, used as `tan α = 1/cot α`). `γb = 1` when `config.add_toe_berm = 0`, which is forced for levees, floodwalls and rubble mounds |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations (from in-code documentation)

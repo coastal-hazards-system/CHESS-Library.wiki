@@ -10,6 +10,13 @@
 
 As with [[Wave Runup Exceedance z1p]], the slope argument this function's surf-similarity/friction-factor calculation depends on is supplied by the caller — every current call site (Van Gent Dn50, CSR-DPA leeside damage, and `stormsim_csr_dpa.m`'s diagnostic pre-loop call) supplies the seaside slope; see that page's "What it models" section for the full breakdown.
 
+### Conceptual model
+
+- **Velocity from the overshoot.** The water that runs up past the crest (`z1% − Rc`) falls across it; the higher it overshoots, the faster it flows: `u ∝ √(g·H)·√((z1% − Rc)/(γf·H))`.
+- **A wide crest slows it down.** The `1 + 0.1·B/H` term reduces the velocity at the landward edge as the flow loses energy crossing the crest.
+- **Roughness** uses the same built-in rock factor `γf` as [[Wave Runup Exceedance z1p]].
+- **No flow** (`u1% = 0`) when the run-up does not reach the crest, when `z1% = 0` (low freeboard), or when the relative freeboard `Rc/H < 0.3` (outside the Van Gent and Pozueta range, added 2026-02-23).
+
 ## Conceptual diagram
 
 ![Cross-section of a sloped structure with a crest, showing the u1% velocity arrow across the crest, the z1%-Rc excess run-up above the crest that drives it, crest width (which attenuates u1%), and the validity restrictions under which u1% is forced to zero](images/u1p-crest-velocity-cross-section.png)

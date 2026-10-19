@@ -10,6 +10,15 @@ This equation tracks the **cumulative leeside (rear-side) armor damage number S*
 
 **Note on recent changes:** this file (and its caller, `stormsim_csr_dpa.m`) was modified in commit `c9d6466` ("Fixed wave period inputs for response equations") to correct a wave-period variable-naming issue — the function signature explicitly documents that the period input arrives already converted to the spectral mean period `Tm-1,0` by the caller (see in-code comment: *"Inside CHESS the input for period is already converted with parent code stormsim_csr_dpa.m /1.1"*). It was further modified in a later commit (`c639475`, "Fixed missing seaward slope input for z1% & u1%") to add a dedicated seaside-slope parameter `Sslp` to the function signature; see the equation section below for what that fixed.
 
+### Conceptual model
+
+- **Loaded by overtopping flow.** As in [[Van Gent Leeside Armor Stone Stability Dn50]]: the 1% run-up overshoots the crest, the overtopping flow reaches the landward edge at velocity `u1%`, and that flow moves the rear-side stones (`LDn` from `leeside_mass`).
+- **Initiation versus progression.** On an undamaged rear side the damage law uses the exponent `r = 6` (constant wave conditions); once damage exists (`S > 0`) it switches to `r = 1` with `K_ls2 = 0.04`, so damage on an already-damaged rear side grows more readily.
+- **Square root of time.** As on the seaside, each time step's waves are added to the equivalent number of waves that would have produced the current damage.
+- **No overtopping, no damage.** When the run-up does not reach the crest (`z1% ≤ Rc`) or the crest velocity is zero, damage is carried over. A submerged crest (`Rc < 0` with `csr_compute_S_submerged = 1`) also carries damage over.
+- **Cutoff correction.** With `csr_apply_cutoff_correction = 1`, `z1%` and `u1%` are computed for a crest raised by `csr_cutoff_offset`.
+- **Repairs** follow the seaside rule with the leeside limits (`leeside_design_S`, `leeside_S_uls`); see [[Seaside Armor Damage Progression LCS CSR]] and [[StormSim LCS]].
+
 ## Conceptual diagram
 
 ![Two-panel figure: left panel is a full cross-section (seaside slope, crest with z1% run-up and u1% crest velocity, leeside slope) with the existing (fixed) leeside armor stone size LDn; right panel is a schematic S(t) damage-accumulation curve over a life cycle, following the same pattern as the seaside version, with a repair event](images/leeside-damage-progression.png)

@@ -8,6 +8,15 @@
 
 This equation estimates the required nominal armor stone diameter (Dn50) on the **landward (rear/lee) side** of a rubblemound structure, sized against the overtopping-driven flow that runs across the crest and down the leeside slope. It is the PROS/RB-workflow counterpart to the LCS-CSR leeside damage-progression calculation on [[Leeside Armor Damage Progression LCS CSR]] — both use the same crest run-up/velocity and rear-side stability formulation, but this one solves for the required stone size at a target damage level, while the CSR version accumulates damage on a fixed stone size over a life cycle.
 
+### Conceptual model
+
+- **The rear side is loaded by overtopping, not by incident waves.** Water that runs up past the crest flows across it and down the landward slope; that flow, not the waves themselves, moves the rear-side stones.
+- **The chain:** run-up exceeded by 1% of waves ([[Wave Runup Exceedance z1p]]) → how far it overshoots the crest (`z1% − Rc`) → the flow velocity at the landward edge of the crest ([[Crest Velocity Exceedance u1p]]) → the stone size that resists that velocity.
+- **Resistance** grows with `√Δ·Dn50`; a gentler leeside slope (larger `cot β`) needs smaller stones.
+- **Low crests are worse.** The `(1 + 10·exp(−Rc/Hm0))` term increases the required stone size as the freeboard shrinks relative to the waves.
+- **Storm length.** As on the seaside, more waves (`Nz`) mean more damage for the same stone.
+- **When it does not apply** the result is NaN: no run-up reaching the crest (`z1% < Rc`, so no rear-side load), no crest velocity, or a submerged crest (`Rc ≤ 0`), which is handled by [[Submerged Armor Stone Stability Dn50]] when `compute_dn50_submerged = 1`.
+
 ## Conceptual diagram
 
 ![Full cross-section of a rubblemound structure showing the seaside slope, crest with z1% run-up and u1% crest velocity, overtopping flow across the crest, Rc freeboard, and the leeside slope armored with Dn50_Lee](images/van-gent-leeside-cross-section.png)
@@ -49,7 +58,7 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 | `crest_width` | Structure crest width | m | `structure.crest_width` |
 | `cot(seaside_slope)` (`Sslp`) | Cotangent of seaward slope, used in the run-up/velocity calc | — | `structure.seaside_slope` |
 | `cot(leeside_slope)` (`Lslp`, `β_lee`) | Cotangent of landward slope | — | `structure.leeside_slope` |
-| `duration` | Storm duration | s | `config.storm_duration` |
+| `duration` | Storm duration | s | `config.storm_duration` (hours, converted to s) |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
 | `S_lee` | Target/design leeside damage level | — | `structure.leeside_design_S` (from `config.leeside_design_S`) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |

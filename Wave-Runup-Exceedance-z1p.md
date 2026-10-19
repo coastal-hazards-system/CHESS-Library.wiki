@@ -14,6 +14,13 @@
 - `leeside_armor_stone_damage.m` passes the seaside slope (fixed in commit `c639475`, "Fixed missing seaward slope input for z1% & u1%" — an earlier version of this function passed the leeside slope here instead, which was inconsistent with the other two callers; see [[Leeside Armor Damage Progression LCS CSR]]).
 - `stormsim_csr_dpa.m`'s own separate, diagnostic-only pre-loop call passes the seaside slope.
 
+### Conceptual model
+
+- **A rarer run-up for a harder load.** Rear-side damage is driven by the few largest overtopping waves, so the leeside equations use the run-up exceeded by 1% of waves rather than the 2% of [[EurOtop Wave Runup R2p]].
+- **Breaking type sets the run-up.** It grows linearly with the Iribarren number `ξ` for breaking waves (`ξ ≤ 1.76`) and levels off towards `5.1·H` for surging waves.
+- **Rough slopes.** A built-in roughness factor for rock (`γf` from 0.55 for breaking waves to 1.0 for `ξ ≥ 10`) replaces the input `roughness_ifactor`, because rock armor dissipates breaking waves much more than surging ones.
+- **Low freeboard.** For `Rc < 0.6 m` the run-up is set to 0, outside the formula's range; the rear-side load then comes from the overflow regime, which these equations do not model.
+
 ## Conceptual diagram
 
 ![Cross-section of a sloped structure showing SWL, Rc freeboard, toe and crest elevations, crest width, incident wave forcing, and the z1% run-up point on the slope (with the Rc < 0.6 freeboard restriction noted)](images/z1p-runup-cross-section.png)
