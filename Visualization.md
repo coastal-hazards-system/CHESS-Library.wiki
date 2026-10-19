@@ -176,8 +176,6 @@ FB assumes the water level and wave height of a given frequency happen together,
 
 ![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue) is close to RB; FB 84 % (dotted red) leaves the top of the axes](images/visualization/pros_fb_comparison_r2p.png)
 
-> **Known issue (2026-10-19).** With `compute_wave_transmission = 1`, PROS-FB fails with `Unrecognized field name "Hm0_no_rep"`: for PROS, `compute_structure_response.m` reads `project_forcing.Hm0_no_rep` to compute `Hm0t`, and the forcing built from hazard curves has no such field. Turn wave transmission off (`sp.config.compute_wave_transmission = 0`) before calling this plot. The image above was made that way.
-
 ### `get_aef`
 
 ```matlab
