@@ -1,7 +1,7 @@
 # StormSim: PROS Workflow
 
 **Workflow selector:** `config.workflow` = `1` (PROS), `4` (PROS-FB)
-**Sibling workflow:** `config.workflow = 3` is Life Cycle Simulation (LCS) — see [[Structure Response Equations]] for the per-storm response equations shared between PROS and LCS.
+**Sibling workflows:** [[StormSim LCS]] (`workflow = 3`) and [[StormSim DET]] (`workflow = 2`). All three use the same per-storm response equations ([[PSE Hydraulic Responses]]).
 
 ## What PROS is
 
