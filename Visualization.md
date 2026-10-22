@@ -5,7 +5,7 @@
 
 The plotting classes draw CHESS inputs and results: the PSE profile, storm database contents, hazard curves, life-cycle damage and deterministic storm-by-storm results. The GUI Results, PSE and Storm DB tabs call these same methods, so a plot made from a script looks like the plot in the app.
 
-All example images on this page come from the code as it stands. They use the Chicago GRR storm database (CHS-GLM savepoint 2984, XC storms, IGLD85 datum) and an example rubble mound PSE (crest 179.6 m, toe 175.5 m, 1:2 slopes, 400 kg armor). PROS, LCS (300 life cycles × 50 years) and DET were each run on it.
+All example images on this page come from the code as it stands. They use the Chicago GRR storm database (CHS-GLM savepoint 2984, XC storms, IGLD85 datum) and an example rubble mound PSE (crest 179.6 m, toe 175.5 m, 2 m crest width, 1:2 slopes, 400 kg armor, roughness factor 0.4). PROS, LCS (300 life cycles × 50 years) and DET were each run on it.
 
 ## Class layout
 
@@ -64,7 +64,7 @@ ds_query = struct('storm_type', 'XC', 'data_type', 'Peaks', 'match_type', 'Defau
 The first input of a plot method is its target:
 
 - **Single-panel plots** take an axes (`axes`, `uiaxes`), a figure or a grid layout. An empty or deleted target opens a new 1000 × 600 `uifigure`.
-- **Multi-panel plots** (`storm_event_viewer`, `mound_damage_dashboard`, `sampling_scheme_dashboard`) take a figure, a grid layout or an axes. `subplot_manager` builds the panels: a `tiledlayout` in a classic figure, a `uigridlayout` in a `uifigure`.
+- **Multi-panel plots** (`storm_event_viewer`, `mound_damage_dashboard`, `sampling_scheme_dashboard`) take a figure, a grid layout or an axes. `subplot_manager` builds the panels: a `tiledlayout` in a classic figure, a `uigridlayout` in a `uifigure`. `storm_event_viewer` also accepts an empty or deleted target and then opens a new 1000 × 600 `uifigure`; a figure you pass in keeps its size.
 
 ```matlab
 f  = figure('Color', 'w');
@@ -124,13 +124,13 @@ Two-panel view of one storm (Timeseries) or of every storm (Peaks, `event_id` ig
 
 The response is recomputed, not read from `Resp`. The method rebuilds PROS forcing from `storm` without replicates (`chess_pros_formater`), applies `adjust_project_forcing` with depth limitation forced on, switches on every `compute_*` flag and calls `compute_structure_response`. Sea level change and tides follow `config`; for LCS runs, a fresh tide draw is used because LCS tide indices belong to life cycles, not storms. The responses allowed depend on `structure.struc_type`; an unsupported one raises an error that lists the allowed set.
 
-`datum_offset` is subtracted from SWL and the crest only. Use it when the datum puts water levels far from zero (Great Lakes IGLD85 here), or SWL and the crest flatten the other lines. The y-axis label keeps the project datum name. Pass `0` (or `[]`) for no offset.
+`datum_offset` is subtracted from SWL and the crest only. Use it when the datum puts water levels far from zero (Great Lakes IGLD85 here), or SWL and the crest flatten the other lines. A non-zero offset is shown in the y-axis label next to the project datum, e.g. `Elevation [m, IGLD85 - 176.45]` (a negative offset shows as `+`). Pass `0` (or `[]`) for no offset.
 
-![Storm event viewer for XC storm 4282 with datum_offset = 176: top panel shows SWL near 1.1 rising to 1.75 during the surge, crest at 3.6, Hm0 raw and depth-limited, toe depth h and freeboard Rc dropping to 1.85 at the peak; bottom panel shows R2% over the storm with a 3.2 m peak on 9 February 1987](images/visualization/base_storm_event_viewer_ts.png)
+![Storm event viewer for XC storm 4282 with datum_offset = 176: the top y axis reads Elevation [m, IGLD85 - 176]; SWL sits near 1.1 and rises to 1.75 during the surge, crest at 3.6, Hm0 raw and depth-limited, toe depth h and freeboard Rc dropping to 1.85 at the peak; bottom panel shows R2% over the storm with a 3.2 m peak on 9 February 1987](images/visualization/base_storm_event_viewer_ts.png)
 
 With `data_type = 'Peaks'`, the x axis is the storm number and the response is drawn as one marker per storm:
 
-![Storm event viewer in Peaks mode: top panel shows the forcing peak values of all 232 storms, bottom panel shows overtopping discharge q on a log axis, one marker per storm, values between 1e-6 and 4e-3 m3/s per m](images/visualization/base_storm_event_viewer_peaks.png)
+![Storm event viewer in Peaks mode with datum_offset = 176 (y axis Elevation [m, IGLD85 - 176]): top panel shows the forcing peak values of all 232 storms, bottom panel shows overtopping discharge q on a log axis, one marker per storm, values between 1e-6 and 4e-3 m3/s per m](images/visualization/base_storm_event_viewer_peaks.png)
 
 ### `subplot_manager`
 
@@ -144,7 +144,7 @@ Helper used by the multi-panel plots. With a classic figure or an axes it builds
 
 ## PROS plots (`pros_methods`)
 
-PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`). The forcing curves are `SSL` (SWL), `Hm0` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
+PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`). The forcing curves are `SWL`, `Hm0` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
 
 ### `hc_plot`
 
@@ -156,13 +156,13 @@ The hazard curve of `field_to_plot`: best estimate (solid black) and up to four 
 
 ![PROS hazard curve of R2% for the example rubble mound (XC Peaks): best estimate from 2.2 m at AEF 1 to 4.3 m at AEF 0.001, with 16 % and 84 % confidence levels spreading apart toward rare events](images/visualization/pros_hc_r2p.png)
 
-**`add_events = 1`** overlays each storm of the record as a green marker on the best-estimate curve. Each storm's response is recomputed from `project_forcing` without replicates (`*_no_rep`) and `compute_structure_response`; for `SSL`/`SWL`, `Hm0` and `Tp` the forcing value itself is used. The AEF of each marker comes from `get_aef` (below). This needs `project_forcing`, and TC also needs `dsw` (`TC_Freq`).
+**`add_events = 1`** overlays each storm of the record as a green marker on the best-estimate curve. Each storm's response is recomputed from `project_forcing` without replicates (`*_no_rep`) and `compute_structure_response`; for `SWL`, `Hm0` and `Tp` the forcing value itself is used. The AEF of each marker comes from `get_aef` (below). This needs `project_forcing`, and TC also needs `dsw` (`TC_Freq`).
 
 ![PROS hazard curve of R2% with the record's storms overlaid as green markers along the best-estimate curve, the largest storm at AEF 0.001](images/visualization/pros_hc_r2p_events.png)
 
 ![PROS hazard curve of overtopping discharge q on a log y axis from 1e-6 to about 0.1 m3/s per m, with storm events overlaid on the best estimate](images/visualization/pros_hc_q_events.png)
 
-![PROS forcing hazard curve of SSL (still water level) from 177.2 m at AEF 1 to 177.9 m at AEF 0.001, with storm events overlaid](images/visualization/pros_hc_swl.png)
+![PROS forcing hazard curve of SWL (still water level, y axis SWL [m, IGLD85]) from 177.2 m at AEF 1 to 177.9 m at AEF 0.001, with storm events overlaid](images/visualization/pros_hc_swl.png)
 
 ### `frequency_base_comparison_plot`
 
@@ -170,11 +170,11 @@ The hazard curve of `field_to_plot`: best estimate (solid black) and up to four 
 [ax, fb_data] = sp.frequency_base_comparison_plot(ax, ds_query, field_to_plot)
 ```
 
-Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SSL, Hm0 and Tp hazard curves taken at the same frequency, so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
+Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SWL, Hm0 and Tp hazard curves taken at the same frequency, so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
 
 FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The y limits are widened to fit both the RB and FB curves. If PROS-FB has no curve for the requested field, the RB curves are kept and no FB lines are added.
 
-![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue) is close to RB; FB 84 % (dotted red) leaves the top of the axes](images/visualization/pros_fb_comparison_r2p.png)
+![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue, 2.4 to 3.6 m) crosses RB near AEF 0.1; FB 84 % (dotted red, 3.7 to 5.5 m) is the top curve, and the y axis extends to 5.5 m so every curve stays in view](images/visualization/pros_fb_comparison_r2p.png)
 
 ### `get_aef`
 
@@ -210,11 +210,11 @@ Cumulative armor damage `S` from `Resp.Timeseries.Default.<storm_type>.S`. `data
 | `S_seaside_no_repairs`, `S_seaside_with_repairs`, `S_leeside_no_repairs`, `S_leeside_with_repairs` | One line per life cycle against the time step of the life cycle. `lc_index` picks life cycles (`[]` = all) |
 | `Smax`, `LSmax` | Mean damage across life cycles against simulation year (dashed black). `lc_index` does not apply |
 
-This method only draws lines. It does not set up the axes (no title, labels or `hold on`), so call `hold(ax, 'on')` first, as the GUI Results tab does, or each life cycle replaces the one before. A PSE that is not a rubble mound raises an error.
+The method sets up the axes with `initiate_axes`, which clears them and holds them for the life-cycle lines. The x label is `Simulation Year` for `Smax`/`LSmax` and `Cumulative Storm Hours` for the `S_*` series (one value per storm time step; calm time between storms is not counted), the y label comes from `response_library_headers`, and the title is `CHESS: LCS Slope Armor Damage | <var>`; when `lc_index` is given, a second title line lists the life cycles (`Life Cycle 1, 2, ...`). A PSE that is not a rubble mound raises an error.
 
-![Seaside damage without repairs for life cycles 1 to 10: each life cycle is a step line that jumps when a damaging storm hits, ending between 1.8 and 18.4 over about 60,000 hourly time steps; no axis labels or title](images/visualization/lcs_armor_damage_all.png)
+![Seaside damage without repairs for life cycles 1 to 10: each life cycle is a step line that jumps when a damaging storm hits, ending between 1.8 and 18.4 after 54,000 to 69,000 cumulative storm hours; x label Cumulative Storm Hours, y label Mean Cumulative Damage S-bar, title CHESS: LCS Slope Armor Damage with a second line listing life cycles 1 to 10](images/visualization/lcs_armor_damage_all.png)
 
-![Mean seaside damage Smax against simulation year: rises from 0 to about 7 in the first 6 years, then stays between 6.7 and 7.4; dashed black line, no axis labels](images/visualization/lcs_armor_damage_smax.png)
+![Mean seaside damage Smax against simulation year: rises from 0 to about 7 in the first 6 years, then stays between 6.7 and 7.5; dashed black line, x label Simulation Year, y label Yearly Mean Maximum Cumulative Damage (S-double-bar max), title CHESS: LCS Slope Armor Damage](images/visualization/lcs_armor_damage_smax.png)
 
 ### `plot_mound_final_damage_state`
 
@@ -222,9 +222,9 @@ This method only draws lines. It does not set up the axes (no title, labels or `
 ax = sp.plot_mound_final_damage_state(ax, ds_query, field_to_plot)
 ```
 
-Final damage of each life cycle (red) and its mean (dashed black, value in the legend). `field_to_plot` is `S_seaside_no_repairs` or `S_leeside_no_repairs`; without repairs, damage only grows, so the last value is the maximum. Life cycles with no storms keep `S = 0`. Timeseries only.
+Final damage of each life cycle (red) and its mean (dashed black, value in the legend). `field_to_plot` is `S_seaside_no_repairs` or `S_leeside_no_repairs`; without repairs, damage only grows, so the last value is the maximum. Life cycles with no storms keep `S = 0`. The y label is `Final Cumulative Damage` followed by the series name from `response_library_headers`. Timeseries only.
 
-![Final seaside damage per life cycle for 300 life cycles, varying from 0.7 to 23.5, with mean S = 7.166 as a dashed line](images/visualization/lcs_final_damage_state.png)
+![Final seaside damage per life cycle for 300 life cycles, varying from 0.7 to 23.5, with mean S-bar final = 7.166 as a dashed line; legend S-bar final per LC and Mean S-bar final = 7.166; x label Life Cycle, y label Final Cumulative Damage S-bar no repairs (seaside)](images/visualization/lcs_final_damage_state.png)
 
 ### `plot_mound_damaging_instances_distribution`
 
@@ -244,9 +244,11 @@ ax = sp.plot_pse_submergance_distribution(ax, ds_query, use_log_x, is_count, cb_
 
 How long the structure is submerged (SWL above the crest) per storm, binned by simulation year. Hours under water per storm are counted, then binned with `compute_annual_distribution` and drawn with `plot_annual_distribution` (see below). `use_log_x` sets a log x axis, `is_count` shows counts instead of percentages, `cb_log` and `cb_lim` set the colour scale.
 
-In the example, the SWL never reaches the crest, so every storm falls in the 0-hour bin:
+If the SWL never rises above the crest in any life cycle, there is nothing to bin: the method draws empty axes with the red message "No submergence in simulation" (`display_no_data`) instead of the heat map. This is the case for the example PSE: at its 179.6 m crest no storm submerges it (the highest SWL is 177.76 m), as the dashboard below shows.
 
-![Submergence time distribution by simulation year: every year has 100 % of storms in the 0 to 0.25 hour bin, since the example structure is never submerged](images/visualization/lcs_submergence_distribution.png)
+![Submergence time distribution by simulation year: about 90 % of storms fall in the 0 to 60 hour bin each year and the rest spread over the 60 to 301 hour bins](images/visualization/lcs_submergence_distribution.png)
+
+*For this image the example crest was lowered to 177.2 m and 100 life cycles were run, so that some storms submerge it.*
 
 ### `annual_response_distribution`
 
@@ -285,9 +287,9 @@ The building blocks are public:
 ax = sp.event_sampling_distribution(ax, ds_query, lc_index)
 ```
 
-Share of sampled storms by type (XC, TC low, TC mid, TC high) over all life cycles, or over the life cycles in `lc_index`. The legend gives each type's mean storm recurrence rate (storms per year), and the title gives the total number of storms and the mean per life cycle.
+Share of sampled storms by type over all life cycles, or over the life cycles in `lc_index`. The bars are in the order XC, TC Low, TC Mid, TC High, the same as the legend. The legend gives each type's mean storm recurrence rate (storms per year), and the title gives the total number of storms and the mean per life cycle. The y limit is set to 1.15 times the tallest bar (at least 1) so the bar labels stay clear of the title.
 
-![Event sampling distribution: 100 % XC storms, 82,797 storms in total, 276 per life cycle on average, XC rate 5.52 storms per year and zero for the TC bins](images/visualization/lcs_event_sampling.png)
+![Event sampling distribution with bars in the order XC, TC Low, TC Mid, TC High: 100 % XC storms and 0.00 % for each TC bin, 82,797 storms in total, 276 per life cycle on average; the legend at the top right gives the XC rate 5.5198 storms per year and zero for the TC bins; the y axis runs to 115 %](images/visualization/lcs_event_sampling.png)
 
 ### `mound_damage_dashboard`
 
@@ -305,7 +307,14 @@ Five panels for one damage series (`S_seaside_*` or `S_leeside_*`):
 | Bottom middle | `plot_mound_final_damage_state` (no-repairs series of the same side) |
 | Bottom right | `annual_response_distribution` of `field_to_plot` with `s_bin_edges` and `s_cb_lim` |
 
-![Mound damage dashboard for S seaside without repairs: damaging time-step shares, submergence distribution, mean damage by year, final damage per life cycle with mean 7.166, and the annual damage distribution](images/visualization/lcs_mound_damage_dashboard.png)
+The bottom-left and bottom-middle panels get shorter labels than the standalone plots, which would be clipped in the dashboard tiles, and the title names the quantity and side (`Seaside` or `Leeside`):
+
+| Panel | y label | Title |
+|---|---|---|
+| Bottom left | `Damage $\bar{\bar{S}}_{max}$` | `Yearly Mean Maximum Cumulative Damage (Seaside)` |
+| Bottom middle | `Final Damage $\bar{S}$` | `Final Damage Per Life Cycle (Seaside)` |
+
+![Mound damage dashboard for S seaside without repairs: top left, damaging time-step shares per life cycle (blue bars up to 0.077 %, submerged line at zero); top right, empty axes with the red message No submergence in simulation, because the example crest is never under water; bottom left, Yearly Mean Maximum Cumulative Damage (Seaside) rising to about 7 by year 6; bottom middle, Final Damage Per Life Cycle (Seaside) with mean 7.166; bottom right, the annual damage distribution by simulation year](images/visualization/lcs_mound_damage_dashboard.png)
 
 ### `sampling_scheme_dashboard`
 
@@ -319,12 +328,12 @@ Six panels that check the LCS storm sampling for one storm type:
 2. **Storms per simulation year**, all life cycles together, against Poisson(λ).
 3. **Event type mix** (`event_sampling_distribution`).
 4. **Mean storms by simulation year**, against λ. Shows whether storms are spread evenly through the life cycle.
-5. **Storm selection**: share of samples for each storm against the expected share. XC storms are drawn evenly, so the expected share is `1/Nstm_XC`. For TC it is the intensity bin rate times the storm's frequency within the bin, which needs `dsw` and `storm`.
+5. **Storm selection**: share of samples for each storm against the expected share. XC storms are drawn evenly from the screened storm database, so the expected share is 1 over the number of unique XC storms in `storm` (falling back to `1/Nstm_XC` when `storm` is missing; `Nstm_XC` counts storms before bad-storm removal). For TC it is the intensity bin rate times the storm's frequency within the bin, which needs `dsw` and `storm`.
 6. **Convergence** over the number of life cycles: running mean and running percentiles (`project_CLs`) of storms per life cycle. With full Poisson sampling, this also shows the targets of `lcs_convergence_check` (λN within the tolerance, Poisson percentiles), the required number of life cycles `nLC_req` and the verdict. The stored result `config.lcs_convergence_results` is used when present. Rate-matched sampling has no targets and no check.
 
 λ is `Nstm_XC/Nyrs_XC` for XC, and `dsw.TC_SRR(end)` for TC (or the sample mean when `dsw` is missing). The sampling mode comes from `lcs_sampling_mode(config)`.
 
-![Sampling scheme dashboard for the XC run: storms per life cycle match Poisson with lambda N = 275.6; storms per year match Poisson(5.51); 100 % XC; mean storms by year scatter around 5.5; all 232 storms sampled, sitting just above the 1:1 line; convergence panel says converged, mcs_nLC = 300 ≥ nLC_req = 25](images/visualization/lcs_sampling_scheme_dashboard.png)
+![Sampling scheme dashboard for the XC run: storms per life cycle match Poisson with lambda N = 275.6; storms per year match Poisson(5.51); event type mix 100 % XC with bars ordered XC, TC Low, TC Mid, TC High; mean storms by year scatter around 5.5; all 232 storms sampled, with sampled shares from 0.0037 to 0.0050 spread evenly around the 1:1 line at the expected share 1/232 = 0.0043; convergence panel says converged, mcs_nLC = 300 ≥ nLC_req = 25](images/visualization/lcs_sampling_scheme_dashboard.png)
 
 ### Other public helpers
 
@@ -355,7 +364,7 @@ ax = sp.response_vs_forcing_plot(ax, ds_query, x_field, y_field, c_field)
 
 One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped, and the count kept is shown at the top left. Log scales follow `response_library_headers`. An unknown field raises `det_methods:unknownField` with the list of available fields.
 
-![Response vs forcing: R2% against depth-limited Hm0 for 232 XC Peaks storms, coloured by SWL from 175.8 to 177.7 m; run-up rises from 0.1 to 3.3 m with Hm0 and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
+![Response vs forcing: R2% against depth-limited Hm0 for 232 XC Peaks storms, coloured by SWL (colourbar SWL [m, IGLD85]) from 175.8 to 177.7 m; run-up rises from 0.1 to 3.3 m with Hm0 and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
 
 ### `peaks_vs_timeseries_plot`
 
@@ -376,18 +385,18 @@ fig = sp.response_table(ds_query, storm_id)
 Opens a `uifigure` with a plot above a table.
 
 - **Peaks:** one row per storm. Select two columns: the first click sets the x axis, the second the y axis.
-- **Timeseries:** pick a storm in the **Storm ID** list (or pass `storm_id`). The table shows its hourly rows, and the selected columns are drawn as hydrographs. Datum elevations (`SWL`, `R2p_SWL`, `DamDepthElev`) and other fields are grouped by unit; at most two groups can be shown (left and right y axes).
+- **Timeseries:** pick a storm in the **Storm ID** list (or pass `storm_id`). The table shows its hourly rows, and the selected columns are drawn as hydrographs. Datum elevations (`SWL`, `R2p_SWL`, `DamDepthElev`) and other fields are grouped by unit; at most two groups can be shown (left and right y axes). When only one group is selected, the right y axis is hidden.
 
-The table shows values rounded to 4 decimals, so small overtopping rates show as `0` in the table while the plot uses the full values. For scripts and tests, `fig.UserData` holds `select(names)`, `set_storm(id)`, `axes` and `table`:
+The table shows values rounded to 4 decimals, except log-scale fields (e.g. `q`, `q_wave_ot`), which are shown as text in scientific notation (`%.2e`) so small overtopping rates do not show as `0`. For scripts and tests, `fig.UserData` holds `select(names)`, `set_storm(id)`, `axes` and `table`:
 
 ```matlab
 f = sp.response_table(ds_query);
 f.UserData.select({'Hm0_DL', 'q'});
 ```
 
-![Response table for XC Peaks: q on a log axis against depth-limited Hm0 above a table of every storm with columns StormID, Time, SWL, Hm0, Hm0_DL, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50 and Dn50_Lee; the Hm0_DL and q columns are selected](images/visualization/det_response_table_peaks.png)
+![Response table for XC Peaks: q on a log axis against depth-limited Hm0 above a table of every storm with columns StormID, Time, SWL, Hm0, Hm0_DL, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50 and Dn50_Lee; the Hm0_DL and q columns are selected; q and q_wave_ot are shown in scientific notation, e.g. 2.11e-06](images/visualization/det_response_table_peaks.png)
 
-![Response table for XC Timeseries storm 4282: hourly SWL and R2% + SWL elevations plotted over the 240-hour storm, with the hourly table below and the SWL and R2p_SWL columns selected](images/visualization/det_response_table_timeseries.png)
+![Response table for XC Timeseries storm 4282: hourly SWL and R2% + SWL elevations plotted over the 240-hour storm on one left axis, SWL [m, IGLD85], R2% + SWL [m]; both columns are one unit group, so the right axis is hidden; the hourly table is below with the SWL and R2p_SWL columns selected](images/visualization/det_response_table_timeseries.png)
 
 ---
 
@@ -399,7 +408,7 @@ Static methods, called as `aux_methods.<name>(...)`.
 |---|---|
 | `pull_data(ds_query, ds)` | Returns one dataset from `storm` (`storm.(storm_type).(data_type).(match_type)`) or from `Resp` / `project_forcing` (`.(data_type).(match_type).(storm_type)`). Timeseries always reads `Default` |
 | `initiate_axes(parent, x_label, y_label, title, base_fnt, row, col)` | Creates or clears the axes and applies the CHESS style: grid, minor ticks, bold fonts, box, LaTeX title and labels, `Tag = 'chess_fig'`. `row`/`col` place it in a grid layout |
-| `latex_escape(str)` | Escapes `# % & _ $ ^ \` outside `$...$` math so text is valid LaTeX. Already escaped text is unchanged |
+| `latex_escape(str)` | Escapes `# % & _ $ ^ \` outside `$...$` math so text is valid LaTeX, and writes `\|` as `$\|$` (a plain `\|` in LaTeX text mode prints as an em dash). Already escaped text is unchanged |
 | `display_no_data(ax, base_fnt, msg)` | Red "No data available" box (or `msg`) in the centre of the axes |
 | `pad_limits(ax, 'X'/'Y', data, frac)` | Sets the axis limits to the data range plus a margin (5 % per side by default; decades on log axes) |
 | `tern(cond, a, b)` | Returns `a` if `cond`, else `b` |

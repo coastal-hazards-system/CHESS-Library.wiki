@@ -37,7 +37,7 @@ The published methodology behind *how CHS itself characterizes storm probability
 
 ## Response-based vs. forcing-based hazard curves
 
-PROS can build a hazard curve for the structure **response** itself (R2%, overtopping discharge, armor stone Dn50, wall pressure, etc.) — the primary product most design questions need. It can also build hazard curves for the **forcing** variables directly (SWL/SSL, Hm0, Tp), controlled by `config.pros_compute_forcing_HC`. Both are useful: a response hazard curve directly answers "what response level corresponds to this AEP," while a forcing hazard curve characterizes the AEP of the driving conditions themselves — and, critically, a forcing hazard curve is the *input* the frequency-base secondary-response step (below) needs, since some responses can only be derived from already-built forcing hazard curves rather than computed storm-by-storm.
+PROS can build a hazard curve for the structure **response** itself (R2%, overtopping discharge, armor stone Dn50, wall pressure, etc.) — the primary product most design questions need. It can also build hazard curves for the **forcing** variables directly (SWL, Hm0, Tp), controlled by `config.pros_compute_forcing_HC`. Both are useful: a response hazard curve directly answers "what response level corresponds to this AEP," while a forcing hazard curve characterizes the AEP of the driving conditions themselves — and, critically, a forcing hazard curve is the *input* the frequency-base secondary-response step (below) needs, since some responses can only be derived from already-built forcing hazard curves rather than computed storm-by-storm.
 
 ## Two sampling strategies: peaks-only vs. full-timeseries
 
