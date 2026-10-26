@@ -363,10 +363,22 @@ Changing the storm database rebuilds the data types and responses and may load a
 |---|---|---|---|
 | CHESS: PROS-RB | 1 | Storm duration, PROS inputs | [[CHESS PROS]] |
 | CHESS: Deterministic | 2 | Storm duration only | [[CHESS DET]] |
-| CHESS: LCS | 3 | Storm duration, life-cycle (`mcs_*`) and damage progression (`csr_*`) inputs | [[CHESS LCS]] |
+| CHESS: LCS | 3 | Storm duration, life-cycle (`mcs_*`) inputs and, for a Rubble Mound PSE with Timeseries checked, damage progression (`csr_*`) inputs (see below) | [[CHESS LCS]] |
 | CHESS: PROS-FB | 4 | Storm duration, PROS inputs except `pros_compute_forcing_HC` (PROS-FB always computes forcing hazard curves) | [[CHESS PROS]] |
 
 The table also lists response parameters (template rows that extend a response, such as `compute_damaging_depth_Ks`) while their response is checked. Only the **Value** column can be edited. Rows, descriptions, units and defaults come from the PSE template; each field is described in [[config_reference]].
+
+**LCS damage progression rows.** The `csr_*` rows appear only for a Rubble Mound PSE with **Timeseries** checked under Data Types To Process, since the damage progression analysis (DPA) runs only for those runs:
+
+- **Call CHESS: CSR-DPA** (`csr_call_dpa`, default off) is always shown. The DPA runs only when it is checked.
+- **Structure Repair** (`csr_apply_structure_repair`), **Apply Cutoff Correction** (`csr_apply_cutoff_correction`) and **Cutoff Elevation Delta** (`csr_cutoff_offset`) are shown only while `csr_call_dpa` is checked. Checking or clearing it redraws the table.
+- `csr_compute_S_submerged` is never shown (the library ignores it).
+
+Hidden rows keep their values and are still saved in the run's configuration.
+
+**Switches as check boxes.** Rows whose template description marks them as 0/1 switches (`(0/1)` or `(0 - Off / 1 - On)`), currently `csr_call_dpa` and `csr_apply_cutoff_correction`, show a check box in the Value column. The configuration stores them as `0`/`1`.
+
+**Structure Repair validation.** `csr_apply_structure_repair` accepts only `0` (None), `1` (Above SLS), `2` (Above ULS) or `3` (Above SLS Or ULS). Any other entry reverts to the previous value and shows an **Inputs: Invalid Value** warning.
 
 Values entered for one workflow are kept when you switch to another, and every run saves the inputs of all workflows in its configuration.
 

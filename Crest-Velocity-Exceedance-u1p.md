@@ -2,7 +2,7 @@
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction).
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
-**Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa` for the CSR-DPA path).
+**Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 
 ## What it models
 

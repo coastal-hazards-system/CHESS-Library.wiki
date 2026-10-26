@@ -2,7 +2,7 @@
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/leeside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Reponses/LCS_CSR/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop. Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applies to:** `struc_type = 3` (Rubblemound) only. This is the **LCS Coastal Structure Reliability — Damage Progression Analysis (CSR-DPA)** workflow, a distinct code path from the PROS/RB dispatch documented on [[Van Gent Leeside Armor Stone Stability Dn50]].
-**Enable flag:** `config.csr_call_dpa` (activates the CSR-DPA module); `config.csr_compute_S_submerged` additionally gates the (currently unimplemented) submerged-crest handling within this function.
+**Enable flag:** `config.csr_call_dpa` (default `0`; the CSR-DPA runs only when it is `1`, for Rubble Mound LCS Timeseries runs). The function's `compute_S_submerged` argument is fixed at `0` by `chess_csr_dpa.m`; `config.csr_compute_S_submerged` is not read.
 
 ## What it models
 
@@ -71,7 +71,7 @@ else:
 | `Nz` | Number of waves in the current timestep | — | Sampled LC forcing (storm increment duration / mean period) |
 | `K_ls1`, `K_ls2` | Empirical leeside stability coefficients (K_ls2 overridden to `0.04` once damage has initiated, `S_last > 0`) | — | `emp_coeff.k_ls1` (125), `emp_coeff.k_ls2` (1) |
 | `cutoff`, `cutoff_switch` | Cutoff elevation delta and enable flag for the artificial-freeboard correction | m, — | `config.csr_cutoff_offset`, `config.csr_apply_cutoff_correction` |
-| `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | `config.csr_compute_S_submerged` |
+| `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | Fixed at `0` in `chess_csr_dpa.m` (`config.csr_compute_S_submerged` is not read) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations

@@ -243,15 +243,15 @@ When `load_project_forcing = 1` and the reference's project forcing file is not 
 
 ## 8. CSR Module (LCS Workflow)
 
-Cumulative Storm Response (CSR) / Damage Progression Analysis (DPA) settings. Only active when `workflow=3`. Sourced from Excel.
+Cumulative Storm Response (CSR) / Damage Progression Analysis (DPA) settings. Only active when `workflow=3`. Sourced from Excel. The DPA (`chess_csr_dpa.m`) runs only for a Rubble Mound (Type 3) Timeseries run with `csr_call_dpa = 1`, and only for the `storm_sampling` storm type; the other `csr_*` fields are read only by the DPA.
 
 | Field | Type | Units | Default | Applicability | Description |
 |-------|------|-------|---------|---------------|-------------|
-| `csr_call_dpa` | logical | — | `0` | Type 3 | Activate the CSR-DPA module: `0`=Off, `1`=On. Only meaningful for Type 3 |
-| `csr_apply_structure_repair` | integer | — | `0` | Type 3 | Structure repair during DPA (`chess_csr_dpa.m`): `0`=Off; `1`=repair when S exceeds the service limit (`seaside_design_S`/`leeside_design_S`); `2`=repair when S exceeds the ultimate limit (`seaside_S_uls`/`leeside_S_uls`); `3`=either. The templates describe it as 0/1. A repaired slope returns to S = 0 at the end of the storm in which the limit was exceeded |
-| `csr_compute_S_submerged` | logical | — | `1` | Type 3 | Compute Dn50 responses when submerged during DPA (CEM VI-5-25): `0`=Off, `1`=On. **Currently ignored:** `chess_csr_dpa.m` does not read it (the line is commented out) and always uses `0` |
-| `csr_apply_cutoff_correction` | logical | — | `0` | All | Apply a cutoff elevation correction in DPA: `0`=Off, `1`=On |
-| `csr_cutoff_offset` | numeric | m | `0` | All | Cutoff elevation delta for DPA correction. Must be ≥ 0. Only used when `csr_apply_cutoff_correction=1` |
+| `csr_call_dpa` | logical | — | `0` | Type 3 | Run the CSR-DPA (`chess_csr_dpa.m`) and create the `LCS_DPA` output folder: `0`=Off, `1`=On. Read by `chess_csr.m` for Rubble Mound Timeseries runs only. Defaults to `0` when missing or empty (`finalize_config.m`), so the DPA runs only when it is `1`. With it off, the Timeseries `Resp` has no `S` field |
+| `csr_apply_structure_repair` | integer | — | `0` | Type 3 | Structure repair during DPA (`chess_csr_dpa.m`): `0`=Off; `1`=repair when S exceeds the service limit (`seaside_design_S`/`leeside_design_S`); `2`=repair when S exceeds the ultimate limit (`seaside_S_uls`/`leeside_S_uls`); `3`=either (above the service or the ultimate limit). Any other value means no repair. A repaired slope returns to S = 0 at the end of the storm in which the limit was exceeded |
+| `csr_compute_S_submerged` | logical | — | `1` | Type 3 | Compute Dn50 responses when submerged during DPA (CEM VI-5-25): `0`=Off, `1`=On. **Placeholder, ignored:** `chess_csr_dpa.m` does not read it (the line is commented out) and always uses `0`. The GUI hides this row |
+| `csr_apply_cutoff_correction` | logical | — | `0` | Type 3 | Apply a cutoff elevation correction in DPA: `0`=Off, `1`=On |
+| `csr_cutoff_offset` | numeric | m | `0` | Type 3 | Cutoff elevation delta for DPA correction. Must be ≥ 0. Only used when `csr_apply_cutoff_correction=1` |
 
 ---
 

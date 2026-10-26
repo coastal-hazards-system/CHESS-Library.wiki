@@ -62,7 +62,7 @@ A storm fails when `G < 0`. The reliability of a life cycle is the fraction of i
 
 ## CSR: damage progression (Timeseries, rubble mound)
 
-`chess_csr_dpa.m` (`csr_call_dpa = 1`) follows the armor damage number `S` through each life cycle, time step by time step, for the existing stone size. Damage accumulates storm after storm. With repairs on, the structure is repaired at the end of the storm in which `S` exceeds the repair limit: `csr_apply_structure_repair = 1` repairs at the service limit (`seaside_design_S`, `leeside_design_S`), `2` at the ultimate limit (`seaside_S_uls`, `leeside_S_uls`), `3` at either. Reliability is the share of life cycles without a repair (repairs on) or that never reach the ultimate limit (repairs off). Life cycles without storms keep their initial damage. Equations: [[Seaside Armor Damage Progression LCS CSR]] and [[Leeside Armor Damage Progression LCS CSR]].
+`chess_csr_dpa.m` runs only when `csr_call_dpa = 1` (default `0`), for the `storm_sampling` storm type; its results go in the `LCS_DPA` folder and in `Resp.Timeseries.Default.<storm type>.S`. It follows the armor damage number `S` through each life cycle, time step by time step, for the existing stone size. Damage accumulates storm after storm. With repairs on, the structure is repaired at the end of the storm in which `S` exceeds the repair limit: `csr_apply_structure_repair = 1` repairs at the service limit (`seaside_design_S`, `leeside_design_S`), `2` at the ultimate limit (`seaside_S_uls`, `leeside_S_uls`), `3` at either. Reliability is the share of life cycles without a repair (repairs on) or that never reach the ultimate limit (repairs off). Life cycles without storms keep their initial damage. Equations: [[Seaside Armor Damage Progression LCS CSR]] and [[Leeside Armor Damage Progression LCS CSR]].
 
 ## Inputs
 
@@ -72,7 +72,7 @@ A storm fails when `G < 0`. The reliability of a life cycle is the fraction of i
 | `mcs_nYears` | Years per life cycle |
 | `storm_sampling` | `XC`, `TC` or `CC` |
 | `use_peaks`, `use_timeseries`, `create_wlp`, `create_whp` | Datasets to build life cycles for |
-| `csr_call_dpa`, `csr_apply_structure_repair`, `csr_compute_S_submerged`, `csr_apply_cutoff_correction`, `csr_cutoff_offset` | Damage progression |
+| `csr_call_dpa`, `csr_apply_structure_repair`, `csr_apply_cutoff_correction`, `csr_cutoff_offset` | Damage progression (rubble mound, Timeseries). `csr_compute_S_submerged` is a placeholder the code ignores |
 | `seaside_S_uls`, `leeside_S_uls`, `seaside_mass`, `leeside_mass` | Rubble mound limit states and existing armor |
 | `load_project_forcing`, `ref_case_name` | Reuse another alternative's life cycles |
 | `lcs_restrict_sampling_rate`, `lcs_convergence_*` | Hidden sampling settings |

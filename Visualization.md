@@ -209,7 +209,7 @@ Gives each storm response an AEF. The Storm Values overlay calls it with `dsw` e
 
 ## LCS plots (`lcs_methods`)
 
-LCS `project_forcing` holds one array per life cycle; LCS `Resp` holds one response series per life cycle, plus `S` (damage progression, rubble mounds only) for Timeseries runs ([[CHESS LCS]]). The armor damage plots need `structure.struc_type = 3` and a Timeseries run with seaside or leeside Dn50 switched on.
+LCS `project_forcing` holds one array per life cycle; LCS `Resp` holds one response series per life cycle, plus `S` (damage progression, rubble mounds only) for Timeseries runs with `csr_call_dpa = 1` ([[CHESS LCS]]). The armor damage plots need `structure.struc_type = 3` and a Timeseries run with seaside or leeside Dn50 switched on.
 
 The example run is XC only, 300 life cycles of 50 years, full Poisson sampling.
 

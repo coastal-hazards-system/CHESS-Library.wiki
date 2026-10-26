@@ -5,7 +5,7 @@ This page lists the response functions by code path and the symbols they share. 
 CHESS computes coastal structure responses (run-up, overtopping, wall pressures, armor stone stability, damage progression, etc.) from two distinct code paths:
 
 1. **`compute_structure_response.m`** — the per-timestep/per-storm response dispatcher used by the **PROS** (workflow 1), **DET** (workflow 2), **LCS** (workflow 3, hydrodynamic response step) and **PROS-FB** (workflow 4) workflows. It is gated by `config.struc_type` (`1`=Levee, `2`=Floodwall, `3`=Rubblemound, `4`=Low-Crested Breakwater) and by a set of per-equation `config.compute_*` boolean switches.
-2. **`chess_csr_dpa.m`** (CHESS Coastal Structure Reliability — Damage Progression Analysis) — the LCS life-cycle armor damage accumulation path for Type 3 (Rubblemound) structures, activated by `config.csr_call_dpa`. This is a distinct workflow from (1): it tracks cumulative armor damage number `S` storm-by-storm across simulated life cycles rather than computing a single-storm/single-timestep response.
+2. **`chess_csr_dpa.m`** (CHESS Coastal Structure Reliability — Damage Progression Analysis) — the LCS life-cycle armor damage accumulation path for Type 3 (Rubblemound) structures, run by `chess_csr.m` only for LCS Rubble Mound Timeseries runs with `config.csr_call_dpa = 1` (default `0`). This is a distinct workflow from (1): it tracks cumulative armor damage number `S` storm-by-storm across simulated life cycles rather than computing a single-storm/single-timestep response.
 
 Each equation below has its own page with a conceptual diagram, the governing formula(s) as implemented in the source, and a parameter table tracing each symbol back to `config`/`structure`/forcing data.
 

@@ -2,7 +2,7 @@
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/seaside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Reponses/LCS_CSR/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop.
 **Applies to:** `struc_type = 3` (Rubblemound) only. This is the **LCS Coastal Structure Reliability — Damage Progression Analysis (CSR-DPA)** workflow, a distinct code path from the PROS/RB dispatch documented on [[Melby Seaside Armor Stone Stability Dn50]].
-**Enable flag:** `config.csr_call_dpa` (activates the CSR-DPA module); `config.csr_compute_S_submerged` additionally gates the submerged-crest damage handling within this function.
+**Enable flag:** `config.csr_call_dpa` (default `0`; the CSR-DPA runs only when it is `1`, for Rubble Mound LCS Timeseries runs). The function's `compute_S_submerged` argument is fixed at `0` by `chess_csr_dpa.m`; `config.csr_compute_S_submerged` is not read.
 
 ## What it models
 
@@ -91,12 +91,12 @@ else:
 | `WL` | Storm water level for the current timestep | m | Sampled LC forcing, column 5 |
 | `km1`, `km2` | Empirical stability coefficients (plunging/surging) | — | `emp_coeff.km1` (5.06), `emp_coeff.km2` (4.87) |
 | `Ks`, `dS` | Damage-state initiation/progression coefficient and offset, selected per storm timing | — | `emp_coeff.k_si` (2), `emp_coeff.k_sp` (0.6), via `damage_state()` in `chess_csr_dpa.m` |
-| `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | `config.csr_compute_S_submerged` |
+| `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | Fixed at `0` in `chess_csr_dpa.m` (`config.csr_compute_S_submerged` is not read) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations
 
-- **Submerged-crest damage is not actually computed.** The `Rc < 0 && compute_S_submerged == 1` branch contains only a commented-out call to a `submerged_armor_stone_damage.m` function (present in the repository but not wired into any active dispatch) and a lengthy explanatory comment describing the intended approach (a "potential damage" `S_pot` scaled by the square-root-of-time rule from a reference of `Nref = 3000` waves). As currently implemented, this branch simply carries forward the previous damage state (`S = S_last`) — i.e., no new seaside damage accrues while the crest is submerged, regardless of the `csr_compute_S_submerged` setting.
+- **Submerged-crest damage is not actually computed.** The `Rc < 0 && compute_S_submerged == 1` branch contains only a commented-out call to a `submerged_armor_stone_damage.m` function (present in the repository but not wired into any active dispatch) and a lengthy explanatory comment describing the intended approach (a "potential damage" `S_pot` scaled by the square-root-of-time rule from a reference of `Nref = 3000` waves). As currently implemented, this branch simply carries forward the previous damage state (`S = S_last`) — i.e., no new seaside damage accrues while the crest is submerged, regardless of the `csr_compute_S_submerged` setting. In addition, `chess_csr_dpa.m` passes `compute_S_submerged = 0`, so this branch is not reached.
 - This function is called twice per timestep in `chess_csr_dpa.m` — once for the "with repairs" damage track and once for the "no repairs" track — each maintaining an independent damage-state history.
 
 ## References
