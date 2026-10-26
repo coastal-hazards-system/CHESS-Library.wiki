@@ -39,6 +39,28 @@ The published methodology behind *how CHS itself characterizes storm probability
 
 PROS can build a hazard curve for the structure **response** itself (R2%, overtopping discharge, armor stone Dn50, wall pressure, etc.) — the primary product most design questions need. It can also build hazard curves for the **forcing** variables directly (SWL, Hm0, Tp), controlled by `config.pros_compute_forcing_HC`. Both are useful: a response hazard curve directly answers "what response level corresponds to this AEP," while a forcing hazard curve characterizes the AEP of the driving conditions themselves — and, critically, a forcing hazard curve is the *input* the frequency-base secondary-response step (below) needs, since some responses can only be derived from already-built forcing hazard curves rather than computed storm-by-storm.
 
+## Events not fitted and Great Lakes water levels
+
+`call_hazard_curve_builder.m` hands every storm (and every replicate) of a response to [[CHESS PST]] (XC) or [[CHESS JPM]] (TC). Both engines drop values that are NaN, Inf or `<= 0` before fitting, as they always have. Typical cases are storms without overtopping (`q = 0`) and storms with a dry toe (wave responses are NaN).
+
+The builder counts these values and reports them:
+
+- **Console:** `<response>: k of n events dropped`, with `(<= 0 after removing mean lake level 176.45 m)` added when the lake shift below applies.
+- **Figure title:** the second title line ends with `| k of n events not fitted`.
+- **Output fields:** each hazard curve entry carries `n_events` (values handed to PST/JPM), `n_dropped` (values they discard) and `lake_offset` (the level removed before fitting, `0` outside the Great Lakes).
+
+CC curves (`call_hazard_curve_combiner.m`) pair the XC and TC curves by response name, and keep only the responses present in both. Their `n_events` and `n_dropped` are two-element vectors `[XC, TC]`, and the title reads `| XC k/n, TC k/n not fitted` when either storm type dropped values. PROS-FB curves are not fitted, so they carry `n_dropped = 0` and `lake_offset = 0`.
+
+### Great Lakes: water levels are fitted as surge
+
+On the Great Lakes regions (`CHS-GLM`, `CHS-GLH`), three elevation responses are fitted as **surge**: `SWL`, `R2p_SWL` and `DamDepthElev`. The mean lake level (176.45 m IGLD85, from `mean_lake_level.m`, which returns 0 for every other region) is subtracted before PST/JPM and added back to the curve and to the tables built from it. Other details:
+
+- Storms whose level is at or below the mean lake level become `<= 0` after the shift and are not fitted. The count shows in the console line and the title.
+- The stored `POT` sample stays in absolute elevations, as do all structure responses: run-up, overtopping, depth and the other responses are still computed from the absolute SWL. Only the fit is done on surge.
+- Other responses (`R2p`, `q`, `Hm0`, ...) are fitted as before (`lake_offset = 0`).
+
+**Why.** PST clamps the GPD shape parameter to `[-0.5, 0.3]` ([[CHESS PST]]). Absolute lake elevations near 177 m have a short, bounded upper tail, and the fitted shape falls below that range (about -0.9 to -0.6 in the Juneway example). With the shape clamped at -0.5, the tail is heavier than the data and the curve was lifted 0.3 to 0.5 m above the sample. Fitted on surge, the curve goes back onto the data. For the Juneway revetment (savepoint 27109, XC), the SWL best estimate drops from 177.35 m to 177.13 m at AEF 1, and from 178.30 m to 177.75 m at AEF 0.01. 76 of its 233 storms sit below the mean lake level and are not fitted. The same mean lake level is used for the SWL forcing uncertainty ([[Model Conventions]]).
+
 ## Two sampling strategies: peaks-only vs. full-timeseries
 
 PROS can draw its storm population from two different representations of the CHS forcing data, controlled by `config.use_peaks` / `config.use_timeseries` (naming: `RB1` = peaks, `RB3` = timeseries):
@@ -67,8 +89,8 @@ This section is a pointer for readers who want to trace the code directly; it is
 - **Entry points:** `CHESS_Library/Structure_Reponses/call_project_response.m` → `CHESS_Library/Structure_Reponses/PROS/chess_pros.m` → `CHESS_Library/Structure_Reponses/PROS/chess_pros_frequency_base.m`
 - **Hazard curve construction:** `CHESS_Library/Extreme_Value_Analysis/call_hazard_curve_builder.m` (calls `CHESS_PST` for XC — see [[CHESS PST]] — and `CHESS_JPM` for TC — see [[CHESS JPM]]) and `call_hazard_curve_combiner.m` (builds the CC curve from XC+TC).
 - **Frequency-base / secondary responses:** `chess_pros_frequency_base.m` dispatches on `config.workflow`: the `workflow = 1` branch (internally labeled "EB1" in code comments) reuses already-built primary hazard curves for P2/P3 and nappe flow; the `workflow` 4 branch (labeled "EB2") runs the Monte Carlo forcing-uncertainty resampling described above via `pcha_forcing_uncertainty_EB2`. Neither "EB1" nor "EB2" is spelled out anywhere in this codebase's own source comments, but Appendix G of Melby et al. (2021) (see References) defines both labels in a way that matches these two branches' behavior closely — see "Secondary/derived responses" above and "Naming and terminology notes" below. A related, broader function, `CHESS_Library/Structure_Reponses/Frequency_Base/compute_frequency_base_responses.m`, is not called anywhere in the current codebase and should be treated as historical/orphaned rather than documentation of current behavior.
-- **Config fields:** all PROS-specific fields (`pros_compute_forcing_HC`, `pros_use_aep`, `pros_plot_*`, etc.) plus the related response/uncertainty/workflow fields PROS consumes are documented in [[config_reference]] §9 (PROS Module) and cross-referenced from §1 (workflow/storm_sampling/use_peaks/use_timeseries), §5 (response switches), and §6 (forcing uncertainty). This page does not reproduce those tables — see `config_reference.md` for field-by-field defaults and types.
-- **Visualization:** PROS plots come from `Visualization/pros_methods.m` via `CHESSPlots`: hazard curves with an optional storm-event overlay, and the RB vs FB comparison. See [[Visualization]].
+- **Config fields:** all PROS-specific fields (`pros_compute_forcing_HC`, `pros_use_aep`) plus the related response/uncertainty/workflow fields PROS consumes are documented in [[config_reference]] §9 (PROS Module) and cross-referenced from §1 (workflow/storm_sampling/use_peaks/use_timeseries), §5 (response switches), and §6 (forcing uncertainty). This page does not reproduce those tables — see `config_reference.md` for field-by-field defaults and types.
+- **Visualization:** PROS plots come from `Visualization/pros_methods.m` via `CHESSPlots`: hazard curves with an optional overlay, either **Run Sample** (the POT sample the curve was fitted from, at its empirical AEF) or **Storm Values** (one deterministic value per storm, placed on the best estimate), and the RB vs FB comparison. See [[Visualization]].
 
 ## References
 

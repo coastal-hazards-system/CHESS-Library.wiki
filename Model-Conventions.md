@@ -49,7 +49,7 @@ In both cases the storm is **kept**:
 ## Forcing uncertainty
 
 - SWL and Hm0 get absolute (`_u_a`) and relative (`_u_r`) uncertainty from the storm database's `db_info` (from `CHS_Dependencies` or entered manually). Tp gets a relative uncertainty derived from Hm0's: `√(1 + Hm0_u_r) − 1`.
-- **Great Lakes (CHS-GLM, CHS-GLH):** the mean lake level (176.45 m) is removed before SWL uncertainty is applied and restored afterwards, so the uncertainty applies to the **surge**, not to the total water level.
+- **Great Lakes (CHS-GLM, CHS-GLH):** the mean lake level (176.45 m, from `mean_lake_level.m`) is removed before SWL uncertainty is applied and restored afterwards, so the uncertainty applies to the **surge**, not to the total water level. This holds in `apply_uncertainty.m` and in the PROS-FB Monte Carlo. The same level is removed before PROS fits the SWL, `R2p_SWL` and `DamDepthElev` hazard curves ([[CHESS PROS]]).
 - **DET** applies no uncertainty: it uses the forcing as recorded.
 
 ## Storm types and probabilities

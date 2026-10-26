@@ -144,7 +144,7 @@ Helper used by the multi-panel plots. With a classic figure or an axes it builds
 
 ## PROS plots (`pros_methods`)
 
-PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`). The forcing curves are `SWL`, `Hm0` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
+PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`, plus the fit counts `n_events`, `n_dropped` and `lake_offset`). The forcing curves are `SWL`, `Hm0` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
 
 ### `hc_plot`
 
@@ -154,15 +154,31 @@ ax = sp.hc_plot(ax, ds_query, field_to_plot, add_events)
 
 The hazard curve of `field_to_plot`: best estimate (solid black) and up to four confidence levels from `project_CLs` (dashed). The x axis is AEF (`10^0` to `10^-4`) or AEP (`10^0` to `10^-3`) as set by `pros_use_aep`, drawn in reverse. The y axis is log when the field's `y_log_scale = 1` (e.g. `q`). A field that is not in `Resp` gives an empty axes with the "No data available" note.
 
-![PROS hazard curve of R2% for the example rubble mound (XC Peaks): best estimate from 2.2 m at AEF 1 to 4.3 m at AEF 0.001, with 16 % and 84 % confidence levels spreading apart toward rare events](images/visualization/pros_hc_r2p.png)
+![PROS hazard curve of R2% for the example rubble mound (XC Peaks, title ending in 4 of 4640 events not fitted): best estimate from 2.2 m at AEF 1 to 4.3 m at AEF 0.001, with 16 % and 84 % confidence levels spreading apart toward rare events](images/visualization/pros_hc_r2p.png)
 
-**`add_events = 1`** overlays each storm of the record as a green marker on the best-estimate curve. Each storm's response is recomputed from `project_forcing` without replicates (`*_no_rep`) and `compute_structure_response`; for `SWL`, `Hm0` and `Tp` the forcing value itself is used. The AEF of each marker comes from `get_aef` (below). This needs `project_forcing`, and TC also needs `dsw` (`TC_Freq`).
+When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title says so: `k of n events not fitted`, or `XC k/n, TC k/n not fitted` for CC curves. On Great Lakes regions (`CHS-GLM`, `CHS-GLH`), `SWL`, `R2p_SWL` and `DamDepthElev` are fitted as surge: the mean lake level (176.45 m, `mean_lake_level.m`) is removed before the fit and added back to the curve, so events below the mean lake level are not fitted ([[CHESS PROS]]).
 
-![PROS hazard curve of R2% with the record's storms overlaid as green markers along the best-estimate curve, the largest storm at AEF 0.001](images/visualization/pros_hc_r2p_events.png)
+**`add_events`** picks an overlay of green markers (`'o'`, size 5, black edge), drawn over the confidence-level curves. The legend lists the curves first, then the overlay.
 
-![PROS hazard curve of overtopping discharge q on a log y axis from 1e-6 to about 0.1 m3/s per m, with storm events overlaid on the best estimate](images/visualization/pros_hc_q_events.png)
+| `add_events` | Overlay | Legend |
+|---|---|---|
+| `0` | Off | — |
+| `1` | **Run Sample**: the POT sample the curve was fitted from (`Resp` `POT`, all replicates pooled), at its empirical AEF. XC: `rank/(n+1) · n/(Nyrs_XC · nReps)`. TC: running sum of `TC_Freq/nReps`, largest value first. Only finite values `> 0` are drawn | `Run sample (n=.., k not fitted)` |
+| `2` | **Storm Values**: one deterministic value per storm (as in [[CHESS DET]]), placed on the best estimate with `get_aef`. Values outside the curve's response range are dropped and counted | `CHESS: DET (n=.., k outside curve)` |
 
-![PROS forcing hazard curve of SWL (still water level, y axis SWL [m, IGLD85]) from 177.2 m at AEF 1 to 177.9 m at AEF 0.001, with storm events overlaid](images/visualization/pros_hc_swl.png)
+Storm Values come from the `*_no_rep` fields of `project_forcing` (no replicates): `SWL` and `Hm0` are each storm's maximum (Hm0 not depth-limited, as fitted), `Tp` is taken at the Hm0 peak. Any other response is recomputed with `compute_structure_response`, using the Hm0 at the toe from `adjust_wave_height` (depth limitation per `apply_depth_limitation`; zero where the toe is emergent).
+
+Both overlays need `project_forcing`; Run Sample on TC also needs `dsw` (`TC_Freq`). CC curves take no overlay (`add_events` is treated as `0`). PROS-FB curves have no stored POT sample, so only Storm Values applies to them.
+
+The R2% and SWL examples below use Run Sample, which shows how the curve fits its sample. The q example uses Storm Values. Storm Values sit on the best estimate by construction, and in this example they stop near AEF 0.05 for R2% and 0.08 for q: the record's storms without uncertainty replicates do not reach the replicate tail.
+
+![PROS hazard curve of R2% with the Run Sample overlay (legend Run sample (n=4636, 4 not fitted)): the green markers follow the best estimate down to AEF 0.1 and rise toward the 84 % curve in the tail, the largest near 4.3 m at AEF 0.002](images/visualization/pros_hc_r2p_events.png)
+
+![PROS hazard curve of overtopping discharge q on a log y axis from 1e-6 to about 0.1 m3/s per m, title ending in 3795 of 4640 events not fitted (no overtopping), with the Storm Values overlay (legend CHESS: DET (n=42, 3 outside curve)): the markers sit on the best estimate between AEF 1 and about 0.08](images/visualization/pros_hc_q_events.png)
+
+![PROS forcing hazard curve of SWL (y axis SWL [m, IGLD85]) fitted as surge above the 176.45 m mean lake level: best estimate from 177.2 m at AEF 1 to 177.9 m at AEF 0.001, title ending in 69 of 232 events not fitted, with the Run Sample overlay (legend Run sample (n=232, 69 not fitted)) close to the curve and slightly below it between AEF 0.3 and 0.03](images/visualization/pros_hc_swl.png)
+
+In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`, `Run Sample` and `Storm Values` (CC: `Off` only, disabled).
 
 ### `frequency_base_comparison_plot`
 
@@ -182,7 +198,7 @@ FB assumes the water level and wave height of a given frequency happen together,
 [data_out, idx] = sp.get_aef(response_vector, benchmark_aef, benchmark_hc, dsw, resp_indx)
 ```
 
-Gives each storm response an AEF. Used by the event overlay.
+Gives each storm response an AEF. The Storm Values overlay calls it with `dsw` empty (XC rule below) for every storm type, then drops values outside the curve instead of keeping the clamped end values.
 
 - **XC** (`dsw` empty): log(AEF) is interpolated on the hazard curve (`benchmark_hc` against `benchmark_aef`). Responses outside the curve take the end values. Non-finite and repeated curve points are dropped first.
 - **TC** (`dsw` = one probability mass per storm, same size as `response_vector`): storms are sorted by response, largest first, and AEF is the running sum of their masses.
@@ -418,4 +434,4 @@ Static methods, called as `aux_methods.<name>(...)`.
 
 - [[Model Outputs]]: the files these plots read.
 - [[CHESS PROS]], [[CHESS LCS]], [[CHESS DET]]: the workflows behind each plot class.
-- [[GUI Quick Start]]: the same plots in the Results, PSE and Storm DB tabs.
+- [[GUI Walkthrough]]: the same plots in the Results, PSE and Storm DB tabs.

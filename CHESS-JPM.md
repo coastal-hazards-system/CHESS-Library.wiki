@@ -35,6 +35,8 @@ Resp = Resp(pass_indx,1); ProbMass = ProbMass(pass_indx,1);
 x = cumsum(ProbMass(I,1));                 % x = P(R>r): cumulative discrete storm weight
 ```
 
+On the Great Lakes (`CHS-GLM`, `CHS-GLH`), `call_hazard_curve_builder.m` passes the elevation responses `SWL`, `R2p_SWL` and `DamDepthElev` as surge (mean lake level 176.45 m removed, added back to the curve); see [[CHESS PROS]].
+
 Sorting every storm/replicate's response from largest to smallest and cumulatively summing its probability weight directly produces `P(R>r)` at every observed response level — the discretized analog of `∫∫f(θ)p(θ)dθ`. The result is then log-transformed, de-duplicated, and interpolated onto standard AEF/AEP grids (`HC_plt_x`, `HC_tbl_x`) to produce the plotting curve and summary hazard table.
 
 **Where the weights come from.** The probability weight consumed here — `ProbMass = response_data.data(:,4)`, documented in `CHESS_JPM.m` as "TC event Discrete Storm Weights (DSW)" — is not an empirical count of how often a storm was observed. It traces back to `chs_probability_mass_loader.m`, which loads a regional CHS `*_ITCS_DSW_600km.mat` file's `DSW_ITCS` field (or `Freq(Nsvpt).TC` for the NACCS region): a genuine climatological annual-frequency table (storms/year) computed upstream as part of CHS's PCHA framework. That value flows through `chess_pros_formater.m` as `project_forcing.TC.TC_Prob`, into `call_hazard_curve_builder.m` (split evenly across uncertainty-replicate columns via `tc_dsw = repmat(TC_Prob./dcols, 1, dcols)` when the response has multiple replicates), and finally into column 4 of `response_data.data`.
