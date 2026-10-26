@@ -1,0 +1,635 @@
+# GUI Walkthrough
+
+**App:** `CHESS_Library/GUI/CHESS_UI_canvas.mlapp`
+**Wizards and helpers:** `ProjectCreationUI`, `PSECreationUI`, `CHSStormDBImportUI`, `NOAATidesPredictionsUI`, `auxUIFunctions`, `chessProject` (all in `CHESS_Library/GUI/`)
+
+The CHESS app builds a project (PSEs, alternatives, storm databases, tide files), runs the library workflows on it and plots the results. It calls the same library functions as `CHESS_Usage_Example.m` and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]]. For the project object behind the app, see [[CHESS Project Class]].
+
+The page starts with a short quick start, then covers each part of the app in the order you meet it. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater. They were taken before the StormSim → CHESS rename, so some labels in them still read "StormSim".
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Launching the app](#launching-the-app)
+- [Window layout](#window-layout)
+- [Menus](#menus)
+- [Project panel](#project-panel)
+- [Creating a project](#creating-a-project)
+- [Adding PSEs and alternatives](#adding-pses-and-alternatives)
+- [PSE Viewer tab](#pse-viewer-tab)
+- [Importing a storm database](#importing-a-storm-database)
+- [Storm DB Viewer tab](#storm-db-viewer-tab)
+- [Tides (NOAA predictions)](#tides-noaa-predictions)
+- [CHESS Run tab](#chess-run-tab)
+- [Results Viewer tab](#results-viewer-tab)
+- [Pop-out buttons](#pop-out-buttons)
+- [Removing project elements](#removing-project-elements)
+- [Renaming](#renaming)
+- [Export and import](#export-and-import)
+- [Project files on disk](#project-files-on-disk)
+- [Dialogs and progress](#dialogs-and-progress)
+- [Notes](#notes)
+
+## Quick start
+
+From an empty app to a hazard curve:
+
+1. **Open the app.** Run `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` ([Launching the app](#launching-the-app)).
+2. **Create a project.** **Project Management → Create New Project**: name, folder, unit system, vertical datum and confidence levels ([Creating a project](#creating-a-project)).
+3. **Add a PSE.** **Project Management → Add Project Element → PSE →** structure type. Enter a PSE name and an alternative name, edit the values, press **Create PSE** ([Adding PSEs and alternatives](#adding-pses-and-alternatives)).
+4. **Import a storm database.** **Storm Database Management → Add Storm Database → Import CHS Study (HDF5)**. Pick the `CHS_Dependencies` folder, then the CHS `.zip`, name the database, press **Create Storm DB**, then **Import to Project** ([Importing a storm database](#importing-a-storm-database)).
+5. **Tides (optional).** **Project Management → Add Project Element → Tides** downloads a year of NOAA predictions ([Tides](#tides-noaa-predictions)).
+6. **Set up the run.** Select the alternative in the Project Tree and open the **CHESS Run** tab. Pick the storm database, storm type, workflow, responses and data types ([CHESS Run tab](#chess-run-tab)).
+7. **Run.** Press **Run Simulation**. When it finishes, the app switches to the Results Viewer ([Running](#running)).
+8. **Results.** Pick a plot type and a field ([Results Viewer tab](#results-viewer-tab)).
+
+## Launching the app
+
+Open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` in MATLAB (App Designer) and press **Run**. The app must stay in `CHESS_Library/GUI`: at startup it adds its parent folder, `CHESS_Library`, to the MATLAB path with all subfolders. If it cannot find the library there, it shows "CHESS_Library not found. The app must be located in CHESS_Library\GUI."
+
+The app opens empty. Load a project with **Create New Project** or **Import Project**; nothing is reloaded from the previous session.
+
+![CHESS app at startup: Project Tree, Project Navigation and Constants on the left; PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs on the right](images/gui/01_startup.png)
+
+## Window layout
+
+- **Left: project panel.** The **Project Tree**, the **Project Navigation** dropdowns and the **Constants** table ([Project panel](#project-panel)).
+- **Right: four tabs.**
+
+| Tab | Shows |
+|---|---|
+| **PSE Viewer** | The active alternative's transect and its input table ([PSE Viewer tab](#pse-viewer-tab)) |
+| **Storm DB Viewer** | Any storm database of the project: peaks or hydrographs, with a table ([Storm DB Viewer tab](#storm-db-viewer-tab)) |
+| **CHESS Run** | Forcing, workflow, responses and data types for the active alternative, and the **Run Simulation** button ([CHESS Run tab](#chess-run-tab)) |
+| **Results Viewer** | Plots and tables of the loaded run ([Results Viewer tab](#results-viewer-tab)) |
+
+Every tab follows the active project, PSE and alternative. Changing the selection refreshes the project panel, then the PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs in that order.
+
+## Menus
+
+The menu bar has two menus. Items that need a project do nothing until one is loaded.
+
+### Project Management
+
+| Item | What it does |
+|---|---|
+| **Create New Project** | Opens the Project Creation Wizard ([Creating a project](#creating-a-project)) |
+| **Import/Export Project → Import Project** | Loads a project file (`CHESS_project_<name>.mat`) or an exported `.zip` ([Export and import](#export-and-import)) |
+| **Import/Export Project → Export Project** | Writes the active project to a `.zip` ([Export and import](#export-and-import)) |
+| **Add Project Element → PSE → Levee / Rubble Mound / Floodwall / Low Crested Breakwater** | Opens the PSE wizard for that structure type. Enabled once a project is loaded |
+| **Add Project Element → Alternative** | Adds an alternative to an existing PSE. Enabled once the project has a PSE |
+| **Add Project Element → Tides** | Opens the NOAA tide predictions window ([Tides](#tides-noaa-predictions)) |
+| **Remove Project Element → PSE / Alternative / Tides** | Removes an item from the active project ([Removing project elements](#removing-project-elements)) |
+
+### Storm Database Management
+
+| Item | What it does |
+|---|---|
+| **Add Storm Database → Import CHS Study (HDF5)** | Opens the CHS Storm Database Import Wizard ([Importing a storm database](#importing-a-storm-database)) |
+| **Remove Storm Database** | Removes a storm database from the active project, optionally with its files. A database tied to simulations is removed only together with its files and those simulations' run files ([Removing a storm database](#removing-a-storm-database)) |
+
+There is no menu item to close or unload a project.
+
+## Project panel
+
+### Project Tree
+
+The tree lists every loaded project, with its PSEs under it and each PSE's alternatives under the PSE. The active item is highlighted and the tree is expanded.
+
+Clicking a node makes it active:
+
+| Clicked node | Active selection |
+|---|---|
+| Project | That project, its first PSE and that PSE's first alternative |
+| PSE | That PSE and its first alternative |
+| Alternative | That alternative |
+
+Right-click any node and choose **Rename...** to rename it ([Renaming](#renaming)).
+
+When the new selection has a saved simulation, the app may load it or ask first ([Saved simulations](#saved-simulations)).
+
+### Project Navigation
+
+The **Project**, **PSE** and **Alternative** dropdowns show the active selection and follow the tree. Picking a project selects its first PSE and alternative; picking a PSE selects its first alternative. **Project Path** shows the folder that holds the project folder (read only).
+
+### Constants
+
+| Row | Value |
+|---|---|
+| Water Density | 1027 kg/m³ |
+| Gravity Constant | 9.81 m/s². Passed to every run (`gravity_constant`) and to the storm database import |
+| Offshore Elevation (Storm DB / PSE) | Filled in once the active alternative has a storm database on the Run tab: the storm database's study grid value when it has one, else the PSE's own `offshore_elevation` value |
+
+The table is read only.
+
+> **Note:** Water Density is shown but not passed to the run configuration by the app. Both rows are set once at startup in SI units and are not converted for Imperial projects.
+
+## Creating a project
+
+**Project Management → Create New Project** opens the Project Creation Wizard.
+
+![Project Creation Wizard with project name, path, unit system, vertical datum and four confidence-level boxes](images/gui/02_project_wizard.png)
+
+| Field | Default | What to enter |
+|---|---|---|
+| Project Name | `New_project` | Becomes the project folder name. It follows the same rules as **Rename** ([Renaming](#renaming)) and must differ from the loaded projects' names |
+| Project Path | empty | The folder the project is created in. Pick it with the folder button, which is enabled while the name is valid. It must be picked before **Create Project** is enabled |
+| Unit System | `SI` | `SI` or `Imperial` |
+| Vertical Datum | `NAVD88` | A label for plots and tables. A blank entry goes back to `NAVD88` |
+| Project CLs (%) | `100 0 84 0` | Up to four confidence levels for hazard curves, whole numbers from 0 to 100. Leave unused boxes at 0 |
+
+The lamps next to the name and path show the state of each field. The name is checked as you type and again when the folder changes; a one-line message under the name explains a red or yellow lamp.
+
+| Lamp | Meaning |
+|---|---|
+| Red (name) | Invalid, the name of a loaded project, or the folder already holds a file of that name or a folder of that name that is not a CHESS project |
+| Yellow (name) | The folder already holds a CHESS project of that name (a `<name>` folder with `CHESS_project_<name>.mat` inside): "you will be asked to overwrite it" |
+| Green (name) | Valid and free |
+| Red / green (path) | No folder picked yet / an existing folder |
+
+The match against the folder is exact and ignores case, like Windows folder names. **Create Project** is enabled once a folder is picked and the name is green or yellow; both are checked again when you press it.
+
+Press **Create Project**. The app creates `<Project Path>\<Project Name>\` and saves the project there as `CHESS_project_<Project Name>.mat` ([CHESS Project Class](CHESS-Project-Class)). It becomes the active project.
+
+- **Existing project (yellow).** **Create Project** asks for confirmation with the full path: 'Project folder "<path>\<name>" already exists. Overwrite it? The folder and everything in it will be deleted.' **Overwrite** deletes that folder and creates a new, empty project; **Cancel** returns to the wizard. Only a CHESS project folder can be overwritten; any other folder of that name is red. If the folder cannot be deleted (for example, a file inside is open in another program), an error says why and nothing is created. If the old folder was moved aside but not fully deleted, the app names the leftover folder so you can delete it by hand.
+- **Long paths.** If the longest expected output path under the new folder would exceed the Windows 260-character limit, the app warns ("Long Project Path"). The project is still created. The estimate allows 32 characters each for the PSE, alternative and storm database names.
+
+## Adding PSEs and alternatives
+
+### New PSE
+
+**Project Management → Add Project Element → PSE →** pick the structure type. The `<type> Creation Wizard` opens with the library template for that type ([[Model Inputs]]).
+
+![Rubble Mound Creation Wizard: transect preview at the top; Alternative Name, PSE Name and Create PSE; the geometry and property table below](images/gui/03_pse_wizard.png)
+
+1. Enter a **PSE Name** (the structure or transect) and an **Alternative Name** (a design option, e.g. `Existing`). Both are folder names and follow the same rules as **Rename** ([Renaming](#renaming)). The PSE name must be new in the project, and the alternative name new in the PSE, ignoring case. A folder or file of that name already on disk (under `<project>\PSE\`, or `<project>\PSE\<pse>\` for a new alternative) also blocks the name, for example a folder left behind outside the app. The names are checked as you type; the first problem shows in red under the fields ("PSE name: ..." or "Alternative name: ...").
+2. Edit the **Value** column. The transect preview redraws after each edit. Elevations are signed and slopes are cot(α) ([[Model Conventions]]); each field is described in [[config_reference]].
+3. **Add Berm** adds the template's `berm_*` rows (and removes them when cleared). It is hidden for floodwalls.
+4. Press **Create PSE**. It is enabled only while both names are valid, and the names are checked again when you press it.
+
+For an Imperial project, template lengths (`[m]`) and masses (`[kg]`) are converted to feet and pounds when the wizard opens.
+
+Closing the wizard without **Create PSE** discards the PSE. A created PSE becomes the active selection and the project is saved.
+
+### New alternative
+
+**Project Management → Add Project Element → Alternative** first asks which PSE to add to ("Choose PSE to use as template for alternative."). The wizard then opens with the PSE name filled in and locked, and the values copied from that PSE's **first** alternative. Enter a new **Alternative Name**, change the values and press **Create PSE**.
+
+To compare designs, run each alternative separately.
+
+## PSE Viewer tab
+
+The PSE Viewer shows the active alternative.
+
+![PSE Viewer tab: rubble mound transect with crest at +3 m and toe at -3.5 m, and the property table below](images/gui/04_pse_viewer.png)
+
+- **Transect plot.** Drawn with the library plotting class ([[Visualization]], `pse_transect_plot`). The offshore slope/elevation text box is left out in the tab and shown in the pop-out.
+- **Table.** Description, units and value of each geometry and property row. Only **Value** can be edited.
+
+Editing a value:
+
+- The value must be a finite number; anything else is refused ("... must be a finite number.").
+- The geometry is rebuilt with the library rules. If the library rejects the new value, the edit is undone and the reason is shown ("Could not rebuild the PSE geometry: ...").
+- The plot redraws, the project is saved and the Constants offshore elevation updates. If results are loaded, the Run tab status bar says whether the geometry now differs from them.
+
+Rows can only be added or removed in the PSE wizard (for example with **Add Berm**).
+
+The `offshore_elevation` row is hidden while the Run tab's storm database supplies a study grid value, because that value wins in a run. The row is kept in the stored table and reappears when the storm database has no grid value.
+
+The two buttons between the plot and the table open the table and the figure in their own windows ([Pop-out buttons](#pop-out-buttons)).
+
+## Importing a storm database
+
+**Storm Database Management → Add Storm Database → Import CHS Study (HDF5)** opens the CHS Storm Database Import Wizard.
+
+![CHS Storm Database Import Wizard: CHS zip and dependency folders, storm DB name, study preview table, plot controls and a scatter of storm water levels](images/gui/05_storm_db_wizard.png)
+
+### 1. Define CHS Study Files
+
+1. **CHS Study Dependencies Folder.** Pick the `CHS_Dependencies` folder first: the CHS file button stays disabled until this folder is valid. It must contain `Bias_and_Uncertainty`, `Grid_Files` and `Probability_Masses`. It supplies the bias and uncertainty values, the probability masses for tropical storms and the savepoint's offshore elevation. For a project that already has a region, the folder is set for you ([CHS_Dependencies per project](#chs_dependencies-per-project)).
+2. **CHS Zip Folder.** Pick one of:
+   - a CHS download: a `.zip` of Peaks and/or Timeseries `.h5` files for the ADCIRC and wave savepoints;
+   - a converted `CHS_Data` `.mat`;
+   - a `.mat` with `storm` and `prob_mass` (not together with `CHS_Data`).
+
+   The globe button opens the CHS website.
+
+The wizard checks the file names (one ADCIRC and one wave file per storm type and data type) without unzipping, and reads the study datum and savepoint coordinates from the first ADCIRC file. **Preview Study Details** lists the CHS study, study vertical datum, savepoint latitude and longitude, and whether Peaks and Timeseries are included.
+
+**storm + prob_mass `.mat`.** The data are validated with the library rules, then a **Storm Database Details** dialog asks for what the file does not hold:
+
+| Field | Content |
+|---|---|
+| Region | The regions found in `CHS_Dependencies\Grid_Files`, plus `Custom_Modeling`. Preset from a `CHS-…` part of the file name |
+| Savepoint ID | A positive integer. Preset from an `SP<n>` part of the file name. For `Custom_Modeling`, blank means 1 |
+| SWL / Hm0 absolute (Ua, m) and relative (Ur, –) uncertainty | `Custom_Modeling` only; non-negative numbers |
+
+A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Modeling` uses the values entered, with no model bias and no study grid. The WLP/WHP check boxes are locked to the datasets the file already contains. **Enter** presses **OK** and **Esc** cancels.
+
+### 2. Import CHS Study
+
+3. **Optional Storm DB:** **Create WHP Storm DB** and **Create WLP Storm DB** (wave height or water level priority peaks). They need both Peaks and Timeseries in the data; otherwise they are turned off.
+4. **Storm DB Name.** Checked as you type, with a lamp and a one-line message; no dialog opens here. It follows the same rules as **Rename** ([Renaming](#renaming)) and must not end with `_raw_files` (it would collide with another database's `<name>_raw_files.mat`). Red is invalid. Yellow means the name is taken, by a storm database of the project or by `<name>.mat` / `<name>_raw_files.mat` files in `Event_Database` (ignoring case): you will be asked to overwrite it at import ([Name clashes](#name-clashes)). **Create Storm DB** and **Import to Project** stay disabled while the name is red.
+5. **Vertical offset** (`<study datum> To <project datum> Vertical Offset:`). Added to the water level of every storm. Changing it after **Create Storm DB** updates the created database.
+6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. The database stores a placeholder storm duration of 1 hour on its Peaks; every run replaces it with the run's `storm_duration` (or reads `storm_duration` directly), so the placeholder never reaches the results.
+7. **Plot Controls** let you browse the new database: storm type, data type, match type, field to plot (water level, Hm0, peak period) and, for Timeseries, the storm ID. Peaks are plotted per event; a Timeseries storm is plotted against its time steps. The eye and table buttons open the plot and the table in their own windows.
+8. Press **Import to Project**. This is the only point where files under `Event_Database` change: the staged files are moved to `<name>.mat` and `<name>_raw_files.mat` (a storm + prob_mass `.mat` import has no raw file, and an old `<name>_raw_files.mat` is removed). If a move fails, everything is put back and the error is shown.
+
+The name can be changed after **Create Storm DB**; the files are only named at import. Closing the wizard without **Import to Project** adds nothing to the project and deletes the staging folder; nothing in `Event_Database` changes. The staging folder is also cleared when the wizard opens.
+
+The new database is shown in the Storm DB Viewer and the project is saved.
+
+### Progress and cancel
+
+While a CHS `.zip` is imported, a progress bar inside the wizard shows the unzip, each `.h5` file as it is converted ("Converting CHS .h5 files (2 of 4): ..."), and the writing of the raw file. **Cancel** stops the import between files; the wizard then reports "Import cancelled." The unzip goes to a temporary folder that is removed on every exit.
+
+Building the database shows a second progress bar, "Storm Database Creation Progress" (TC regional statistics, matching surge and waves per storm type, adjusting hydrograph peaks when both Peaks and Timeseries are present, writing). It has no Cancel.
+
+### Name clashes
+
+A yellow name is decided when you press **Import to Project**, which asks 'Storm DB "<name>" already exists. Overwrite?'. The message adds what the overwrite does:
+
+- **A storm database of the project.** If alternatives were last run with it: "N alternative(s) were last run with it. Its M run file(s) will be deleted and those alternatives will show no results."
+- **Files in `Event_Database` that are not part of the project:** "Its files in Event_Database are not part of the project; they will be replaced."
+
+**Cancel** returns to the wizard with the created database still staged, so you can change the name and import again. The existing database is untouched.
+
+**Overwrite** replaces the database files. For a storm database of the project, the app also:
+
+- deletes that database's run files in every alternative (config, project forcing, responses, LCS sampling seed and their `_prev` backups, for all workflows). Files that cannot be deleted are listed in a warning;
+- clears the links of the alternatives that were last run with it, so they show no results until run again;
+- replaces the project's entry in place (same position in the lists) and drops the loaded results.
+
+A name that differs only in case counts as the same database and is overwritten. A new database never gets a numbered copy such as `<name> (2)`.
+
+### CHS_Dependencies per project
+
+A project's **region** is the CHS study of its storm databases (for example `CHS-NA`). Storm databases imported from a `storm` + `prob_mass` `.mat` as `Custom_Modeling` do not count.
+
+- The first CHS storm database sets the project's `CHS_Dependencies` folder. From then on the wizard opens with the folder filled in and **Browse** locked ("CHS_Dependencies is fixed for this project. Create a new project to use a different source."). To use a different source, create a new project.
+- If the stored folder has gone missing, Browse stays open and the field asks for a folder containing the project's region ("CHS_Dependencies not found. Select a folder containing region CHS-NA."). The folder used by the next CHS import replaces the stored one.
+- CHS data from another region is rejected: "This project uses region CHS-NA; the selected CHS data is CHS-SA. Create a new project for another region."
+- Removing the last CHS storm database ([Removing a storm database](#removing-a-storm-database)) clears the region, and Browse is unlocked again.
+
+The full rule set is in [CHESS Project Class](CHESS-Project-Class#chs_dependencies-region-lock).
+
+### Removing a storm database
+
+**Storm Database Management → Remove Storm Database** asks which database to remove. What happens next depends on whether the database is tied to simulations. A database is tied to simulations if any alternative of the project has run files for it (any workflow), or if an alternative is still linked to it but has no saved results.
+
+**Tied to simulations.** A **Remove Storm Database** dialog lists the alternatives involved, one line each:
+
+- `<pse> / <alt>  (<workflows>)`, for example `PSE1 / Alt1  (PROS-RB, LCS)`, when it has run files
+- `<pse> / <alt>  (linked, no saved results)` when it is linked but has none
+
+Up to 15 lines are shown. After that the last line reads "…and N more". The dialog warns that deleting the storm DB removes these alternatives' simulation results. The buttons are:
+
+| Button | Effect |
+|---|---|
+| **Cancel** | Nothing changes (same as closing the window) |
+| **Delete** | Removes the database from the project, deletes its files in `Event_Database` (`<name>.mat`, `<name>_raw_files.mat`) and the run files of the listed alternatives (including `_prev` backups), and clears the alternatives' links to it. The loaded results are cleared. Any file that could not be deleted (for example, one open in another program) is named in a warning |
+
+Results from a removed database could not be shown or rerun, so in this case you cannot remove it and keep its results.
+
+**Not tied to simulations.** The dialog asks to confirm:
+
+- **Remove** takes the database out of the project and keeps its files.
+- **Remove & Delete Files** also deletes `<name>.mat` and `<name>_raw_files.mat` from `Event_Database`. It is offered only when those files exist.
+- **Cancel** does nothing.
+
+In both cases removing is refused while a run is in progress. If the last CHS storm database is removed, the project's region is cleared ([CHS_Dependencies per project](#chs_dependencies-per-project)). The project is then saved.
+
+## Storm DB Viewer tab
+
+The Storm DB Viewer plots any storm database of the active project with the library plotting class ([[Visualization]]). It opens on the database the active alternative last ran with, else the first one.
+
+![Storm DB Viewer: water level against Hm0 for every extratropical storm, with the storm table below](images/gui/06_storm_db_viewer.png)
+
+| Control | Content |
+|---|---|
+| Storm DB | The project's storm databases |
+| Storm Type | Storm types in the database (`XC`, `TC`) |
+| Data Type | `Peaks` and/or `Timeseries` |
+| Match Type | `Default`, plus `WLP` / `WHP` when built |
+| Field To Plot | Water Level, Wave Height (Hm0) or Peak Period |
+| X Field (Peaks) / Storm ID (Timeseries) | The second dropdown changes with the data type |
+
+| Data type | Plot | Table |
+|---|---|---|
+| Peaks | Storm data space: Field To Plot against X Field (`storm_data_space_plot`). Default: water level against Hm0 | Storm ID and the peak of each field |
+| Timeseries | Event hydrograph of one storm, the database values with the raw CHS signal (`event_hydrograph_plot`) | Event duration (hours) and the field |
+
+Raw TC water levels are bias-corrected the same way as the imported database.
+
+A storm database built with an older CHESS version has no database details (`db_info`). The tab then shows "This storm database was built with an older CHESS version and must be re-imported." once per session and plots nothing.
+
+## Tides (NOAA predictions)
+
+**Project Management → Add Project Element → Tides** opens the **NOAA Tide Predictions** window, which downloads one year of hourly NOAA tidal predictions. Use it when you want random tides added to the storm water levels.
+
+![NOAA tidal prediction window: station, vertical datum, start date, output file and Get Data](images/gui/07_tides.png)
+
+1. **Station ID.** The list of NOAA harmonic prediction stations is downloaded when the window opens (this needs an internet connection), shown as `<state> - <name> (<id>)`.
+2. **Vertical Datum.** The datums available at that station. `MSL` is preselected when available; switching stations keeps the datum when the new station has it.
+3. **Start Date.** Defaults to 1 January of the current year. The end date is set for you to one year minus one day later.
+4. **Output File.** Defaults to `<station>_<datum>_<start year>.csv`. A name you type is kept.
+5. Press **Get Data**. The bar shows the download progress.
+
+The file is saved in `<project>\Tides\`. If it already exists, the window asks before overwriting. On success the window closes, the file is added to the project and it appears in the Run tab's **Tide File** list.
+
+The app does not check that the tide datum matches the storm data datum; pick the datum that does.
+
+## CHESS Run tab
+
+The Run tab sets up a run for the **active alternative**. It is empty until the project has an alternative and a storm database.
+
+![CHESS Run tab: storm DB, storm type, tide file, depth limitation and sea level change; workflow dropdown and its inputs; response and data type check boxes; Run Simulation button and status bar](images/gui/08_run_tab.png)
+
+### 1. Define Project Forcing
+
+| Control | Content | `config` field |
+|---|---|---|
+| Storm DB | The project's storm databases. On a new alternative, the database it last ran with | `storm_db` |
+| Storm Type | Storm types in the database; `CC` is added first when it holds both `XC` and `TC` | `storm_sampling` |
+| Tide File | `None` or one of the project's tide files | `tide_file`; `apply_random_tides = 1` unless `None` |
+| Apply Depth Limitation | Check box | `apply_depth_limitation` |
+| Sea Level Change | Number | `swl_slr` |
+
+Changing the storm database rebuilds the data types and responses and may load a saved simulation ([Saved simulations](#saved-simulations)).
+
+### 2. Define CHESS Workflow
+
+| Dropdown item | `workflow` | Inputs table rows | Page |
+|---|---|---|---|
+| CHESS: PROS-RB | 1 | Storm duration, PROS inputs | [[CHESS PROS]] |
+| CHESS: Deterministic | 2 | Storm duration only | [[CHESS DET]] |
+| CHESS: LCS | 3 | Storm duration, life-cycle (`mcs_*`) and damage progression (`csr_*`) inputs | [[CHESS LCS]] |
+| CHESS: PROS-FB | 4 | Storm duration, PROS inputs except `pros_compute_forcing_HC` (PROS-FB always computes forcing hazard curves) | [[CHESS PROS]] |
+
+The table also lists response parameters (template rows that extend a response, such as `compute_damaging_depth_Ks`) while their response is checked. Only the **Value** column can be edited. Rows, descriptions, units and defaults come from the PSE template; each field is described in [[config_reference]].
+
+Values entered for one workflow are kept when you switch to another, and every run saves the inputs of all workflows in its configuration.
+
+### 3. Define Project Responses & Data Types To Compute
+
+- **PSE Responses.** The response switches of the PSE template ("Compute ..." rows), so only responses valid for the structure type are listed ([[PSE Hydraulic Responses]]). The overtopping volume response is listed only when the storm database has Timeseries.
+- **Data Types To Process.** **Peaks** (expand it for `Default` and, when the database has them, `WLP` and `WHP`) and **Timeseries**. Any checked Peaks dataset turns `use_peaks` on.
+
+### 4. Run Simulation
+
+**Run Simulation** is enabled when at least one response and one data type are checked (for LCS, the inputs table must also hold the life-cycle inputs). The status bar next to it reports the state of the run:
+
+| Status | Meaning |
+|---|---|
+| No saved simulation for `<alt> / <workflow> / <db>`. | Nothing has been run for this alternative, workflow and storm database |
+| Saved simulation loaded (`<db>_<workflow>`, run `<date>`). | The loaded results match the current inputs |
+| Run tab inputs changed since the loaded results (`<field>`). Press Run to update. | An input differs from the loaded run; the first differing field is named |
+| PSE geometry differs from the loaded results (`<field>`). Press Run to update. | The PSE was edited after the run (both messages can be combined) |
+| Current simulation already exists. Load declined. | You chose **Keep current inputs** ([Saved simulations](#saved-simulations)) |
+| Coldstart / Hotstart lines | How the last run obtained its forcing ([Running](#running)) |
+| Project exported to ... | Result of **Export Project** ([Export and import](#export-and-import)) |
+
+The status updates as you edit the Run tab or the PSE.
+
+### Saved simulations
+
+A saved simulation is identified by **alternative + workflow + Run tab storm database**: its run folder holds `<db>_<workflow>_config_file.mat` and `<db>_<workflow>_project_responses.mat` ([Project files on disk](#project-files-on-disk)).
+
+When you switch alternative (tree or dropdowns), workflow or Run tab storm database, the app looks for a saved simulation of the new combination:
+
+- **None:** your current inputs stay, and the status says so.
+- **Same inputs:** it is loaded without asking.
+- **Different inputs:** a **Saved Simulation Found** dialog asks "A simulation for `<alt / workflow / db>` already exists. Load it?".
+  - **Load** restores the saved Run tab inputs and loads the results.
+  - **Keep current inputs** (or closing the dialog) keeps your inputs and leaves the Results Viewer empty until you switch to another combination, choose **Load existing** in the run dialog, or run.
+
+When you move to another alternative, the Run tab keeps your current inputs, mapped to the new PSE's template: responses and data types the previous state did not have start at their template defaults.
+
+### Running
+
+Pressing **Run Simulation**:
+
+1. **Leftover backups.** If a previous run never finished (for example MATLAB was closed), its backups are put back first.
+2. **Offshore elevation check.** Every run needs an offshore elevation: the storm database's study grid value, else the PSE's `offshore_elevation`. If neither is available, the run stops with an error before anything is changed.
+3. **Existing simulation.** If this combination already has results, the **Existing Simulation** dialog opens. It says when the saved run was made and what a hotstart would do ([[Hotstart Levels]]):
+
+   ![Existing Simulation dialog: "Hotstart rebuilds the forcing because 'swl_slr' changed." with Hotstart, Coldstart, Load existing and Cancel](images/gui/11_existing_simulation.png)
+
+   | Button | Effect |
+   |---|---|
+   | **Hotstart** | Reuses what has not changed. Hidden when a hotstart is not possible (a change that needs new sampling, a missing cache, or a change in the storm database's region or uncertainties) |
+   | **Coldstart** | Recomputes everything |
+   | **Load existing** | Shows the saved results without running |
+   | **Cancel** | Does nothing |
+
+4. **LCS convergence.** For an LCS coldstart, the app checks whether `mcs_nLC` is enough for convergence. If not, the **LCS Convergence Check** dialog lists what each storm type needs and offers **Set mcs_nLC to `<n>` and run** (also writes it into the inputs table), **Run anyway** or **Cancel** ([[CHESS LCS]]).
+5. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
+6. **Progress.** A progress bar over the CHESS window follows the library steps: creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; computing project responses; saving outputs.
+7. **Result.**
+   - **Success.** The backups are deleted, the alternative's storm database assignment is saved, the results load and the app switches to the **Results Viewer**. The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
+   - **Failure.** "CHESS run failed: ..." is shown and the previous run's files are restored. Anything that could not be restored is listed in the same message.
+
+![Run tab after the run: the status bar reads "Coldstart: forcing regenerated."](images/gui/09_run_done.png)
+
+While a run is in progress, the progress bar blocks the CHESS window (other MATLAB windows stay usable) and **Rename** is refused.
+
+## Results Viewer tab
+
+The Results Viewer plots the loaded run with the library plotting classes ([[Visualization]] covers each plot in detail). Results are loaded for the active alternative, the Run tab workflow and the Run tab storm database ([Saved simulations](#saved-simulations)). The project object that tracks which results belong to which alternative is described in [[CHESS Project Class]].
+
+![Results Viewer: R2% hazard curve against annual exceedance frequency with best estimate, 84% and 100% confidence levels, and the hazard curve table](images/gui/10_results_hazard_curve.png)
+
+### Plot types
+
+The **Plot Type** list holds only the plots that apply to the loaded run:
+
+| Plot type | Workflows | Data types | Also needs | Library method |
+|---|---|---|---|---|
+| Hazard Curve | PROS-RB, PROS-FB | Peaks, Timeseries | | `hc_plot` |
+| Response vs Forcing | Deterministic | Peaks, Timeseries | | `response_vs_forcing_plot` |
+| Response Table | Deterministic | Peaks, Timeseries | | `response_table` (own window) |
+| Peaks vs Timeseries | Deterministic | Peaks | Timeseries results too | `peaks_vs_timeseries_plot` |
+| Storm Event Viewer | all | Peaks, Timeseries | | `storm_event_viewer` (multi-panel) |
+| Annual Response Distribution | LCS | Peaks, Timeseries | | `annual_response_distribution` |
+| Event Sampling Distribution | LCS | Peaks, Timeseries | | `event_sampling_distribution` |
+| Sampling Scheme Dashboard | LCS | Peaks, Timeseries | | `sampling_scheme_dashboard` (multi-panel) |
+| Damaging Instances Distribution | LCS | Peaks, Timeseries | Armor damage results | `plot_mound_damaging_instances_distribution` |
+| PSE Submergence Distribution | LCS | Timeseries | | `plot_pse_submergance_distribution` |
+| Final Damage State | LCS | Timeseries | Armor damage results | `plot_mound_final_damage_state` |
+| Slope Armor Damage | LCS | Timeseries | Armor damage results, rubble mound | `slope_armor_damage_plot` |
+| Mound Damage Dashboard | LCS | Timeseries | Armor damage results, rubble mound | `mound_damage_dashboard` (multi-panel) |
+
+### Controls
+
+<!-- screenshot: Results Viewer controls with an LCS plot type -->
+
+Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → **Match Type** → **Storm Type** → **Field To Plot** → the last dropdown. A changed dropdown refreshes the ones after it and keeps their values when still valid. The last two dropdowns are relabelled per plot type:
+
+| Plot type | Field To Plot | Last dropdown |
+|---|---|---|
+| Hazard Curve | The fitted curves (responses, and forcing when computed) | **Add Events:** `Off`, `Run Sample`, `Storm Values`. CC: `Off` only, disabled |
+| Response vs Forcing | **Y Axis:** forcing (SWL, Hm0, Hm0_DL, Tp, h, Rc) and responses | **X Axis:** same list. Colour: [Plot options](#plot-options) |
+| Response Table | (columns are picked in its window) | **Storm ID:** a storm (Timeseries) or `All` (Peaks) |
+| Peaks vs Timeseries | Forcing and responses | – |
+| Storm Event Viewer | Responses the viewer recomputes for the structure type and the run computed | **Storm ID:** one event (Timeseries) or `All` (Peaks) |
+| Annual Response Distribution | LCS responses and damage series | **Normalize:** `percent`, `count` |
+| Slope Armor Damage | `Smax`, `LSmax` and the damage series | **Life Cycle:** `All` or one (damage series only) |
+| Event Sampling Distribution | – | **Life Cycle:** `All` or one |
+| Damaging Instances Distribution, Mound Damage Dashboard | Damage series (`S_seaside_*`, `S_leeside_*`) | – |
+| Final Damage State | `S_seaside_no_repairs`, `S_leeside_no_repairs` | – |
+| PSE Submergence Distribution | **Normalize:** `percent`, `count` | **X Scale:** `Linear`, `Log` |
+| Sampling Scheme Dashboard | – | – |
+
+The **Add Events** overlays (Run Sample: the fitted sample; Storm Values: one deterministic value per storm) are described under `hc_plot` in [[Visualization]].
+
+The Storm Event Viewer lists only `XC` and `TC` (it reads the storm database; `CC` is derived), and damage plots list only storm types whose results hold armor damage. When no storm type has data for the plot, the storm type shows `-` and the axes read "No storm type with data for this plot". A plot the library cannot draw for the selection shows "Plot not available for this selection" and the library message.
+
+### Results table
+
+The table under the plot holds the plotted values for these plot types (it is empty for the others):
+
+| Plot type | Columns |
+|---|---|
+| Hazard Curve | `AEP` or `AEF [1/yr]`, then `BE` (best estimate) and one column per confidence level |
+| Response vs Forcing | Storm ID, X axis field, Y axis field, colour field (Timeseries: storm maxima) |
+| Peaks vs Timeseries | Storm ID, Peaks value, Timeseries value (storms in both) |
+| Annual Response Distribution | Sim Year, then one column per bin |
+
+### Multi-panel plots
+
+Storm Event Viewer, Sampling Scheme Dashboard and Mound Damage Dashboard have several panels. Selecting one, or changing a dropdown while one is selected, opens (or refreshes) a pop-out figure, "CHESS Results", which is reused.
+
+The plot is also drawn in the tab when the plot area is large enough (Storm Event Viewer 560 × 420 px; dashboards 1000 × 600 px). Otherwise the tab shows a grey note: "Multi-panel plot / Shown in the pop-out window / Enlarge the CHESS window to show it here". Resizing the window redraws the tab only when the plot starts or stops fitting.
+
+The Deterministic **Response Table** opens in its own table window, centred on the CHESS window, which replaces the previous one.
+
+### Plot options
+
+<!-- screenshot: Plot Options dialog for Annual Response Distribution -->
+
+Right-click the results plot and choose **Plot Options...** to set library plot arguments that have no dropdown. Options are kept per plot type for the session only.
+
+| Plot type | Options |
+|---|---|
+| Response vs Forcing | **Color By** (default `Hm0_DL` when present) |
+| Annual Response Distribution | **Bin Edges**, **Colorbar Limits**, **Grid**, **Log Colorbar** |
+| PSE Submergence Distribution | **Colorbar Limits**, **Log Colorbar** |
+| Mound Damage Dashboard | **Bin Edges**, **Colorbar Limits** |
+
+Other plot types report that they have no plot options.
+
+- **Bin Edges** (blank = automatic): increasing numbers, as `0 0.5 1 2`, `0, 0.5, 1`, `[0 1 2]` or `start:step:end` such as `0:0.5:5`.
+- **Colorbar Limits** (blank = automatic): `min max` with min < max.
+
+**OK** (or **Enter**) applies the options and redraws, **Reset To Defaults** clears them for the plot type, **Cancel** (or **Esc**, or closing the window) keeps the old ones. Invalid entries are refused with a message.
+
+## Pop-out buttons
+
+The PSE Viewer, Storm DB Viewer and Results Viewer tabs each have a **table** button and a **plot** button.
+
+| Button | Effect |
+|---|---|
+| Table | Opens a copy of the tab's table in a new window |
+| Plot | Redraws the tab's plot with the same library method in a new MATLAB figure. The PSE pop-out adds the offshore slope/elevation text box, with the elevation from the Run tab's storm database (study grid value) or else the PSE value. Multi-panel results plots use the "CHESS Results" figure |
+
+With nothing to plot, the app says "There is nothing to plot on this tab yet."
+
+## Removing project elements
+
+**Project Management → Remove Project Element**:
+
+| Item | Dialog | Effect |
+|---|---|---|
+| **PSE** | Pick the PSE, then confirm: 'Remove PSE "X" and delete its folder (all alternatives and run results)?' | Removed from the project with all its alternatives; its folder `PSE\<pse>` is deleted |
+| **Alternative** | Pick the PSE, then the alternative, then confirm: 'Remove alternative "A" of PSE "X" and delete its folder (all run results)?' | Removed from the PSE; its folder `PSE\<pse>\<alt>` is deleted |
+| **Tides** | Pick the tide file | Removed from the project's tide file list. The file stays on disk |
+
+- **Last alternative.** Removing a PSE's last alternative removes the PSE too. The confirmation says so ('"A" is the last alternative of PSE "X", so the PSE is removed too. ...') and the whole PSE folder is deleted.
+- **Deletion first.** The folder is deleted before the project changes. If it cannot be deleted (for example, a file inside is open in another program), an error says why and nothing is removed. If the folder was moved aside but not fully deleted, the item is removed and the app names the leftover folder so you can delete it by hand.
+- **During a run.** Removing is refused while a run is in progress.
+
+After a removal the loaded results are cleared, the selection is refreshed and the project is saved. Because the folders are deleted, a new PSE or alternative given the name of a removed one starts without saved runs.
+
+Storm databases are removed from the other menu ([Removing a storm database](#removing-a-storm-database)).
+
+## Renaming
+
+Right-click a project, PSE or alternative in the Project Tree and choose **Rename...**. The dialog opens with the current name.
+
+The new name must:
+
+- not be empty, and have no spaces and none of `\ / : * ? " < > |` (or control characters);
+- not end with a dot;
+- not be a Windows reserved name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, also with an extension such as `CON.txt`);
+- differ from the current name;
+- be unique among its siblings (the other loaded projects, the other PSEs of the project, or the other alternatives of the PSE), ignoring case. A case-only change (`breakwater` → `Breakwater`) is allowed;
+- not clash with a folder or file of that name already on disk next to the item ('A folder named "X" already exists on disk (folder ...)'), except for a case-only change.
+
+Problems show in red under the field as you type, and **Rename** stays disabled until the name is valid.
+
+What a rename changes:
+
+- The item's folder is moved in one step. If it cannot be moved (for example, a file inside is open in another program), nothing changes and the app says so. An alternative that has never been run has no folder yet.
+- Saved run configs under the folder are rewritten to the new name and paths. Saved simulations still load, and Run still offers them. If some files cannot be rewritten, the rename still completes and the app lists them.
+- For a project, the project file is renamed to `CHESS_project_<new name>.mat`.
+- The active selection stays where it was, under the new name.
+
+Rename is not available while a run is in progress. The steps behind it are in [CHESS Project Class](CHESS-Project-Class#rename).
+
+## Export and import
+
+### Export
+
+**Project Management → Import/Export Project → Export Project** asks for a file name (default `CHESS_project_<name>_archive.zip`), saves the project and writes the archive:
+
+- The archive always holds the project folder as `<project>/...`. The project folder itself is not changed.
+- When the project has a CHS region and a valid `CHS_Dependencies` folder, the archive also holds `<project>/CHS_Dependencies/` with only that region's files: `Grid_Files/<region>`, `Bias_and_Uncertainty/<region>`, `Probability_Masses/<region>` when present, plus the shared `Probability_Masses/*.mat`.
+
+The Run tab status bar reports the result:
+
+| Status | Case |
+|---|---|
+| Project exported to ... with CHS_Dependencies (region `<region>` files). | Region subset added |
+| Project exported to ... with its CHS_Dependencies folder (region `<region>`). | The project already uses a bundled copy inside its folder |
+| Project exported to ... without CHS_Dependencies: the project has no CHS region. | No CHS storm database |
+| Project exported to ... without CHS_Dependencies: no valid `<region>` folder found at "...". | The stored folder is missing or incomplete |
+
+### Import
+
+**Project Management → Import/Export Project → Import Project** accepts:
+
+- **A project file** (`CHESS_project_<name>.mat`). It must be inside a folder named after the project. If the folder has moved since it was saved, the stored paths are updated to the new place. If the folder holds a `CHS_Dependencies` subfolder, the project uses it.
+- **An exported `.zip`.** It must hold exactly one top-level folder `<name>/` with `<name>/CHESS_project_<name>.mat`. The app asks for a folder to extract into (it must not already contain `<name>`), extracts the archive and imports the project file from there.
+
+A project with the same name as a loaded project is refused. The imported project becomes the active one and is saved in its new place.
+
+## Project files on disk
+
+```
+<path>\<project>\
+├── CHESS_project_<project>.mat      the saved project
+├── Event_Database\                  <db>.mat, <db>_raw_files.mat
+├── Tides\                           NOAA tide prediction files
+├── CHS_Dependencies\                only in an imported project archive
+└── PSE\<pse>\<alt>\<PROS|DET|LCS>\  run files, created by the first run:
+    ├── <db>_<workflow>_config_file.mat
+    ├── <db>_<workflow>_project_forcing.mat
+    └── <db>_<workflow>_project_responses.mat
+```
+
+`<workflow>` is `PROS-RB`, `DET`, `LCS` or `PROS-FB`. Because every run file starts with the storm database name, runs with different storm databases never share a file. The full layout, and the folder and file names for each workflow, are in [CHESS Project Class](CHESS-Project-Class#hierarchy-and-on-disk-layout) and [[Model Outputs]].
+
+The app saves the project file after creating or importing a project, adding or removing PSEs, alternatives, tide files and storm databases, editing PSE values, runs, renames and exports.
+
+## Dialogs and progress
+
+- **Placement.** Dialogs and sub-windows (wizards, confirmations, the tides window) open centred on the window they belong to and are kept on that window's monitor. Dialogs raised by a wizard centre on the wizard.
+- **Keys.** In the app's message, choice, confirmation, pick-from-list and rename dialogs, the last button is the default (bold): **Enter** presses it (when it is enabled), and **Esc** or the window's close button cancels. The Plot Options and Storm Database Details dialogs work the same way: **OK** is bold, **Enter** presses it while it is enabled, and **Esc** cancels.
+- **Progress.** The storm database import shows its progress inside the import wizard ([Progress and cancel](#progress-and-cancel)), and a run shows its progress over the CHESS window ([Running](#running)). For script users, the library converter takes the same hook: `call_chs_h5_converter(files, print_progress, progress_fcn)` calls the optional `progress_fcn(jj, n, file_name)` before each file; without it, progress is printed to the command window.
+
+## Notes
+
+Behaviour found in the code that may surprise users:
+
+- The main window is titled "MATLAB App".
+- The Constants table is fixed at startup in SI units ([Constants](#constants)).

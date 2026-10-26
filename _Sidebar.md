@@ -1,6 +1,7 @@
 ### [Home](Home)
 - [Getting Started](Getting-Started)
-- [GUI Quick Start](GUI-Quick-Start)
+- [GUI Walkthrough](GUI-Walkthrough)
+  - [Project Class (chessProject)](CHESS-Project-Class)
 
 ### Model Architecture
 - [Pipeline Overview](Model-Architecture)

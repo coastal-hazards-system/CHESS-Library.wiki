@@ -26,14 +26,14 @@ On the CHS site: choose a regional study, apply the **Base Modeling** filter, an
 [project_forcing, config]      = call_project_forcing_formater(config, storm, prob_mass);   % 3. forcing
 [project_forcing, config]      = call_uncertainty_engine(config, project_forcing);          % 4. uncertainty
 [project_forcing, config]      = call_project_forcing_adjuster(config, project_forcing, structure); % 5. adjustments
-Resp = call_project_response(config, project_forcing, structure, config.create_plots);      % 6. responses
+Resp = call_project_response(config, project_forcing, structure);                          % 6. responses
 ```
 
 Results go to `<outfolder>/<project_name>/PSE/<struc_id>/<case_name>/<workflow>/` ([[Model Outputs]]). Run the same case again and CHESS reuses what has not changed ([[Hotstart Levels]]).
 
 ## Running with the GUI
 
-Step-by-step with screenshots: [[GUI Quick Start]].
+Quick start and a tour of every part of the app: [[GUI Walkthrough]].
 
 Open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` in MATLAB and run it.
 

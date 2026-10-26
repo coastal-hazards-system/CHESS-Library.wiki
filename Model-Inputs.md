@@ -72,6 +72,8 @@ A read-only folder (`config.chs_dependencies`) with, per CHS region:
 
 These values are written into the storm database's `db_info` when it is built. Without them, bias and uncertainty are entered manually and the offshore elevation comes from the PSE file.
 
+**GUI:** each project stores its own CHS_Dependencies folder. You pick it on the first CHS storm DB import, and after that the folder is locked to the project's region (Browse is disabled). It unlocks when the last CHS storm DB is removed. Exported projects include a copy of that region's files and use the copy once imported. See [[GUI Walkthrough]] and [[CHESS Project Class]].
+
 ## 4. Tide file (optional)
 
 Needed only when `apply_random_tides = 1`. An **hourly** two-column `.csv` (`Date`, `Prediction` [m]) of NOAA tide predictions, at least as long as the longest storm hydrograph. Each storm gets a random tide start hour; the tide is added to its SWL.
