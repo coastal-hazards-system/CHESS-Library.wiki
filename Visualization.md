@@ -97,7 +97,7 @@ Draws the PSE cross-section from `structure`: the bed (yellow), the structure (g
 ax = sp.storm_data_space_plot(ax, ds_query, var_left, var_right)
 ```
 
-Scatter of storm peaks from the storm database: `var_left` (y axis) against `var_right` (x axis), one point per storm. Both are `"SWL"`, `"Hm0"` or `"Tp"`. Each storm's peak is the maximum of its record, so for Timeseries the two values can come from different hours. The title adds the PSE line only when `config.struc_id` is set.
+Scatter of storm peaks from the storm database: `var_left` (y axis) against `var_right` (x axis), one point per storm. Both are `"SWL"`, `"Hm0"` or `"Tp"`; `Hm0` is the storm database wave height, labelled as offshore Hm0. Each storm's peak is the maximum of its record, so for Timeseries the two values can come from different hours. The title adds the PSE line only when `config.struc_id` is set.
 
 ![Storm data space: Hm0 against SWL for the 232 XC storms of savepoint 2984, one blue circle per storm, SWL from 175.7 to 177.8 m IGLD85 and Hm0 up to about 2.1 m](images/visualization/base_storm_data_space.png)
 
@@ -119,10 +119,10 @@ sp.storm_event_viewer(parent, ds_query, event_id, response_to_view, datum_offset
 
 Two-panel view of one storm (Timeseries) or of every storm (Peaks, `event_id` ignored), with a structure response recomputed for it:
 
-- **Top:** SWL, PSE crest, Hm0 before (dashed) and after (solid) depth limitation, toe depth `h`, freeboard `Rc`, and the berm depth when there is a toe berm. Click a legend entry to hide or show its line.
+- **Top:** SWL, PSE crest, Hm0 offshore (dashed, legend `Hm0 (offshore)`) and at the toe after depth limitation (solid, `Hm0 (at toe)`), toe depth `h`, freeboard `Rc`, and the berm depth when there is a toe berm. Click a legend entry to hide or show its line.
 - **Bottom:** the requested response.
 
-The response is recomputed, not read from `Resp`. The method rebuilds PROS forcing from `storm` without replicates (`chess_pros_formater`), applies `adjust_project_forcing` with depth limitation forced on, switches on every `compute_*` flag and calls `compute_structure_response`. Sea level change and tides follow `config`; for LCS runs, a fresh tide draw is used because LCS tide indices belong to life cycles, not storms. The responses allowed depend on `structure.struc_type`; an unsupported one raises an error that lists the allowed set.
+The response is recomputed, not read from `Resp`. The method builds deterministic forcing from `storm` (`chess_det_formater`: no replicates, no uncertainty), applies `adjust_project_forcing` as a DET run with depth limitation forced on, switches on every `compute_*` flag and calls `compute_structure_response`. Sea level change and tides follow `config`; for LCS runs, a fresh tide draw is used because LCS tide indices belong to life cycles, not storms. The responses allowed depend on `structure.struc_type`; an unsupported one raises an error that lists the allowed set. For a multi-line stage 2 run, the storm is first adjusted at the stage 1 toe (stage 1 geometry), then transmitted over stage 1 and depth limited at the stage 2 toe (`apply_stage1_transmission`), as in the run; the offshore line is labelled `Hm0 (offshore, behind <stage 1>)` ([Multi-line transects](Model-Conventions#multi-line-transects)).
 
 `datum_offset` is subtracted from SWL and the crest only. Use it when the datum puts water levels far from zero (Great Lakes IGLD85 here), or SWL and the crest flatten the other lines. A non-zero offset is shown in the y-axis label next to the project datum, e.g. `Elevation [m, IGLD85 - 176.45]` (a negative offset shows as `+`). Pass `0` (or `[]`) for no offset.
 
@@ -163,12 +163,15 @@ When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title say
 | `add_events` | Overlay | Legend |
 |---|---|---|
 | `0` | Off | — |
-| `1` | **Run Sample**: the POT sample the curve was fitted from (`Resp` `POT`, all replicates pooled), at its empirical AEF. XC: `rank/(n+1) · n/(Nyrs_XC · nReps)`. TC: running sum of `TC_Freq/nReps`, largest value first. Only finite values `> 0` are drawn | `Run sample (n=.., k not fitted)` |
-| `2` | **Storm Values**: one deterministic value per storm (as in [[CHESS DET]]), placed on the best estimate with `get_aef`. Values outside the curve's response range are dropped and counted | `CHESS: DET (n=.., k outside curve)` |
+| `1` | **Run Sample**: the POT sample the curve was fitted from (`Resp` `POT`, all replicates except z = 0 pooled), at its empirical AEF. XC: `rank/(n+1) · n/(Nyrs_XC · nReps)`. TC: running sum of `TC_Freq/nReps`, largest value first. Only finite values `> 0` are drawn | `Run sample (n=.., k not fitted)` |
+| `2` | **Storm Values**: one deterministic value per storm, the z = 0 replicate of the run, placed on the best estimate with `get_aef`. Values outside the curve's response range are dropped and counted | `CHESS: DET (n=.., k outside curve)` |
 
-Storm Values come from the `*_no_rep` fields of `project_forcing` (no replicates): `SWL` and `Hm0` are each storm's maximum (Hm0 not depth-limited, as fitted), `Tp` is taken at the Hm0 peak. Any other response is recomputed with `compute_structure_response`, using the Hm0 at the toe from `adjust_wave_height` (depth limitation per `apply_depth_limitation`; zero where the toe is emergent).
+Both overlays read the stored `POT` of the curve; nothing is recomputed. The POT keeps all replicate columns (21 XC, 445 TC), including the z = 0 column that the fit excludes ([[CHESS PROS]]):
 
-Both overlays need `project_forcing`; Run Sample on TC also needs `dsw` (`TC_Freq`). CC curves take no overlay (`add_events` is treated as `0`). PROS-FB curves have no stored POT sample, so only Storm Values applies to them.
+- **Run Sample** drops the z = 0 column (`drop_z0`) and pools the rest (20 XC, 444 TC replicates, `nReps` above).
+- **Storm Values** take only the z = 0 column (`replicate_z0_col`): each storm's response with no forcing uncertainty, after the forcing adjustments of the run (tides, sea level rise, depth limitation per `apply_depth_limitation`). The `SWL`, `Tp` and `Hm0_offshore` forcing curves are fitted from the z = 0 column alone, so their single column is used for both overlays. The `Hm0_toe` forcing curve keeps every replicate, like a response, so its overlays behave as for any response.
+
+Run Sample on TC needs `dsw` (`TC_Freq`). CC curves take no overlay (`add_events` is treated as `0`). Responses computed by PROS-FB have no stored POT sample, so no overlay applies to them. In a PROS-FB run, the curves built in its RB step (the four forcing curves) keep their sample and take both overlays.
 
 The R2% and SWL examples below use Run Sample, which shows how the curve fits its sample. The q example uses Storm Values. Storm Values sit on the best estimate by construction, and in this example they stop near AEF 0.05 for R2% and 0.08 for q: the record's storms without uncertainty replicates do not reach the replicate tail.
 
@@ -178,7 +181,7 @@ The R2% and SWL examples below use Run Sample, which shows how the curve fits it
 
 ![PROS forcing hazard curve of SWL (y axis SWL [m, IGLD85]) fitted as surge above the 176.45 m mean lake level: best estimate from 177.2 m at AEF 1 to 177.9 m at AEF 0.001, title ending in 69 of 232 events not fitted, with the Run Sample overlay (legend Run sample (n=232, 69 not fitted)) close to the curve and slightly below it between AEF 0.3 and 0.03](images/visualization/pros_hc_swl.png)
 
-In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`, `Run Sample` and `Storm Values` (CC: `Off` only, disabled).
+In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`, `Run Sample` and `Storm Values` for curves with a run sample: curves built in a PROS-RB run, and the four forcing curves of a PROS-FB run (built in its RB step). For curves without a run sample (CC, and responses computed by PROS-FB) it is `Off` only and disabled.
 
 ### `frequency_base_comparison_plot`
 
@@ -186,7 +189,7 @@ In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`,
 [ax, fb_data] = sp.frequency_base_comparison_plot(ax, ds_query, field_to_plot)
 ```
 
-Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SWL, Hm0 and Tp hazard curves taken at the same frequency, so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
+Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SWL, Tp, Hm0_offshore and Hm0_toe hazard curves taken at the same frequency ([[CHESS PROS]]), so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
 
 FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The y limits are widened to fit both the RB and FB curves. If PROS-FB has no curve for the requested field, the RB curves are kept and no FB lines are added.
 
@@ -355,14 +358,14 @@ Six panels that check the LCS storm sampling for one storm type:
 
 | Method | Use |
 |---|---|
-| `split_into_events(ds_query, value_in)` | Splits each life cycle's series into one cell per storm (Timeseries: storms start where column 10 is 0) |
+| `split_into_events(ds_query, value_in)` | Splits each life cycle's series into one cell per storm (Timeseries: storms start where the step counter, column 11, is 0) |
 | `get_damaging_instances(ds_query, field_to_plot)` | Damage values and time-step indices where an `S_*` series grows |
 
 ---
 
 ## DET plots (`det_methods`)
 
-DET `Resp` holds the full history of every field for each storm plus a `Max` table with one value per storm ([[CHESS DET]]). Any forcing field (`SWL`, `Hm0`, `Hm0_DL`, `Tp`, `h`, `Rc`) or computed response can go on any axis.
+DET `Resp` holds `storm_id`, `h`, `Rc` and the full history of every response for each storm, plus a `Max` table with one value per storm that includes the forcing maxima ([[CHESS DET]]). The forcing histories (`time`, `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`) are not copied into `Resp`: they come from `project_forcing` (same dataset, same row order), so pass `project_forcing` to `CHESSPlots` for DET; only the Timeseries `response_table` reads it. Any forcing field (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `h`, `Rc`) or computed response can go on any axis.
 
 ### `available_fields`
 
@@ -370,7 +373,7 @@ DET `Resp` holds the full history of every field for each storm plus a `Max` tab
 fields = sp.available_fields(ds_query)
 ```
 
-Names that can be plotted for the dataset: forcing first, then responses. For the example run: `SWL, Hm0, Hm0_DL, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50, Dn50_Lee, Hm0t`.
+Names that can be plotted for the dataset: forcing first, then responses. For the example run: `SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50, Dn50_Lee, Hm0t`.
 
 ### `response_vs_forcing_plot`
 
@@ -407,7 +410,7 @@ The table shows values rounded to 4 decimals, except log-scale fields (e.g. `q`,
 
 ```matlab
 f = sp.response_table(ds_query);
-f.UserData.select({'Hm0_DL', 'q'});
+f.UserData.select({'Hm0_toe', 'q'});
 ```
 
 ![Response table for XC Peaks: q on a log axis against depth-limited Hm0 above a table of every storm with columns StormID, Time, SWL, Hm0, Hm0_DL, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50 and Dn50_Lee; the Hm0_DL and q columns are selected; q and q_wave_ot are shown in scientific notation, e.g. 2.11e-06](images/visualization/det_response_table_peaks.png)

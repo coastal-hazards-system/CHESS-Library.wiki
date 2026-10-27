@@ -51,15 +51,21 @@ With no waves (`Hm0 = 0`, so `s0p = 0`), ξ is left undefined (NaN) rather than 
 **Transmitted wave height**, computed back in `compute_structure_response.m` after `Kt`:
 
 ```
-Hm0t = Hm0_no_rep · Kt        (PROS, PROS-FB: workflows 1, 4; Hm0 of the storm before uncertainty replicates)
-Hm0t = Hm0 · Kt                (DET, LCS: workflows 2, 3)
+Hm0t = Hm0_toe(z = 0) · Kt    (PROS-RB, workflow 1: the no-uncertainty replicate's incident height, times Kt of each replicate)
+Hm0t = Hm0_toe · Kt            (DET, LCS, PROS-FB: workflows 2, 3, 4; Hm0_toe is the storm's or the Monte Carlo sample's forcing)
 ```
+
+`Hm0_toe` is the incident wave height depth limited at the toe ([[Model Conventions]]); `Kt` is also computed from `Hm0_toe`. In PROS-RB the z = 0 column replaces the former `Hm0_no_rep` field, which was the offshore height, not depth limited. The PROS-RB `SWL`, `Tp` and `Hm0_offshore` forcing hazard curves use the same z = 0 column; the `Hm0_toe` forcing curve, like `Hm0t`, is fitted from its replicates ([[CHESS PROS]]).
+
+`compute_wave_transmission = 1` works on its own: a PSE with wave transmission as its only response returns `Kt`/`Hm0t` (earlier versions returned no responses in that case).
+
+**Multi-line transects.** The same formula couples a multi-line transect: the waves reaching a stage 2 structure are `Hm0_toe × Kt` of the stage 1 rubble mound, computed with stage 1's geometry for every replicate, life-cycle row and time step (`apply_stage1_transmission.m`). The stage 1 alternative always computes `Kt`/`Hm0t`. See [Multi-line transects](Model-Conventions#multi-line-transects).
 
 ## Parameters
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Hm0` | Incident zero-moment significant wave height | m | Project forcing |
+| `Hm0` | Incident zero-moment significant wave height at the toe (depth limited) | m | Project forcing `Hm0_toe` |
 | `Tp` | Peak wave period | s | Project forcing |
 | `Rc` | Freeboard: `crest_elevation − SWL` | m | `structure.crest_elevation`, forcing SWL |
 | `B` | Crest width | m | `structure.crest_width` |

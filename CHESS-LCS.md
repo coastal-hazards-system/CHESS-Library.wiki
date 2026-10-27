@@ -13,6 +13,8 @@
 
 The spread across life cycles is the aleatory variability: which storms arrive, when and in what order.
 
+**No forcing uncertainty.** LCS applies no forcing uncertainty to its life cycles: there is no LCS uncertainty scheme yet. In the boundary-condition pipeline ([Boundary conditions](Model-Architecture#boundary-conditions-step-3)) the LCS branch of the uncertainty step is a placeholder hook that returns the life cycles untouched; the life cycles are built by `chess_lcs.m` (build step) and adjusted (tides, sea level rise, depth limitation) by the adjustment step.
+
 ## Building a life cycle
 
 For each life cycle and each simulated year:
@@ -24,7 +26,23 @@ For each life cycle and each simulated year:
 3. **CC** combines the TC and XC life cycles.
 4. **Timeseries life cycles** use each sampled storm's full hydrograph from the storm database. **WLP/WHP** life cycles hold the same sampled storms with their WLP/WHP values (for XC they are copies of the copula values).
 
-Each life cycle is a table with one row per storm (Peaks) or per hourly time step (Timeseries): storm ID, type or intensity bin, year, order in the year, SWL, Hm0, Tp, direction, duration and a time step counter.
+Each life cycle is a matrix with one row per storm (Peaks) or per hourly time step (Timeseries). Every read and write goes through the named column map `lcs_columns.m`:
+
+| Column | Name | Content |
+|---|---|---|
+| 1 | `id` | Storm ID |
+| 2 | `bin` | Storm type or intensity bin (0 = XC; 1, 2, 3 = TC low, mid, high) |
+| 3 | `year` | Simulation year |
+| 4 | `order` | Order of the storm in its year |
+| 5 | `SWL` | Still water level (tides and sea level rise added by the adjustment step) |
+| 6 | `Hm0_toe` | Wave height depth limited at the toe |
+| 7 | `Hm0_offshore` | Wave height before depth limitation |
+| 8 | `Tp` | Peak wave period |
+| 9 | `wDir` | Wave direction |
+| 10 | `dt` | Peaks: storm duration [days]. Timeseries: time step [days] |
+| 11 | `step` | Timeseries only: time step counter within the storm (0 to n−1) |
+
+Peaks matrices have 10 columns and Timeseries matrices 11. When a life cycle is built, columns 6 and 7 both hold the storm database (or copula) wave height; the adjustment step (`adjust_project_forcing.m`) then overwrites column 6 with the depth limited height ([[Model Conventions]]). The Goda pressures and the damaging depth read column 7; every other response, including the CSR damage progression, reads column 6.
 
 ### Sampling modes (`lcs_restrict_sampling_rate`, hidden field)
 
@@ -39,9 +57,10 @@ Before sampling, `lcs_convergence_check.m` computes how many life cycles a full 
 
 ### Reproducibility and reuse
 
-Every run saves `<db>_LCS_sampling_seed.mat`: the effective sampling mode, the sampled storm IDs per life cycle (including empty life cycles) and the raw XC copula samples.
+Every run saves `<db>_LCS_sampling_seed.mat`: the effective sampling mode, the sampled storm IDs per life cycle (including empty life cycles) and the raw XC copula samples. Like every `.mat` CHESS writes, the seed, project forcing and responses files are `-v7.3` (HDF5), so large LCS runs are not limited to 2 GB per variable ([File format](Model-Outputs#file-format--v73)).
 
 - **Hotstart.** A rerun that changes only geometry, adjustments or storm duration keeps the same life cycles ([[Hotstart Levels]]).
+- **Multi-line stage 2.** A stage 2 samples nothing: it uses the life cycles of its stage 1 LCS run, with the waves transmitted over stage 1, so both stages see the same storms in the same years. No convergence check runs, and `mcs_nYears`, `mcs_nLC`, the sampling mode, `storm_duration` and the tide settings are taken from the stage 1 run ([Multi-line transects](Model-Conventions#multi-line-transects)).
 - **Reference case.** `load_project_forcing = 1` with `ref_case_name` reuses another alternative's life cycles, so alternatives are compared under the **same storms**. The reference's sampling mode takes priority.
 
 ## Responses

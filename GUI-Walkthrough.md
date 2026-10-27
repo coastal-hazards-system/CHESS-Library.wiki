@@ -16,6 +16,7 @@ The page starts with a short quick start, then covers each part of the app in th
 - [Project panel](#project-panel)
 - [Creating a project](#creating-a-project)
 - [Adding PSEs and alternatives](#adding-pses-and-alternatives)
+- [Multi-line transects](#multi-line-transects)
 - [PSE Viewer tab](#pse-viewer-tab)
 - [Importing a storm database](#importing-a-storm-database)
 - [Storm DB Viewer tab](#storm-db-viewer-tab)
@@ -24,6 +25,9 @@ The page starts with a short quick start, then covers each part of the app in th
 - [Results Viewer tab](#results-viewer-tab)
 - [Pop-out buttons](#pop-out-buttons)
 - [Removing project elements](#removing-project-elements)
+  - [Removing simulations](#removing-simulations)
+- [Simulation registry and sync](#simulation-registry-and-sync)
+- [One session per project](#one-session-per-project)
 - [Renaming](#renaming)
 - [Export and import](#export-and-import)
 - [Project files on disk](#project-files-on-disk)
@@ -48,6 +52,8 @@ From an empty app to a hazard curve:
 Open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` in MATLAB (App Designer) and press **Run**. The app must stay in `CHESS_Library/GUI`: at startup it adds its parent folder, `CHESS_Library`, to the MATLAB path with all subfolders. If it cannot find the library there, it shows "CHESS_Library not found. The app must be located in CHESS_Library\GUI."
 
 The app opens empty. Load a project with **Create New Project** or **Import Project**; nothing is reloaded from the previous session.
+
+**One window.** Only one CHESS window runs per MATLAB session: starting the app while one is open brings the open window to the front and closes the new one. A project is also open in only one CHESS session at a time ([One session per project](#one-session-per-project)).
 
 ![CHESS app at startup: Project Tree, Project Navigation and Constants on the left; PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs on the right](images/gui/01_startup.png)
 
@@ -77,9 +83,11 @@ The menu bar has two menus. Items that need a project do nothing until one is lo
 | **Import/Export Project → Import Project** | Loads a project file (`CHESS_project_<name>.mat`) or an exported `.zip` ([Export and import](#export-and-import)) |
 | **Import/Export Project → Export Project** | Writes the active project to a `.zip` ([Export and import](#export-and-import)) |
 | **Add Project Element → PSE → Levee / Rubble Mound / Floodwall / Low Crested Breakwater** | Opens the PSE wizard for that structure type. Enabled once a project is loaded |
-| **Add Project Element → Alternative** | Adds an alternative to an existing PSE. Enabled once the project has a PSE |
+| **Add Project Element → PSE → Multi-line Transect** | Creates a multi-line PSE (its `_stage_1` rubble mound) or adds a `_stage_2` alternative to one ([Multi-line transects](#multi-line-transects)) |
+| **Add Project Element → Alternative** | Adds an alternative to an existing PSE. Enabled once the project has a PSE. Not for multi-line PSEs ([Multi-line transects](#multi-line-transects)) |
 | **Add Project Element → Tides** | Opens the NOAA tide predictions window ([Tides](#tides-noaa-predictions)) |
 | **Remove Project Element → PSE / Alternative / Tides** | Removes an item from the active project ([Removing project elements](#removing-project-elements)) |
+| **Remove Alternative Simulation** | Deletes one or more saved simulations (storm database and workflow) of an alternative of the active PSE, with their run files ([Removing simulations](#removing-simulations)) |
 
 ### Storm Database Management
 
@@ -94,7 +102,7 @@ There is no menu item to close or unload a project.
 
 ### Project Tree
 
-The tree lists every loaded project, with its PSEs under it and each PSE's alternatives under the PSE. The active item is highlighted and the tree is expanded.
+The tree lists every loaded project, with its PSEs under it, each PSE's alternatives under the PSE, and each alternative's saved simulations under the alternative. A simulation node reads `<storm DB> | <workflow>` (for example `Juneway_XC | PROS-RB`), one per row of the project's simulation registry: a storm database and workflow whose responses file exists in the alternative's folder ([Simulation registry and sync](#simulation-registry-and-sync)). The tree does not scan folders: drawing it costs one file check per simulation. A multi-line stage 2 simulation whose stage 1 run is gone or has changed since it was built is marked `<storm DB> | <workflow>  [stale]`; its results stay viewable. The active item is highlighted and the tree is expanded. The tree is rebuilt after each run, so a new simulation shows up. Alternatives of a multi-line PSE carry a stage marker, for example `Jetty_stage_1  [multi-line stage 1]` ([Multi-line transects](#multi-line-transects)); the marker is not part of the name.
 
 Clicking a node makes it active:
 
@@ -103,8 +111,18 @@ Clicking a node makes it active:
 | Project | That project, its first PSE and that PSE's first alternative |
 | PSE | That PSE and its first alternative |
 | Alternative | That alternative |
+| Simulation | Nothing: simulation nodes are display only, and the previous selection stays |
 
-Right-click any node and choose **Rename...** to rename it ([Renaming](#renaming)).
+Right-click a node for its menu:
+
+| Node | Right-click menu |
+|---|---|
+| Project | **Rename...** ([Renaming](#renaming)); **Rebuild simulations from disk** ([Simulation registry and sync](#simulation-registry-and-sync)); **Expand all**; **Collapse to projects**, **Collapse to PSEs**, **Collapse to alternatives** (the whole tree is shown down to that level) |
+| PSE | **Rename...**; **Expand all** and the **Collapse** items |
+| Alternative | **Rename...**; **Remove simulations...** (the [Remove Alternative Simulation](#removing-simulations) dialog, starting on that alternative) |
+| Simulation | **Remove simulation...** (that simulation, after a confirmation) |
+
+Rename, Remove and Rebuild act on the **active project** only (the one this session holds the lock of); for another loaded project, select it first.
 
 When the new selection has a saved simulation, the app may load it or ask first ([Saved simulations](#saved-simulations)).
 
@@ -116,13 +134,15 @@ The **Project**, **PSE** and **Alternative** dropdowns show the active selection
 
 | Row | Value |
 |---|---|
-| Water Density | 1027 kg/m³ |
-| Gravity Constant | 9.81 m/s². Passed to every run (`gravity_constant`) and to the storm database import |
-| Offshore Elevation (Storm DB / PSE) | Filled in once the active alternative has a storm database on the Run tab: the storm database's study grid value when it has one, else the PSE's own `offshore_elevation` value |
+| Water Density | The active alternative's `water_density` (PSE table value and units) |
+| Gravity Constant | 9.80665 m/s² (the library value). Passed to every run (`gravity_constant`) and to the storm database import |
+| Offshore Elevation (Storm DB / PSE) | Filled in once the active alternative has a storm database on the Run tab: the storm database's study grid value when it has one, else the PSE's own `offshore_elevation` value. For a multi-line stage 2 the row reads **Offshore Elevation (From Stage 1 Toe)** and shows the toe elevation of stage 1's saved run for the Run tab storm database and workflow; "Run stage 1 first" without that run, "No storm DB in project" without any storm database ([Stage 1 as seen from stage 2](#stage-1-as-seen-from-stage-2)) |
+| Multi-Line Transect | `-` for an ordinary alternative; `Stage 1 (<n> coupled)` for a multi-line stage 1 (`n` = its stage 2 alternatives); `Stage 2 of <pse>/<stage 1>` for a stage 2 |
+| Offshore Slope (From Stage 1) | Stage 2 only: the `offshore_slope` of the same stage 1 run, used as the stage 2 offshore slope. Same notes as the elevation row without that run |
+| SWL Ua, SWL Ur, Hm0 Ua, Hm0 Ur, Tp Ur (From Hm0 Ur) | The Run tab storm database's forcing uncertainty (`db_info`; Tp Ur = `√(1 + Hm0 Ur) − 1`). Marked "(Not Used By DET)" when the workflow is Deterministic |
+| SWL Ba, SWL Br (Applied To TC At DB Build), TC Bias Corrected, B&U Source (SWL / Hm0) | The storm database's bias, whether the TC bias correction was applied, and where the values came from |
 
-The table is read only.
-
-> **Note:** Water Density is shown but not passed to the run configuration by the app. Both rows are set once at startup in SI units and are not converted for Imperial projects.
+The table is read only. Storm database rows read `-` without a Run tab storm database, and "n/a (re-import DB)" for a database whose details are incomplete.
 
 ## Creating a project
 
@@ -175,7 +195,110 @@ Closing the wizard without **Create PSE** discards the PSE. A created PSE become
 
 **Project Management → Add Project Element → Alternative** first asks which PSE to add to ("Choose PSE to use as template for alternative."). The wizard then opens with the PSE name filled in and locked, and the values copied from that PSE's **first** alternative. Enter a new **Alternative Name**, change the values and press **Create PSE**.
 
+A multi-line PSE takes no ordinary alternatives: choosing one shows 'PSE "X" is a multi-line transect. Add a second-stage alternative with Add Project Element > PSE > Multi-line Transect.' and nothing is added.
+
 To compare designs, run each alternative separately.
+
+## Multi-line transects
+
+A **multi-line transect** is two structures in line on one profile: a **stage 1** rubble mound facing the sea and one or more **stage 2** structures behind it, each forced by the waves stage 1 transmits. How the coupling works, and its limits, is on [Model Conventions](Model-Conventions#multi-line-transects).
+
+A multi-line PSE holds only multi-line alternatives:
+
+- exactly one `<name>_stage_1` alternative, always a **Rubble Mound**, always created with a new PSE;
+- any number of `<name>_stage_2` alternatives, of any structure type. This is the one case where a PSE holds alternatives of different structure types; the Run tab, the Responses tree and the inputs follow the active alternative's type.
+
+To change stage 1, create a new multi-line PSE.
+
+### Creating a multi-line PSE or a stage 2
+
+**Project Management → Add Project Element → PSE → Multi-line Transect** asks "Choose multi-line transect first stage PSE":
+
+| Choice | What follows |
+|---|---|
+| **New multi-line PSE** | The Rubble Mound wizard opens, titled "Multi-line Transect Stage 1: ...". Enter the PSE name and the alternative name; the `_stage_1` suffix is shown after the name field and added for you |
+| An existing multi-line PSE | Pick the stage 2 structure type (Levee, Rubble Mound, Floodwall, Low Crested Breakwater), then the wizard for that type opens with the PSE name locked and the `_stage_2` suffix after the name field. The values are copied from the PSE's first alternative of that type, else from the template. The preview draws stage 2 in line behind stage 1 |
+
+The full name (name + suffix) is checked like any alternative name ([Renaming](#renaming)); the suffix alone is not a name. The PSE is marked as multi-line only once the wizard has created the alternative; closing the wizard leaves nothing behind.
+
+### Running stage 1 and stage 2
+
+- **Stage 1.** Runs like any rubble mound. The wave transmission response is always on: the Responses tree shows it as "Compute wave transmission (eurotop) (Multi-Line Stage 1: Always On)" and keeps it checked, because stage 2 is forced by its transmitted waves.
+- **Stage 2 needs a stage 1 run first.** Stage 2 runs only when stage 1 has a completed run with the Run tab storm database and workflow (a registry row whose responses file exists). Otherwise **Run Simulation** is disabled and the status bar names the run needed, for example "Run Jetty/Jetty_stage_1 with PROS-RB, Peaks, XC first."
+- **Stage 2 locks.** With that stage 1 run present, the Storm Type, the Data Types To Process, the Sea Level Change and the Tide File are set to the stage 1 run's values and locked. The inputs table shows the inputs that describe stage 1's forcing (storm duration, the LCS life-cycle inputs, sea level rise and tides) from the stage 1 run; editing them is refused ("Multi-line stage 2: `<field>` is taken from the stage 1 run (`<pse>/<stage 1>`)."). The storm database and the workflow pick which stage 1 run is used.
+- **Stage 2 offshore end.** The PSE Viewer hides the stage 2 `offshore_elevation` and `offshore_slope` rows: the run takes them from the stage 1 toe and offshore slope (see [Constants](#constants)).
+- **Running stage 2.** The progress bar reads "Transmitting Stage 1 Waves" and "Uncertainty From Stage 1" instead of the replicate and uncertainty steps. No LCS convergence dialog opens, because stage 2 reuses stage 1's life cycles.
+- **Stage 1 re-run.** A stage 1 run that changes what stage 2 is built from asks first and then deletes the stage 2 results of the same storm database and workflow ([Re-running stage 1](#re-running-stage-1)). Stage 2 also records which stage 1 forcing it used (`stage1_stamp`, stage 1's `forcing_stamp`): if stage 1 changes in any other way (for example a stage 2 result kept stale), the stage 2 status reports its inputs as changed, the tree marks it `[stale]`, and the next stage 2 run rebuilds its forcing from the new stage 1 run ([[Hotstart Levels]]). Stage 1 results removed or changed outside CHESS are handled in [Simulation registry and sync](#simulation-registry-and-sync).
+
+### Stage 1 as seen from stage 2
+
+Everything a stage 2 shows about its stage 1 comes from stage 1's **saved run** for the Run tab storm database and workflow, never from stage 1's current PSE table. The app reads it from stage 1's registry row (`structure_kt`, `inherited`), so no stage 1 config file is loaded to refresh the tab. That run holds the geometry and forcing stage 2 is actually computed from. This applies to:
+
+- the in-line transect plot in the PSE Viewer and its pop-out;
+- the Constants rows **Offshore Elevation (From Stage 1 Toe)** and **Offshore Slope (From Stage 1)** ([Constants](#constants));
+- the pop-out offshore text box, which describes the offshore end of that stage 1 run.
+
+When stage 1 has no completed run for that storm database and workflow:
+
+- the plot draws stage 2 alone with the note "Stage 1 not run for `<DB>` | `<WF>`" (no offshore text box). Without any Run tab storm database the note reads "Stage 1 not shown: no Run tab storm DB";
+- the two Constants rows read "Run stage 1 first", or "No storm DB in project" when the project has no storm database.
+
+The plot is redrawn when the Run tab storm database or workflow changes, so it always shows the stage 1 run that pair would use. Editing stage 1's PSE table therefore does not move the stage 1 drawn behind a stage 2 until stage 1 is run again.
+
+The PSE creation wizard is the exception: it has no Run tab storm database or workflow, so a stage 2 preview draws stage 1 from its current PSE geometry.
+
+### Re-running stage 1
+
+Stage 2 is computed from stage 1's saved forcing and geometry for the same storm database and workflow. An alternative keeps one result per storm database + workflow, so a stage 1 re-run overwrites that forcing (its `_prev` backup is removed once the run succeeds). Stage 2 results built from the old forcing would then describe a stage 1 that no longer exists. When a re-run changes what stage 2 is built from, the app therefore asks before running, and then deletes the stage 2 results of that pair.
+
+The prompt appears only on an actual run (not **Load existing**) when **both** of these hold. They are read from the project's simulation registry:
+
+1. a stage 2 alternative of the PSE has a registry row for the same storm database + workflow (stale rows included);
+2. stage 2's inputs from stage 1 change: either
+   - **stage 1's forcing will be rebuilt**: stage 1 has no row for that pair, a coldstart, or any hotstart level other than `full` ([[Hotstart Levels]]). This is what a change of the tides, sea level rise, depth limitation, storm duration or LCS settings leads to, as does a storm type or data type the saved forcing does not cover; or
+   - the hotstart level is `full` but stage 1's **crest elevation, crest width, seaside slope, offshore slope or toe elevation** differ from its row's `structure_kt` (the geometry saved with its run). The first three set the stage 1 transmission coefficient Kt; the slope and the toe are stage 2's offshore end.
+
+The prompt no longer requires stage 1 to have a result already: stage 2 results kept stale, or left behind when stage 1's results were removed outside CHESS, are offered for deletion again on the next stage 1 run, so they are never silently left behind.
+
+```
+Run Simulation on stage 1 (storm DB D, workflow W)
+|
++-- "Load existing" or Cancel in the run dialog ............ nothing happens
++-- no stage 2 row for D + W ............................... no prompt
++-- stage 1 has no row for D + W ........................... -> prompt
++-- forcing rebuilt (coldstart, or hotstart level not 'full')  -> prompt
++-- level 'full':
+    +-- crest elevation / crest width / seaside slope /
+    |   offshore slope / toe elevation changed ............. -> prompt
+    +-- otherwise (responses toggled, coefficients edited) . no prompt, stage 2 kept
+```
+
+| Stage 1 change before the run | Hotstart level | Stage 2 results of D + W |
+|---|---|---|
+| Tide file or sea level rise changed | `reuse_sampling` | Deleted (after a prompt) |
+| Toe elevation changed | `reuse_sampling` (the toe is a forcing adjustment) | Deleted (after a prompt) |
+| Crest elevation +0.5 m | `full` | Deleted (after a prompt) |
+| Seaside armor Dn50 response turned on or off | `full` | Kept, no prompt |
+| A response coefficient edited | `full` | Kept, no prompt |
+| Coldstart chosen in the run dialog | `cold` | Deleted (after a prompt) |
+
+The **Run Multi-Line Stage 1** prompt lists each affected stage 2 result as `<stage 2 alt> | <db> | <WF>`, followed by the reason ("Stage 1 forcing will be rebuilt." or "Stage 1 crest, crest width, seaside slope, offshore slope or toe changed (stage 2 waves / offshore end)."). It offers **Continue** and **Cancel**; Cancel is the default.
+
+- **Cancel** stops before anything is touched: no file changes, no run.
+- **Continue** runs stage 1. The listed stage 2 results are deleted (files and registry rows) only once stage 1's results are saved ([Removing simulations](#removing-simulations)).
+- **A failed stage 1 run** restores stage 1's previous files and leaves the stage 2 results as they were ([Running](#running)).
+- Stage 2 files that cannot be deleted (for example, one open in another program) are listed in a warning after the run.
+
+Results of other storm database + workflow pairs are not affected: each stage 2 result uses the stage 1 run of its own pair.
+
+### Display and removal
+
+- **Tree.** Each alternative of a multi-line PSE carries `[multi-line stage 1]` or `[multi-line stage 2]` after its name.
+- **Geometry plot.** A stage 2 is drawn in line behind its stage 1 as saved by stage 1's run ([Stage 1 as seen from stage 2](#stage-1-as-seen-from-stage-2)): the stage 1 transect, a gap, a sand strip, then the stage 2 transect, each labelled with its alternative name. The sand strip joins the drawn toes of both stages, where each transect sits on its sand; for a floodwall without a toe berm that is the wall bottom (the same toe the forcing uses). The title reads "PSE ID: `<pse>` | Multi-Line: `<stage 1>` -> `<stage 2>`" and the offshore text box describes the stage 1 offshore end. **The gap is for display only**: the analysis puts no distance between the stages.
+- **Results.** The stage 2 `Hm0_offshore` curves and plots are labelled "Hm0 (offshore, behind `<stage 1>`)".
+- **Removing stage 1** removes the **whole multi-line PSE**, files included, after a confirmation ([Removing project elements](#removing-project-elements)). Removing a stage 2 removes only that alternative.
+- **Removing a stage 1 simulation** also removes the stage 2 simulations of the same storm database and workflow ([Removing simulations](#removing-simulations)).
+- **Renaming** keeps the `_stage_1` / `_stage_2` ending ([Renaming](#renaming)).
 
 ## PSE Viewer tab
 
@@ -183,7 +306,7 @@ The PSE Viewer shows the active alternative.
 
 ![PSE Viewer tab: rubble mound transect with crest at +3 m and toe at -3.5 m, and the property table below](images/gui/04_pse_viewer.png)
 
-- **Transect plot.** Drawn with the library plotting class ([[Visualization]], `pse_transect_plot`). The offshore slope/elevation text box is left out in the tab and shown in the pop-out.
+- **Transect plot.** Drawn with the library plotting class ([[Visualization]], `pse_transect_plot`). The offshore slope/elevation text box is left out in the tab and shown in the pop-out. A multi-line stage 2 is drawn in line behind its stage 1 ([Multi-line transects](#display-and-removal)).
 - **Table.** Description, units and value of each geometry and property row. Only **Value** can be edited.
 
 Editing a value:
@@ -194,7 +317,7 @@ Editing a value:
 
 Rows can only be added or removed in the PSE wizard (for example with **Add Berm**).
 
-The `offshore_elevation` row is hidden while the Run tab's storm database supplies a study grid value, because that value wins in a run. The row is kept in the stored table and reappears when the storm database has no grid value.
+The `offshore_elevation` row is hidden while the Run tab's storm database supplies a study grid value, because that value wins in a run. The row is kept in the stored table and reappears when the storm database has no grid value. For a multi-line stage 2, the `offshore_elevation` and `offshore_slope` rows are always hidden (taken from stage 1).
 
 The two buttons between the plot and the table open the table and the figure in their own windows ([Pop-out buttons](#pop-out-buttons)).
 
@@ -224,20 +347,20 @@ The wizard checks the file names (one ADCIRC and one wave file per storm type an
 | Savepoint ID | A positive integer. Preset from an `SP<n>` part of the file name. For `Custom_Modeling`, blank means 1 |
 | SWL / Hm0 absolute (Ua, m) and relative (Ur, –) uncertainty | `Custom_Modeling` only; non-negative numbers |
 
-A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Modeling` uses the values entered, with no model bias and no study grid. The WLP/WHP check boxes are locked to the datasets the file already contains. **Enter** presses **OK** and **Esc** cancels.
+A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Modeling` uses the values entered, with no model bias and no study grid. The WLP/WHP check boxes are disabled and show the datasets the file already contains. **Enter** presses **OK** and **Esc** cancels.
 
 ### 2. Import CHS Study
 
-3. **Optional Storm DB:** **Create WHP Storm DB** and **Create WLP Storm DB** (wave height or water level priority peaks). They need both Peaks and Timeseries in the data; otherwise they are turned off.
+3. **Optional Storm DB:** **Create WHP Storm DB** and **Create WLP Storm DB** (wave height or water level priority peaks). They are enabled only when the chosen CHS `.zip` or `CHS_Data` `.mat` has both Peaks and Timeseries files. Otherwise they are unticked and disabled, with the tooltip "Requires Peaks and Timeseries files". For a storm + prob_mass `.mat` they are disabled and show which datasets the file already holds. The default peaks always come from the Peaks files: no peaks dataset (default, WLP or WHP) can be built from Timeseries alone.
 4. **Storm DB Name.** Checked as you type, with a lamp and a one-line message; no dialog opens here. It follows the same rules as **Rename** ([Renaming](#renaming)) and must not end with `_raw_files` (it would collide with another database's `<name>_raw_files.mat`). Red is invalid. Yellow means the name is taken, by a storm database of the project or by `<name>.mat` / `<name>_raw_files.mat` files in `Event_Database` (ignoring case): you will be asked to overwrite it at import ([Name clashes](#name-clashes)). **Create Storm DB** and **Import to Project** stay disabled while the name is red.
-5. **Vertical offset** (`<study datum> To <project datum> Vertical Offset:`). Added to the water level of every storm. Changing it after **Create Storm DB** updates the created database.
+5. **Vertical offset** (`<study datum> To <project datum> Vertical Offset:`). **Disabled** and fixed at 0, with the tooltip "Not available yet: requires a project datum". No storm database gets a water level shift.
 6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. The database stores a placeholder storm duration of 1 hour on its Peaks; every run replaces it with the run's `storm_duration` (or reads `storm_duration` directly), so the placeholder never reaches the results.
 7. **Plot Controls** let you browse the new database: storm type, data type, match type, field to plot (water level, Hm0, peak period) and, for Timeseries, the storm ID. Peaks are plotted per event; a Timeseries storm is plotted against its time steps. The eye and table buttons open the plot and the table in their own windows.
 8. Press **Import to Project**. This is the only point where files under `Event_Database` change: the staged files are moved to `<name>.mat` and `<name>_raw_files.mat` (a storm + prob_mass `.mat` import has no raw file, and an old `<name>_raw_files.mat` is removed). If a move fails, everything is put back and the error is shown.
 
 The name can be changed after **Create Storm DB**; the files are only named at import. Closing the wizard without **Import to Project** adds nothing to the project and deletes the staging folder; nothing in `Event_Database` changes. The staging folder is also cleared when the wizard opens.
 
-The new database is shown in the Storm DB Viewer and the project is saved.
+The new database is shown in the Storm DB Viewer and the project is saved. The project keeps a **record** of the database, not the wizard: its names, paths, details and a **layout** (storm types, data types, match types and storm counts, recorded while the storm data are in memory). The Run tab lists and the results storm type lists read that layout, so switching the Run tab storm database loads no storm data ([CHESS Project Class](CHESS-Project-Class#storm-database-records)). A record without a layout (an older project whose storm database file could not be read) shows a note asking to re-import the storm database instead of its lists. Every import opens a new wizard; re-importing over a name seeds nothing from the old record.
 
 ### Progress and cancel
 
@@ -249,7 +372,7 @@ Building the database shows a second progress bar, "Storm Database Creation Prog
 
 A yellow name is decided when you press **Import to Project**, which asks 'Storm DB "<name>" already exists. Overwrite?'. The message adds what the overwrite does:
 
-- **A storm database of the project.** If alternatives were last run with it: "N alternative(s) were last run with it. Its M run file(s) will be deleted and those alternatives will show no results."
+- **A storm database of the project.** If alternatives have simulations with it: "N alternative(s) have simulations with it. Its M run file(s) will be deleted and those simulations removed."
 - **Files in `Event_Database` that are not part of the project:** "Its files in Event_Database are not part of the project; they will be replaced."
 
 **Cancel** returns to the wizard with the created database still staged, so you can change the name and import again. The existing database is untouched.
@@ -257,7 +380,7 @@ A yellow name is decided when you press **Import to Project**, which asks 'Storm
 **Overwrite** replaces the database files. For a storm database of the project, the app also:
 
 - deletes that database's run files in every alternative (config, project forcing, responses, LCS sampling seed and their `_prev` backups, for all workflows). Files that cannot be deleted are listed in a warning;
-- clears the links of the alternatives that were last run with it, so they show no results until run again;
+- drops those simulations from the registry, so they show no results until run again;
 - replaces the project's entry in place (same position in the lists) and drops the loaded results.
 
 A name that differs only in case counts as the same database and is overwritten. A new database never gets a numbered copy such as `<name> (2)`.
@@ -275,19 +398,18 @@ The full rule set is in [CHESS Project Class](CHESS-Project-Class#chs_dependenci
 
 ### Removing a storm database
 
-**Storm Database Management → Remove Storm Database** asks which database to remove. What happens next depends on whether the database is tied to simulations. A database is tied to simulations if any alternative of the project has run files for it (any workflow), or if an alternative is still linked to it but has no saved results.
+**Storm Database Management → Remove Storm Database** asks which database to remove. What happens next depends on whether the database is tied to simulations. A database is tied to simulations if any alternative of the project has a registry row for it (any workflow).
 
 **Tied to simulations.** A **Remove Storm Database** dialog lists the alternatives involved, one line each:
 
-- `<pse> / <alt>  (<workflows>)`, for example `PSE1 / Alt1  (PROS-RB, LCS)`, when it has run files
-- `<pse> / <alt>  (linked, no saved results)` when it is linked but has none
+- `<pse> / <alt>  (<workflows>)`, for example `PSE1 / Alt1  (PROS-RB, LCS)`
 
 Up to 15 lines are shown. After that the last line reads "…and N more". The dialog warns that deleting the storm DB removes these alternatives' simulation results. The buttons are:
 
 | Button | Effect |
 |---|---|
 | **Cancel** | Nothing changes (same as closing the window) |
-| **Delete** | Removes the database from the project, deletes its files in `Event_Database` (`<name>.mat`, `<name>_raw_files.mat`) and the run files of the listed alternatives (including `_prev` backups), and clears the alternatives' links to it. The loaded results are cleared. Any file that could not be deleted (for example, one open in another program) is named in a warning |
+| **Delete** | Removes the database from the project, deletes its files in `Event_Database` (`<name>.mat`, `<name>_raw_files.mat`) and the run files of the listed simulations (including `_prev` backups), and drops their registry rows. The loaded results are cleared. Any file that could not be deleted (for example, one open in another program) is named in a warning |
 
 Results from a removed database could not be shown or rerun, so in this case you cannot remove it and keep its results.
 
@@ -301,7 +423,7 @@ In both cases removing is refused while a run is in progress. If the last CHS st
 
 ## Storm DB Viewer tab
 
-The Storm DB Viewer plots any storm database of the active project with the library plotting class ([[Visualization]]). It opens on the database the active alternative last ran with, else the first one.
+The Storm DB Viewer plots any storm database of the active project with the library plotting class ([[Visualization]]). It opens on the storm database of the active alternative's newest simulation (`default_db`), else the first one.
 
 ![Storm DB Viewer: water level against Hm0 for every extratropical storm, with the storm table below](images/gui/06_storm_db_viewer.png)
 
@@ -349,8 +471,8 @@ The Run tab sets up a run for the **active alternative**. It is empty until the 
 
 | Control | Content | `config` field |
 |---|---|---|
-| Storm DB | The project's storm databases. On a new alternative, the database it last ran with | `storm_db` |
-| Storm Type | Storm types in the database; `CC` is added first when it holds both `XC` and `TC` | `storm_sampling` |
+| Storm DB | The project's storm databases. On a new alternative, the storm database of its newest simulation (`default_db`) | `storm_db` |
+| Storm Type | Storm types in the database (from its record's layout, no storm data loaded); `CC` is added first when it holds both `XC` and `TC` | `storm_sampling` |
 | Tide File | `None` or one of the project's tide files | `tide_file`; `apply_random_tides = 1` unless `None` |
 | Apply Depth Limitation | Check box | `apply_depth_limitation` |
 | Sea Level Change | Number | `swl_slr` |
@@ -389,7 +511,7 @@ Values entered for one workflow are kept when you switch to another, and every r
 
 ### 4. Run Simulation
 
-**Run Simulation** is enabled when at least one response and one data type are checked (for LCS, the inputs table must also hold the life-cycle inputs). The status bar next to it reports the state of the run:
+**Run Simulation** is enabled when at least one response and one data type are checked (for LCS, the inputs table must also hold the life-cycle inputs) and, for a multi-line stage 2, when its stage 1 has a matching run. The status bar next to it reports the state of the run:
 
 | Status | Meaning |
 |---|---|
@@ -400,6 +522,7 @@ Values entered for one workflow are kept when you switch to another, and every r
 | Current simulation already exists. Load declined. | You chose **Keep current inputs** ([Saved simulations](#saved-simulations)) |
 | Coldstart / Hotstart lines | How the last run obtained its forcing ([Running](#running)) |
 | Project exported to ... | Result of **Export Project** ([Export and import](#export-and-import)) |
+| Run `<pse>`/`<stage 1>` with `<workflow>`, `<data types>`, `<storm type>` first. | Multi-line stage 2 without a matching stage 1 run; shown instead of any other status ([Multi-line transects](#running-stage-1-and-stage-2)) |
 
 The status updates as you edit the Run tab or the PSE.
 
@@ -429,25 +552,38 @@ Pressing **Run Simulation**:
 
    | Button | Effect |
    |---|---|
-   | **Hotstart** | Reuses what has not changed. Hidden when a hotstart is not possible (a change that needs new sampling, a missing cache, or a change in the storm database's region or uncertainties) |
+   | **Hotstart** | Reuses what has not changed. Hidden when a hotstart is not possible (a change that needs new sampling, a missing cache, a saved run without a complete forcing ("the saved run has no complete forcing"), or a change in the storm database's region or uncertainties) |
    | **Coldstart** | Recomputes everything |
    | **Load existing** | Shows the saved results without running |
    | **Cancel** | Does nothing |
 
 4. **LCS convergence.** For an LCS coldstart, the app checks whether `mcs_nLC` is enough for convergence. If not, the **LCS Convergence Check** dialog lists what each storm type needs and offers **Set mcs_nLC to `<n>` and run** (also writes it into the inputs table), **Run anyway** or **Cancel** ([[CHESS LCS]]).
 5. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
-6. **Progress.** A progress bar over the CHESS window follows the library steps: creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; computing project responses; saving outputs.
+6. **Progress.** A progress bar over the CHESS window follows the steps of the library's single boundary-condition call (`call_chess_boundary_conditions`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
 7. **Result.**
-   - **Success.** The backups are deleted, the alternative's storm database assignment is saved, the results load and the app switches to the **Results Viewer**. The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
-   - **Failure.** "CHESS run failed: ..." is shown and the previous run's files are restored. Anything that could not be restored is listed in the same message.
+   - **Success.** The backups are deleted, the simulation's registry row is added or replaced and the project saved, the results load and the app switches to the **Results Viewer**. The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
+   - **Failure.** See [Run failures](#run-failures).
 
 ![Run tab after the run: the status bar reads "Coldstart: forcing regenerated."](images/gui/09_run_done.png)
 
 While a run is in progress, the progress bar blocks the CHESS window (other MATLAB windows stay usable) and **Rename** is refused.
 
+### Run failures
+
+A run has two phases, split at the moment its results are saved (the responses file is written and the `_prev` backups are deleted).
+
+- **Error before the results are saved** (forcing, uncertainty, adjustments, responses): the run failed. The previous run's files are restored and "CHESS run failed: ..." is shown; anything that could not be restored is listed in the same message. A confirmed multi-line stage 2 deletion does not happen ([Re-running stage 1](#re-running-stage-1)).
+- **Error after the results are saved** (adding the registry row, saving the project, refreshing the tree): this is **not** a failed run. Nothing is restored, and:
+  - a confirmed stage 2 deletion still happens (it is the first step after the results are saved);
+  - the project save is retried once and the tree is refreshed if possible;
+  - the results are shown as after a success (Results Viewer, status bar);
+  - one warning says "The results were saved, but updating the project failed: ..." ("Stage 1 results ..." for a multi-line stage 1), plus "The project is not saved: save it before closing." when the retry failed too. Stage 2 files that could not be deleted are listed in the same warning.
+
+The app finds results by file name (alternative + storm database + workflow: `<db>_<workflow>_config_file.mat` and `<db>_<workflow>_project_responses.mat`, [Saved simulations](#saved-simulations)), not through the project file, so saved results load even when the project save failed. The registry row of such a run lives in memory only; the next import sync adds it back from disk ([Simulation registry and sync](#simulation-registry-and-sync)).
+
 ## Results Viewer tab
 
-The Results Viewer plots the loaded run with the library plotting classes ([[Visualization]] covers each plot in detail). Results are loaded for the active alternative, the Run tab workflow and the Run tab storm database ([Saved simulations](#saved-simulations)). The project object that tracks which results belong to which alternative is described in [[CHESS Project Class]].
+The Results Viewer plots the loaded run with the library plotting classes ([[Visualization]] covers each plot in detail). Results are loaded for the active alternative, the Run tab workflow and the Run tab storm database ([Saved simulations](#saved-simulations)). The project object that tracks which results belong to which alternative (the simulation registry) is described in [[CHESS Project Class]]. Deterministic results load the run's project forcing too: the DET responses file does not repeat the forcing histories ([[CHESS DET]]).
 
 ![Results Viewer: R2% hazard curve against annual exceedance frequency with best estimate, 84% and 100% confidence levels, and the hazard curve table](images/gui/10_results_hazard_curve.png)
 
@@ -479,8 +615,8 @@ Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → *
 
 | Plot type | Field To Plot | Last dropdown |
 |---|---|---|
-| Hazard Curve | The fitted curves (responses, and forcing when computed) | **Add Events:** `Off`, `Run Sample`, `Storm Values`. CC: `Off` only, disabled |
-| Response vs Forcing | **Y Axis:** forcing (SWL, Hm0, Hm0_DL, Tp, h, Rc) and responses | **X Axis:** same list. Colour: [Plot options](#plot-options) |
+| Hazard Curve | The fitted curves (responses, and the forcing curves `SWL`, `Tp`, `Hm0_offshore`, `Hm0_toe` when computed) | **Add Events:** `Off`, `Run Sample`, `Storm Values` for curves built in the PROS-RB step (in a PROS-FB run: the four forcing curves). CC and responses computed by PROS-FB: `Off` only, disabled |
+| Response vs Forcing | **Y Axis:** forcing (SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc) and responses | **X Axis:** same list. Colour: [Plot options](#plot-options) |
 | Response Table | (columns are picked in its window) | **Storm ID:** a storm (Timeseries) or `All` (Peaks) |
 | Peaks vs Timeseries | Forcing and responses | – |
 | Storm Event Viewer | Responses the viewer recomputes for the structure type and the run computed | **Storm ID:** one event (Timeseries) or `All` (Peaks) |
@@ -492,7 +628,7 @@ Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → *
 | PSE Submergence Distribution | **Normalize:** `percent`, `count` | **X Scale:** `Linear`, `Log` |
 | Sampling Scheme Dashboard | – | – |
 
-The **Add Events** overlays (Run Sample: the fitted sample; Storm Values: one deterministic value per storm) are described under `hc_plot` in [[Visualization]].
+The **Add Events** overlays (Run Sample: the fitted sample, every replicate except z = 0; Storm Values: one deterministic value per storm, the z = 0 replicate of the run; not available for CC or for responses computed by PROS-FB) are described under `hc_plot` in [[Visualization]].
 
 The Storm Event Viewer lists only `XC` and `TC` (it reads the storm database; `CC` is derived), and damage plots list only storm types whose results hold armor damage. When no storm type has data for the plot, the storm type shows `-` and the axes read "No storm type with data for this plot". A plot the library cannot draw for the selection shows "Plot not available for this selection" and the library message.
 
@@ -523,7 +659,7 @@ Right-click the results plot and choose **Plot Options...** to set library plot 
 
 | Plot type | Options |
 |---|---|
-| Response vs Forcing | **Color By** (default `Hm0_DL` when present) |
+| Response vs Forcing | **Color By** (default `Hm0_toe` when present) |
 | Annual Response Distribution | **Bin Edges**, **Colorbar Limits**, **Grid**, **Log Colorbar** |
 | PSE Submergence Distribution | **Colorbar Limits**, **Log Colorbar** |
 | Mound Damage Dashboard | **Bin Edges**, **Colorbar Limits** |
@@ -542,7 +678,7 @@ The PSE Viewer, Storm DB Viewer and Results Viewer tabs each have a **table** bu
 | Button | Effect |
 |---|---|
 | Table | Opens a copy of the tab's table in a new window |
-| Plot | Redraws the tab's plot with the same library method in a new MATLAB figure. The PSE pop-out adds the offshore slope/elevation text box, with the elevation from the Run tab's storm database (study grid value) or else the PSE value. Multi-panel results plots use the "CHESS Results" figure |
+| Plot | Redraws the tab's plot with the same library method in a new MATLAB figure. The PSE pop-out adds the offshore slope/elevation text box, with the elevation from the Run tab's storm database (study grid value) or else the PSE value. For a multi-line stage 2 the text box is the offshore end of stage 1's saved run (none without that run). Multi-panel results plots use the "CHESS Results" figure |
 
 With nothing to plot, the app says "There is nothing to plot on this tab yet."
 
@@ -556,6 +692,7 @@ With nothing to plot, the app says "There is nothing to plot on this tab yet."
 | **Alternative** | Pick the PSE, then the alternative, then confirm: 'Remove alternative "A" of PSE "X" and delete its folder (all run results)?' | Removed from the PSE; its folder `PSE\<pse>\<alt>` is deleted |
 | **Tides** | Pick the tide file | Removed from the project's tide file list. The file stays on disk |
 
+- **Multi-line stage 1.** Removing the `_stage_1` alternative of a multi-line PSE removes the **whole multi-line PSE**: every alternative, its run results and its folder `PSE\<pse>`. The confirmation says so ('"A" is the first stage of multi-line PSE "X": its second stages use its results. Removing it deletes the WHOLE multi-line PSE "X" (all its alternatives and run results, files included). Remove PSE "X"?'). Removing a `_stage_2` alternative removes only that alternative.
 - **Last alternative.** Removing a PSE's last alternative removes the PSE too. The confirmation says so ('"A" is the last alternative of PSE "X", so the PSE is removed too. ...') and the whole PSE folder is deleted.
 - **Deletion first.** The folder is deleted before the project changes. If it cannot be deleted (for example, a file inside is open in another program), an error says why and nothing is removed. If the folder was moved aside but not fully deleted, the item is removed and the app names the leftover folder so you can delete it by hand.
 - **During a run.** Removing is refused while a run is in progress.
@@ -564,9 +701,67 @@ After a removal the loaded results are cleared, the selection is refreshed and t
 
 Storm databases are removed from the other menu ([Removing a storm database](#removing-a-storm-database)).
 
+### Removing simulations
+
+A **simulation** is everything one storm database and one workflow left in an alternative's folder: every `<db>_<workflow>_*` run file in `PSE\<pse>\<alt>\<PROS|DET|LCS>\` (config, project forcing, project responses, the LCS sampling seed, and all their `_prev` backups). File names are matched exactly, ignoring case, so `DB1_2` is never taken for `DB1`. The dialogs list the simulations of the project's registry ([Simulation registry and sync](#simulation-registry-and-sync)), including those of a storm database no longer in the project. These are the nodes under each alternative in the [Project Tree](#project-tree).
+
+**Project Management → Remove Alternative Simulation** opens the **Remove Alternative Simulation** dialog for the active PSE:
+
+1. **Alternative:** a dropdown of the PSE's alternatives, starting on the active one.
+2. A list of that alternative's simulations (`<storm DB> | <workflow>`). Ctrl+click selects several.
+3. **Delete** (enabled once a simulation is selected) or **Cancel**. Cancel is the default.
+
+The alternative's **Remove simulations...** right-click menu opens the same dialog on that alternative; a simulation's **Remove simulation...** asks 'Delete simulation "<label>" of alternative "<alt>" (PSE <pse>) with all its run files?' (Delete / Cancel, Cancel default).
+
+What happens:
+
+- **During a run.** Removing is refused while a run is in progress.
+- **Files.** All run files of each selected simulation are deleted, the responses file first, so a partial delete never leaves something that looks like a saved simulation.
+- **Registry.** Each simulation's registry row is dropped once its responses file is gone. The alternative's default storm database becomes that of its newest remaining simulation; with none left, the Results tab is empty and the next run starts cold.
+- **Refresh.** The loaded results are cleared, the active selection stays, the tabs and tree are refreshed and the project is saved.
+- **Undeletable files.** Files that could not be deleted (for example, one open in another program) are listed in a warning ('Deleted, but these files could not be deleted ...'); close the file and remove the simulation again.
+- **Multi-line transects.** Deleting a simulation of a `_stage_1` alternative also deletes the simulations of its `_stage_2` alternatives with the same storm database and workflow, because they use its results. A warning lists them first ('"A" is the first stage of a multi-line transect. These second-stage simulations use its results and are deleted too: ...', Delete / Cancel). Deleting a stage 2 simulation affects nothing else.
+
+## Simulation registry and sync
+
+The project keeps an index of its simulations, the **simulation registry**: one row per alternative, storm database and workflow with a saved responses file ([CHESS Project Class](CHESS-Project-Class#simulation-registry)). The Project Tree, the Run tab defaults, the multi-line stage 2 lookups and the remove dialogs read the registry instead of scanning folders or loading run configs. Every use checks that the row's responses file still exists.
+
+**Default storm database.** When you select an alternative, the Run tab and the Storm DB Viewer start on the storm database of its newest simulation.
+
+**Import sync.** Importing a project (project file or `.zip`) compares the registry with the files on disk, then saves the project:
+
+- simulations found on disk without a row are added (script runs, which never touch the project file, and copied results);
+- rows whose files are gone are dropped;
+- rows whose responses file has a new date are reloaded from their config.
+
+The status bar reports the counts, for example "Simulations synced from disk: 2 added, 0 refreshed, 1 dropped.", plus storm database records converted and config files that could not be read; it says nothing when nothing changed. An older project without a registry gets one at its first import, and its storm databases are converted to records with their layout (one storm database load each).
+
+**Rebuild simulations from disk.** Right-click the project node. The registry of the active project is rebuilt from every simulation on disk, ignoring the existing rows. An info message reports the rows added, refreshed and dropped (and any skipped because their config file could not be read). Not available during a run. Use it after copying or deleting run files by hand while the project is open: a run file rewritten outside CHESS while the project is open is not noticed until the next import or rebuild.
+
+**Missing files while the project is open.** When a simulation's responses file has disappeared, its row is dropped, only that alternative is re-synced, the project is saved and the status bar says "Results no longer on disk, removed from the project: `<pse>/<alt>` `<db> | <workflow>`."
+
+**Multi-line stage 1 changed outside CHESS.** When a sync or a missing file shows that a stage 1 simulation was removed or rewritten outside CHESS (rewritten: a new `forcing_stamp` or a changed stage 1 geometry), and stage 2 alternatives have simulations of the same storm database + workflow, a **Multi-Line Stage 1 Results** dialog lists them:
+
+- removed: "Stage 1 results for `<db> | <WF>` (`<pse>/<stage 1>`) were removed outside CHESS. These stage 2 results depend on them: ..."
+- changed: "Stage 1 results for `<db> | <WF>` (`<pse>/<stage 1>`) changed outside CHESS; these stage 2 results are stale: ..."
+
+| Button | Effect |
+|---|---|
+| **Delete** | The listed stage 2 simulations are deleted (files and rows), those alternatives are re-synced and the project is saved |
+| **Keep** (default) | Files and rows stay. The simulations are **stale**: the tree marks them `[stale]`, the Run tab reports their inputs as changed (or "Run ... first" when stage 1 has no run), and their results can still be viewed. The next stage 1 run offers them for deletion again ([Re-running stage 1](#re-running-stage-1)) |
+
+## One session per project
+
+A project can be open in only one CHESS session at a time. While a project is active, the app holds an operating-system lock on the file `<project>\.chess_lock`, which records the user name and the time it was opened.
+
+- **Opening a project that is in use** (import, or switching to it with the Project dropdown or the tree) shows a modal **Project In Use** notice, "Project `<name>` is open in another CHESS session (`<user>`, `<time>`).", with a single **OK** button. After OK the app goes back to the previous project, PSE and alternative (or no project); the locked project is not opened.
+- **Released** when you switch to another project, when the app window closes, and when the window is deleted. A project rename releases it for the folder move and takes it again.
+- **After a crash** the operating system releases the lock when MATLAB ends, so nothing has to be cleaned up. A `.chess_lock` file left on disk is harmless: only a held lock blocks.
+- **Export** leaves `.chess_lock` out of the archive.
+
 ## Renaming
 
-Right-click a project, PSE or alternative in the Project Tree and choose **Rename...**. The dialog opens with the current name.
+Right-click a project, PSE or alternative of the **active project** in the Project Tree and choose **Rename...**. The dialog opens with the current name.
 
 The new name must:
 
@@ -574,6 +769,7 @@ The new name must:
 - not end with a dot;
 - not be a Windows reserved name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, also with an extension such as `CON.txt`);
 - differ from the current name;
+- for an alternative of a multi-line PSE, keep its `_stage_1` or `_stage_2` ending ('A multi-line stage 1 alternative name must end with "_stage_1".');
 - be unique among its siblings (the other loaded projects, the other PSEs of the project, or the other alternatives of the PSE), ignoring case. A case-only change (`breakwater` → `Breakwater`) is allowed;
 - not clash with a folder or file of that name already on disk next to the item ('A folder named "X" already exists on disk (folder ...)'), except for a case-only change.
 
@@ -584,6 +780,7 @@ What a rename changes:
 - The item's folder is moved in one step. If it cannot be moved (for example, a file inside is open in another program), nothing changes and the app says so. An alternative that has never been run has no folder yet.
 - Saved run configs under the folder are rewritten to the new name and paths. Saved simulations still load, and Run still offers them. If some files cannot be rewritten, the rename still completes and the app lists them.
 - For a project, the project file is renamed to `CHESS_project_<new name>.mat`.
+- For a multi-line stage 1, the saved run configs of its stage 2 alternatives are rewritten to the new stage 1 name, so their results stay current.
 - The active selection stays where it was, under the new name.
 
 Rename is not available while a run is in progress. The steps behind it are in [CHESS Project Class](CHESS-Project-Class#rename).
@@ -594,7 +791,7 @@ Rename is not available while a run is in progress. The steps behind it are in [
 
 **Project Management → Import/Export Project → Export Project** asks for a file name (default `CHESS_project_<name>_archive.zip`), saves the project and writes the archive:
 
-- The archive always holds the project folder as `<project>/...`. The project folder itself is not changed.
+- The archive always holds the project folder as `<project>/...`, without the session lock file `.chess_lock`. The project folder itself is not changed.
 - When the project has a CHS region and a valid `CHS_Dependencies` folder, the archive also holds `<project>/CHS_Dependencies/` with only that region's files: `Grid_Files/<region>`, `Bias_and_Uncertainty/<region>`, `Probability_Masses/<region>` when present, plus the shared `Probability_Masses/*.mat`.
 
 The Run tab status bar reports the result:
@@ -613,21 +810,26 @@ The Run tab status bar reports the result:
 - **A project file** (`CHESS_project_<name>.mat`). It must be inside a folder named after the project. If the folder has moved since it was saved, the stored paths are updated to the new place. If the folder holds a `CHS_Dependencies` subfolder, the project uses it.
 - **An exported `.zip`.** It must hold exactly one top-level folder `<name>/` with `<name>/CHESS_project_<name>.mat`. The app asks for a folder to extract into (it must not already contain `<name>`), extracts the archive and imports the project file from there.
 
-A project with the same name as a loaded project is refused. The imported project becomes the active one and is saved in its new place.
+A project with the same name as a loaded project is refused, and so is a project open in another CHESS session ([One session per project](#one-session-per-project)). The registry is synced with the files on disk ([Simulation registry and sync](#simulation-registry-and-sync)). The imported project becomes the active one and is saved in its new place.
 
 ## Project files on disk
 
 ```
 <path>\<project>\
 ├── CHESS_project_<project>.mat      the saved project
+├── .chess_lock                      session lock (One session per project)
 ├── Event_Database\                  <db>.mat, <db>_raw_files.mat
 ├── Tides\                           NOAA tide prediction files
 ├── CHS_Dependencies\                only in an imported project archive
 └── PSE\<pse>\<alt>\<PROS|DET|LCS>\  run files, created by the first run:
     ├── <db>_<workflow>_config_file.mat
     ├── <db>_<workflow>_project_forcing.mat
-    └── <db>_<workflow>_project_responses.mat
+    ├── <db>_<workflow>_project_responses.mat
+    ├── <db>_LCS_sampling_seed.mat         LCS only
+    └── *_prev.mat                          backups of the previous run
 ```
+
+All the run files of one storm database and workflow make up one simulation, shown in the Project Tree and removed together ([Removing simulations](#removing-simulations)). Every `.mat` here, the project file included, is saved `-v7.3` (HDF5; [File format](Model-Outputs#file-format--v73)).
 
 `<workflow>` is `PROS-RB`, `DET`, `LCS` or `PROS-FB`. Because every run file starts with the storm database name, runs with different storm databases never share a file. The full layout, and the folder and file names for each workflow, are in [CHESS Project Class](CHESS-Project-Class#hierarchy-and-on-disk-layout) and [[Model Outputs]].
 
@@ -644,4 +846,4 @@ The app saves the project file after creating or importing a project, adding or 
 Behaviour found in the code that may surprise users:
 
 - The main window is titled "MATLAB App".
-- The Constants table is fixed at startup in SI units ([Constants](#constants)).
+- The Constants table's gravity row is the library value in SI units for every project ([Constants](#constants)).

@@ -58,8 +58,8 @@ else:
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `H` (Hm0) | Zero-moment significant wave height for the current timestep | m | Sampled LC forcing, column 6 |
-| `Tm-1,0` (`Tmm1`) | Spectral mean wave period, `Tp/1.1` | s | Sampled LC forcing, column 7, pre-divided by `chess_csr_dpa.m` |
+| `H` (Hm0) | Zero-moment significant wave height for the current timestep | m | Sampled LC forcing, column 6 (`Hm0_toe`, depth limited) |
+| `Tm-1,0` (`Tmm1`) | Spectral mean wave period, `Tp/1.1` | s | Sampled LC forcing, column 8 (`Tp`), pre-divided by `chess_csr_dpa.m` |
 | `Rc` | Freeboard: `crest_elevation − WL` | m | `structure.crest_elevation`, LC forcing SWL |
 | `WL` | Storm water level | m | Sampled LC forcing, column 5 |
 | `crest_width` | Structure crest width | m | `structure.crest_width` |

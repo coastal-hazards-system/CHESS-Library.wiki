@@ -11,6 +11,7 @@ Damaging depth is the height of the water column from the offshore bed up to the
 ### Conceptual model
 
 - **Water level.** SWL is taken to include every storm water level component (surge, tide, wave setup).
+- **Wave height.** `Hm0` is the **offshore** wave height, `Hm0_offshore`: forcing uncertainty applied, but no depth limitation at the toe ([[Model Conventions]]). The breaker limit below is the only depth limitation, so the wave is not limited twice.
 - **Controlling wave.** `Hc` is the mean of the highest 1% of waves, taken as `1.6·Hm0` (Rayleigh) and capped by the depth-limited breaker height. The breaker height is evaluated `5·Hm0` seaward of the structure, on the toe berm or on the offshore slope (see [Breaker height](#breaker-height-goda_hmaxm)).
 - **Wave crest.** 70% of `Hc` lies above SWL, reduced by the sheltering coefficient `Ks` when rows of buildings shield the site.
 - **Reference bed.** The depth is measured from the **offshore elevation** (positive up, study datum). It comes from the storm database's CHS study grid point nearest the savepoint, or, when the database has none, from the PSE's `offshore_elevation` row. Every run checks that one of them exists (`check_offshore_elevation.m`).
@@ -51,7 +52,7 @@ Hc   = min( Hb , 1.6·Hm0 )
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
 | `SWL` | Still water level (surge, tide and setup) | m, datum | Project forcing |
-| `Hm0` | Significant wave height | m | Project forcing |
+| `Hm0` | Significant wave height offshore, before depth limitation | m | Project forcing `Hm0_offshore` |
 | `Tp` (`Ts`) | Peak wave period | s | Project forcing |
 | `h` | Water depth at the toe, `SWL − toe_elevation` (floodwall without berm: wall bottom) | m | Forcing, `structure.toe_elevation` |
 | `hb` (`d`) | Water depth on the berm crest, `SWL − berm_crest_elevation` (`= h` without a berm) | m | Forcing, `structure.berm_crest_elevation` |
@@ -73,6 +74,7 @@ Hc   = min( Hb , 1.6·Hm0 )
 
 - The file is labelled alpha / internal testing; treat results as provisional.
 - Toe berms are hidden for levees, floodwalls and rubble mounds (`finalize_structure_config.m`), so for those structures `hb = h` and the breaker depth is always on the offshore slope.
+- Damaging depth uncertainty is left as is for now: the PROS hazard curves use `U_r = chs_swl_u_a` (relative treatment), while the CC combiner uses `chs_swl_u_r`. This mismatch is an open item for the CHESS team.
 - Elevations are signed (no `abs()`): a toe below datum zero is entered as a negative elevation, not as a positive depth.
 
 ## References

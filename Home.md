@@ -19,7 +19,7 @@ Once again, thank you for being a part of this exciting beta testing phase. Toge
 ## Start Here
 - [[Getting Started]]: requirements, running the library script or the GUI, choosing a workflow, reporting bugs.
 - [[GUI Walkthrough]]: every part of the app, from an empty window to a hazard curve, with a short quick start.
-- [[Model Architecture]]: the six-step pipeline and what each workflow does with it.
+- [[Model Architecture]]: the four-step pipeline (including the boundary conditions) and what each workflow does with it.
 - [[Model Inputs]] and [[Model Outputs]]: input files, storm databases, tide files, and the project folder layout.
 - [[PSE Hydraulic Responses]]: which responses apply to which structure, and the equations behind them.
 - [[config_reference]]: every input field.

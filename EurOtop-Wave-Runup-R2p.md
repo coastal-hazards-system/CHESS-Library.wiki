@@ -70,7 +70,7 @@ R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is refe
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Hm0` | Zero-moment significant wave height at the structure toe | m | Project forcing (`project_forcing.Hm0`, or LCS forcing column 6) |
+| `Hm0` | Zero-moment significant wave height at the structure toe | m | Project forcing (`project_forcing.Hm0_toe`, or LCS forcing column 6) |
 | `Tm-1,0` (`T_m10`) | Spectral mean wave period, computed in `compute_structure_response.m` as `Tp / 1.1` | s | Derived from `project_forcing.Tp` |
 | `SWL` | Storm water level | m, datum | Project forcing (`project_forcing.SWL`, or LCS forcing column 5) |
 | `Rc` | Freeboard = `structure.crest_elevation − SWL` | m | `structure.crest_elevation` (from `config.crest_elevation`) minus forcing SWL |

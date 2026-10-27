@@ -75,8 +75,8 @@ else:
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Hsig` (Hm0) | Zero-moment significant wave height for the current timestep | m | Sampled LC forcing, column 6 |
-| `Tm` | Mean wave period, `Tp/1.2` | s | Sampled LC forcing, column 7 |
+| `Hsig` (Hm0) | Zero-moment significant wave height for the current timestep | m | Sampled LC forcing, column 6 (`Hm0_toe`, depth limited) |
+| `Tm` | Mean wave period, `Tp/1.2` | s | Sampled LC forcing, column 8 (`Tp`) |
 | `h` | Water depth at the toe for the current timestep | m | LC forcing SWL minus `structure.toe_elevation` |
 | `depth` | Same as `h`; also used to gate the calculation (`Hsig>0.1 && depth>0`) | m | as above |
 | `crest_elevation` | Structure crest elevation | m | `structure.crest_elevation` |
@@ -84,7 +84,7 @@ else:
 | `SDn` | Existing seaside armor stone nominal diameter, from stone mass: `(seaside_mass/((1+Δ)·ρw))^(1/3)` | m | `structure.seaside_mass`, `structure.armor_delta`, `config.water_density` |
 | `SG` | Armor stone specific gravity, `1 + Δ` | — | `structure.armor_delta` |
 | `P` | Notional permeability coefficient | — | `structure.cem_P` |
-| `Nz` | Number of waves in the current timestep, `duration_of_step / Tm` | — | Sampled LC forcing (storm increment duration, column 9) |
+| `Nz` | Number of waves in the current timestep, `duration_of_step / Tm` | — | Sampled LC forcing (time step duration, column 10 `dt`, `lcs_columns.m`) |
 | `Rc` | Freeboard: `crest_elevation − WL` | m | `structure.crest_elevation`, LC forcing SWL |
 | `Szerolim` | Threshold below which a timestep's forcing is treated as non-damaging | — | Hard-coded `0.2` in `chess_csr_dpa.m` |
 | `cutoff` | Cutoff elevation delta for the artificial-freeboard correction | m | `config.csr_cutoff_offset` (used when `config.csr_apply_cutoff_correction = 1`) |

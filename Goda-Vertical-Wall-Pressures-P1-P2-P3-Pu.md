@@ -11,8 +11,9 @@ Goda's method gives the wave pressure distribution on the seaward face of a vert
 ### Conceptual model
 
 - **The wall.** Floodwalls are modelled as a full-height vertical wall from `wall_bottom_elevation` to `crest_elevation`. Toe berms are hidden for floodwalls (`finalize_structure_config.m`), so the toe is the wall bottom and the berm depth equals the toe depth (`d = hs`).
+- **Wave height.** `Hm0` is the **offshore** wave height, `Hm0_offshore`: forcing uncertainty applied, but no depth limitation at the toe ([[Model Conventions]]). This holds in every workflow (PROS, PROS-FB, DET, LCS); the Goda breaker limit below is the only depth limitation applied to it.
 - **Design wave.** P1 uses `H_design = min(Hb, 1.8·Hm0)`: 1.8·Hm0 approximates the highest wave, capped by the depth-limited breaker height `Hb` evaluated `5·Hm0` seaward of the wall on the offshore slope (`goda_Hmax.m`, see [[Damaging Depth]] for the breaker equations).
-- **Dry toe.** Depths are clipped at 0. When the toe is dry (`h < 0`) the forcing sets `Hm0 = 0` and the clipped zero depth makes `α1` undefined, so P1 is NaN; then P2, P3 and Pu are set to NaN wherever P1 is NaN (undefined, not zero).
+- **Dry toe.** Depths are clipped at 0. When the toe is dry (`h < 0`) the forcing sets `Hm0_toe = 0`, but Goda reads `Hm0_offshore`, which is not zeroed; the clipped zero depth makes `α1` undefined, so P1 is NaN; then P2, P3 and Pu are set to NaN wherever P1 is NaN (undefined, not zero).
 - **Wave angle.** Perpendicular attack: `β = 0` at the call site.
 - **Units.** Inputs are converted to feet and pounds inside the functions (as in the CEM tables) and the outputs are converted back to Pa.
 
@@ -75,7 +76,7 @@ Pu = 0.5·(1 + cos β)·λ3·α1·α3·γw·H_design
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Hm0` | Significant wave height at the toe | m | Project forcing |
+| `Hm0` | Significant wave height offshore, before depth limitation | m | Project forcing `Hm0_offshore` |
 | `Ts` | Wave period, `Ts = Tp` | s | Project forcing |
 | `β` | Wave obliquity | deg | `0` (call site) |
 | `hs` | Water depth at the toe, `SWL − toe_elevation` (= wall bottom) | m | Forcing, `structure.wall_bottom_elevation` |

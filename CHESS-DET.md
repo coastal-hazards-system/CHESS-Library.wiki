@@ -16,12 +16,16 @@ Use it to:
 
 ## Pipeline
 
+DET runs the same boundary-condition pipeline as the other workflows (`call_chess_boundary_conditions.m`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)):
+
 | Step | DET behaviour |
 |---|---|
-| Forcing | `chess_det_formater.m`: every storm once, with its storm ID and time |
-| Uncertainty | Skipped (`u_engine = 1`); manual uncertainty prompts are skipped and missing values set to 0. Bias prompts are unchanged |
-| Adjustments | As configured: sea level rise, random tides, depth limitation, dry toe ([[Model Conventions]]) |
+| Build | `chess_det_formater.m`: every storm once, with its storm ID and time |
+| Uncertainty | None: the uncertainty step does nothing for DET. The manual uncertainty prompts are skipped and missing values set to 0. Bias prompts are unchanged |
+| Adjustments | As configured: sea level rise, random tides, depth limitation, dry toe. Depth limitation and the dry toe set `Hm0_toe`; `Hm0_offshore` keeps the database value ([[Model Conventions]]) |
 | Responses | `chess_det.m`: `compute_structure_response.m` on the adjusted forcing |
+
+**Multi-line stage 2.** The build step loads stage 1's DET forcing instead and replaces its wave heights with the waves transmitted over stage 1; the adjustment step does nothing, because stage 1's tides and sea level rise are already in it ([Multi-line transects](Model-Conventions#multi-line-transects)).
 
 **Tides.** `apply_random_tides = 1` is allowed. The start hours drawn for each storm are saved in the config (`tide_indx_xc`, `tide_indx_tc`) and shared by the Peaks and Timeseries versions of a storm. Peaks get the tide at the start hour, while Timeseries get the tide series from that hour on, so the tide at the storm peak differs between the two. The Peaks vs Timeseries plot shows this on purpose.
 
@@ -29,18 +33,56 @@ Use it to:
 
 ## Outputs
 
-`PSE/<struc_id>/<case_name>/DET/<db>_DET_{config_file,project_forcing,project_responses}.mat` ([[Model Outputs]]).
+`PSE/<struc_id>/<case_name>/DET/<db>_DET_{config_file,project_forcing,project_responses}.mat` ([[Model Outputs]]). Both data files are `-v7.3` (HDF5).
 
-`Resp.(Peaks|Timeseries).(Default|WLP|WHP).(XC|TC)` holds, per storm:
+The responses and the forcing they were computed from are kept in two files with the same layout and the same row order. `Resp` does not repeat the forcing histories.
+
+`Resp.(Peaks|Timeseries).(Default|WLP|WHP).(XC|TC)` holds, one row per storm (Timeseries: `Default` only):
+
+| Field | Meaning |
+|---|---|
+| `storm_id` | Storm IDs (the join key with `project_forcing`) |
+| `h`, `Rc` | Toe depth `SWL − toe_elevation` and freeboard `crest_elevation − SWL`, full histories |
+| every computed response | Full history: one value per time step (Peaks have one step) |
+| `Max` | One value per storm for `storm_id`, the forcing (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), `h`, `Rc` and every response: the maximum of each field independently (`Rc` uses the minimum), plus `time`, the time of the peak SWL |
+
+The forcing histories are in `project_forcing.(Peaks|Timeseries).(Default|WLP|WHP).(XC|TC)` of `<db>_DET_project_forcing.mat`, same data type, match type and storm type, same rows:
 
 | Field | Meaning |
 |---|---|
 | `storm_id`, `time`, `dt` | Storm identity and time steps |
-| `SWL`, `Hm0`, `Tp` | Forcing after adjustments; `Hm0` is the database value |
-| `Hm0_DL` | Depth-limited wave height used by the equations |
-| `h`, `Rc` | Toe depth `SWL − toe_elevation` and freeboard `crest_elevation − SWL` |
-| every computed response | Full history: one value per time step (Peaks have one step) |
-| `Max` | One value per storm: the maximum of each field independently (`Rc` uses the minimum) |
+| `SWL`, `Tp` | Forcing after adjustments (tides, sea level rise) |
+| `Hm0_offshore` | Database wave height, no depth limitation. Used by the Goda pressures and the damaging depth |
+| `Hm0_toe` | Wave height depth limited at the toe (0 where the toe is dry). Used by every other response |
+
+Row *i* of every `Resp` field and row *i* of every `project_forcing` field are the same storm, so the two join by row, or by `storm_id` to be safe. The DET plots and the GUI load both files.
+
+### Joining responses and forcing
+
+MATLAB:
+
+```matlab
+F = load('<db>_DET_project_forcing.mat', 'project_forcing');
+R = load('<db>_DET_project_responses.mat', 'Resp');
+f = F.project_forcing.Timeseries.Default.XC;
+r = R.Resp.Timeseries.Default.XC;
+assert(isequal(f.storm_id, r.storm_id))          % same storms, same order
+k = 5;                                            % one storm
+plot(f.time{k}, f.SWL{k}, f.time{k}, r.R2p{k})    % its SWL and run-up histories
+```
+
+Python (every CHESS `.mat` is `-v7.3`, so `mat73` or `h5py` reads it):
+
+```python
+import mat73
+f = mat73.loadmat('<db>_DET_project_forcing.mat')['project_forcing']['Timeseries']['Default']['XC']
+r = mat73.loadmat('<db>_DET_project_responses.mat')['Resp']['Timeseries']['Default']['XC']
+assert (f['storm_id'] == r['storm_id']).all()   # same storms, same order
+k = 4                                           # one storm (0-based)
+swl, r2p = f['SWL'][k], r['R2p'][k]             # its SWL and run-up histories
+```
+
+Run-up (`R2p`) is only present when it was computed for the run; use any response field of `Resp`. Results saved before this layout still carry the forcing copies in `Resp`; re-run them to get the new layout.
 
 ## Plots
 
