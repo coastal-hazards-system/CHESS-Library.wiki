@@ -102,7 +102,7 @@ There is no menu item to close or unload a project.
 
 ### Project Tree
 
-The tree lists every loaded project, with its PSEs under it, each PSE's alternatives under the PSE, and each alternative's saved simulations under the alternative. A simulation node reads `<storm DB> | <workflow>` (for example `Juneway_XC | PROS-RB`), one per row of the project's simulation registry: a storm database and workflow whose responses file exists in the alternative's folder ([Simulation registry and sync](#simulation-registry-and-sync)). The tree does not scan folders: drawing it costs one file check per simulation. A multi-line stage 2 simulation whose stage 1 run is gone or has changed since it was built is marked `<storm DB> | <workflow>  [stale]`; its results stay viewable. The active item is highlighted and the tree is expanded. The tree is rebuilt after each run, so a new simulation shows up. Alternatives of a multi-line PSE carry a stage marker, for example `Jetty_stage_1  [multi-line stage 1]` ([Multi-line transects](#multi-line-transects)); the marker is not part of the name.
+The tree lists every loaded project, with its PSEs under it, each PSE's alternatives under the PSE, and each alternative's saved simulations under the alternative. A simulation node reads `<storm DB> | <workflow>` (for example `Juneway_XC | PROS-RB`), one per row of the project's simulation registry: a storm database and workflow whose responses file exists in the alternative's folder ([Simulation registry and sync](#simulation-registry-and-sync)). The tree does not scan folders: drawing it costs one file check per simulation. A multi-line stage 2 simulation whose stage 1 run is gone or has changed since it was built is marked `<storm DB> | <workflow>  [stale]`; its results stay viewable. The active item is highlighted. The tree is rebuilt only when its content changes: a run added or removed, a rename, a PSE, alternative or project added or removed, or a `[stale]` marker change; so a new simulation still shows up after a run. Otherwise the tree keeps your scroll position and the nodes you expanded or collapsed, and only the highlight moves. After a rebuild everything is expanded and the active item is scrolled into view. Alternatives of a multi-line PSE carry a stage marker, for example `Jetty_stage_1  [multi-line stage 1]` ([Multi-line transects](#multi-line-transects)); the marker is not part of the name.
 
 Clicking a node makes it active:
 
@@ -111,7 +111,7 @@ Clicking a node makes it active:
 | Project | That project, its first PSE and that PSE's first alternative |
 | PSE | That PSE and its first alternative |
 | Alternative | That alternative |
-| Simulation | Nothing: simulation nodes are display only, and the previous selection stays |
+| Simulation | Its alternative. The CHESS Run tab storm database and workflow are set to the simulation's, and the simulation is loaded without asking: also after an earlier **Keep current inputs**, and after you changed Run tab inputs (the simulation's saved inputs are restored). If the simulation is no longer in the registry (gone from disk), the previous selection stays |
 
 Right-click a node for its menu:
 
@@ -124,7 +124,7 @@ Right-click a node for its menu:
 
 Rename, Remove and Rebuild act on the **active project** only (the one this session holds the lock of); for another loaded project, select it first.
 
-When the new selection has a saved simulation, the app may load it or ask first ([Saved simulations](#saved-simulations)).
+A simulation node click always loads that simulation. For a project, PSE or alternative click, when the new selection has a saved simulation, the app may load it or ask first ([Saved simulations](#saved-simulations)).
 
 ### Project Navigation
 
@@ -539,6 +539,8 @@ When you switch alternative (tree or dropdowns), workflow or Run tab storm datab
   - **Keep current inputs** (or closing the dialog) keeps your inputs and leaves the Results Viewer empty until you switch to another combination, choose **Load existing** in the run dialog, or run.
 
 When you move to another alternative, the Run tab keeps your current inputs, mapped to the new PSE's template: responses and data types the previous state did not have start at their template defaults.
+
+Switching alternative sets the Run tab storm database as before: the storm database of the alternative's newest simulation (an alternative without simulations keeps the current one). The workflow stays as it is on the dropdown. So an alternative whose runs use another workflow shows "No saved simulation for ..." until you pick that workflow, or click its simulation node in the tree, which loads it directly ([Project Tree](#project-tree)).
 
 ### Running
 
