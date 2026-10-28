@@ -381,9 +381,9 @@ Names that can be plotted for the dataset: forcing first, then responses. For th
 ax = sp.response_vs_forcing_plot(ax, ds_query, x_field, y_field, c_field)
 ```
 
-One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped, and the count kept is shown at the top left. Log scales follow `response_library_headers`. An unknown field raises `det_methods:unknownField` with the list of available fields.
+One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped. Log scales follow `response_library_headers`, for the colour scale too. On a log scale a value of zero or less cannot be drawn: those storms still count as valid but are hidden. The count at the top left reads `<valid> of <total> storms`, plus `(<n> hidden, <fields> ≤ 0)` when some are hidden. The colour field is named in the subtitle (`Color: <label>`), not on the colourbar, so a long label stays inside the panel. An unknown field raises `det_methods:unknownField` with the list of available fields.
 
-![Response vs forcing: R2% against depth-limited Hm0 for 232 XC Peaks storms, coloured by SWL (colourbar SWL [m, IGLD85]) from 175.8 to 177.7 m; run-up rises from 0.1 to 3.3 m with Hm0 and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
+![Response vs forcing: R2% against Hm0 at the toe for 232 XC Peaks storms, coloured by SWL (subtitle "Color: SWL [m, IGLD85]") from 175.8 to 177.7 m; run-up rises from 0.1 to 3.3 m with Hm0 and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
 
 ### `peaks_vs_timeseries_plot`
 

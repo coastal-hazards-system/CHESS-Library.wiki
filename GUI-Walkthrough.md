@@ -5,7 +5,7 @@
 
 The CHESS app builds a project (PSEs, alternatives, storm databases, tide files), runs the library workflows on it and plots the results. It calls the same library functions as `CHESS_Usage_Example.m` and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]]. For the project object behind the app, see [[CHESS Project Class]].
 
-The page starts with a short quick start, then covers each part of the app in the order you meet it. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater. They were taken before the StormSim → CHESS rename, so some labels in them still read "StormSim".
+The page starts with a short quick start, then covers each part of the app in the order you meet it. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater (crest +3 m, toe −3.5 m), taken with CHESS v2.0.0.
 
 ## Contents
 
@@ -84,6 +84,7 @@ The menu bar has two menus. Items that need a project do nothing until one is lo
 | **Import/Export Project → Export Project** | Writes the active project to a `.zip` ([Export and import](#export-and-import)) |
 | **Add Project Element → PSE → Levee / Rubble Mound / Floodwall / Low Crested Breakwater** | Opens the PSE wizard for that structure type. Enabled once a project is loaded |
 | **Add Project Element → PSE → Multi-line Transect** | Creates a multi-line PSE (its `_stage_1` rubble mound) or adds a `_stage_2` alternative to one ([Multi-line transects](#multi-line-transects)) |
+| **Add Project Element → PSE → Copy Existing PSE** | Copies a PSE of the active project under a new name ([Copying a PSE](#copying-a-pse)) |
 | **Add Project Element → Alternative** | Adds an alternative to an existing PSE. Enabled once the project has a PSE. Not for multi-line PSEs ([Multi-line transects](#multi-line-transects)) |
 | **Add Project Element → Tides** | Opens the NOAA tide predictions window ([Tides](#tides-noaa-predictions)) |
 | **Remove Project Element → PSE / Alternative / Tides** | Removes an item from the active project ([Removing project elements](#removing-project-elements)) |
@@ -198,6 +199,14 @@ Closing the wizard without **Create PSE** discards the PSE. A created PSE become
 A multi-line PSE takes no ordinary alternatives: choosing one shows 'PSE "X" is a multi-line transect. Add a second-stage alternative with Add Project Element > PSE > Multi-line Transect.' and nothing is added.
 
 To compare designs, run each alternative separately.
+
+### Copying a PSE
+
+**Project Management → Add Project Element → PSE → Copy Existing PSE** asks which PSE to copy ("Choose PSE to copy (all alternatives; simulation results are not copied)."), then for the name of the copy (default `<pse>_copy`). The name follows the **New PSE** rules and is checked as you type: new in the project ignoring case, and no folder or file of that name under `<project>\PSE\`.
+
+The copy gets every alternative of the PSE, with the same names, their PSE tables and geometry, and, for a multi-line PSE, the stage 1/stage 2 link. Simulation results are not copied: the copy has no saved simulations and no folder on disk until its first run. It goes to the end of the PSE list, its first alternative becomes the active selection and the project is saved. Copying is refused while a run is in progress.
+
+Use it to start a new set of alternatives (for example other stage 2 designs behind the same stage 1) without entering the geometry again.
 
 ## Multi-line transects
 
