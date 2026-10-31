@@ -11,9 +11,9 @@ One file describes the project, the PSE (structure transect) and the run setting
 | Levee | 1 | `PSE_Templates/levee_pse.csv` | `CHESS_levee_inputs.xlsx` |
 | Floodwall | 2 | `PSE_Templates/floodwall_pse.csv` | `CHESS_floodwall_inputs.xlsx` |
 | Rubble mound | 3 | `PSE_Templates/rubble_mound_pse.csv` | `CHESS_rubble_mound_inputs.xlsx` |
-| Low-crested breakwater | 4 | `PSE_Templates/low_crested_breakwater_pse.csv` | `CHESS_low_crested_breakwater_inputs.xlsx` |
 
 - **Format.** `.csv` or `.xlsx`. The `.csv` files need no Excel; the GUI reads them first and falls back to the `.xlsx` copy.
+- **`.xlsx` copies lag the `.csv`.** `compute_storm_duration` ("CHESS Project Forcing Data" section, right after `storm_duration`) is only in the three `.csv` templates; the `.xlsx` copies (`*_pse.xlsx`, `CHESS_*_inputs.xlsx`) lack it, so it defaults to `0`. The rubble mound `.xlsx` copies also still carry the removed `compute_dn50_submerged` and `csr_compute_S_submerged` rows, which the library no longer reads. The low-crested breakwater type (formerly 4) was removed; its templates are no longer used.
 - **Layout.** `read_chess_input.m` finds every section by its **"Model Variable Symbol"** header, in any column and any order, and reads each section to the next title. Only the symbol and the value matter; do not rename symbols.
 - **Hidden fields.** A few advanced fields (e.g. the LCS sampling switches) are not in the templates. Add their row with the symbol and value to use them; otherwise defaults apply.
 - **Elevations are signed**, in the project datum. Enter a toe below datum zero as a negative elevation, not as a positive depth ([[Model Conventions]]).

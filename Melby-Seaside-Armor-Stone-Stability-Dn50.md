@@ -1,8 +1,10 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m`, dispatched from `compute_structure_response.m`.
-**Applies to:** `struc_type = 3` (Rubblemound) only. `compute_structure_response.m` turns the switch off for every other type; low-crested breakwaters (Type 4) use [[Melby Low Crested Breakwater Stability]] instead.
-**Enable flag:** `config.compute_dn50_seaside`
+> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is still in the library, and this page is kept as reference (the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]], still uses the same momentum-flux load).
+
+**Source:** `CHESS_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m` (formerly dispatched from `compute_structure_response.m`).
+**Applied to:** `struc_type = 3` (Rubblemound).
+**Enable flag:** formerly `config.compute_dn50_seaside` (that switch now runs the seaside ANN)
 
 ## What it models
 
@@ -13,7 +15,7 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 - **Load = wave momentum flux.** Instead of the wave height alone, the load on the armor is the depth-integrated momentum flux of the waves at the toe, `Mf`. It captures how shallow, steep, nearly breaking waves hit harder than the wave height suggests.
 - **Resistance = stone weight.** A stone resists in proportion to its immersed weight, through `Δ·Dn50`.
 - **Two breaking regimes.** Plunging waves (steep waves, `sm ≥ smc`) and surging waves (`sm < smc`) load the slope differently; the switch is the critical steepness `smc = cot(α)^−3`. Permeability `P` lets the core absorb part of the wave, so a permeable mound needs smaller stones.
-- **Damage grows with storm length.** Damage `S` grows with the number of waves `Nz = duration / Tm` (as `Nz^0.5`), so a longer `storm_duration` needs a larger stone for the same `S`.
+- **Damage grows with storm length.** Damage `S` grows with the number of waves `Nz = duration / Tm` (as `Nz^0.5`), so a longer duration needs a larger stone for the same `S`. In CHESS the duration is the forcing `storm_duration` (the event length of the storm, not the Timeseries row time step `dt`): `config.storm_duration`, or with `compute_storm_duration = 1` the SWL-hydrograph duration of each Timeseries storm.
 - **Design question.** Given a target damage `S` (`seaside_design_S`), what stone size is needed? The LCS counterpart, [[Seaside Armor Damage Progression LCS CSR]], asks the reverse: given the stone, how much damage accumulates?
 - **When it is not valid** the result is NaN: small waves (`Hm0 ≤ 0.1 m`), a dry toe, or a crest too low for the stone (`Rc / Dn50 < 1`, low-crested or submerged). A submerged crest is handled by [[Submerged Armor Stone Stability Dn50]] when `compute_dn50_submerged = 1`.
 
@@ -63,7 +65,7 @@ Dn50 = √(Mf/Δ) · h · am · [ (ks·√Nz) / S ]^0.2         with  ks = 1  (h
 
 The result is set to `NaN` where `Hsig ≤ 0.1` or `h < 0` (invalid forcing), and where the relative freeboard `Rc/Dn50 < 1` (outside the equation's validity range — i.e., stone size larger than the available freeboard).
 
-If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for timesteps with `Rc < 0` by the [[Submerged Armor Stone Stability Dn50]] equation.
+When it was called, with the (now removed) `config.compute_dn50_submerged = 1`, this Dn50 was subsequently overridden for timesteps with `Rc < 0` by the [[Submerged Armor Stone Stability Dn50]] equation.
 
 ## Parameters
 
@@ -72,7 +74,7 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 | `Hsig` (Hm0) | Zero-moment significant wave height at the structure toe | m | Project forcing |
 | `Tm` | Mean wave period, `Tp/1.2` | s | Derived from `project_forcing.Tp` |
 | `h` | Water depth at the toe: `SWL − toe_elevation` | m | Forcing SWL, `structure.toe_elevation` |
-| `duration` | Storm duration, used to compute number of waves `Nz` | s | `config.storm_duration` (hours, converted to s) |
+| `duration` | Storm duration (event length), used to compute number of waves `Nz` (element-wise, `Nz = storm_duration./Tm`) | s | Forcing `storm_duration` (days converted to s): `config.storm_duration`, or the Timeseries storm's SWL duration with `compute_storm_duration = 1` |
 | `cot(α)` (`Sslp`) | Cotangent of the seaward slope | — | `structure.seaside_slope` |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` (from `config.armor_delta`) |
 | `P` | Notional permeability coefficient | — | `structure.cem_P` (from `config.cem_P`, CEM Fig. VI-5-11) |
@@ -83,7 +85,9 @@ If `config.compute_dn50_submerged = 1`, this Dn50 is subsequently overridden for
 
 ## Notes
 
-- A commented-out "Low Crested" block (Burcharth et al. 2006, Eq. 5, valid for `-3 ≤ Rc/Dn50 < 2`) is present in the file but inactive; the active LCBW path in the current codebase is [[Melby Low Crested Breakwater Stability]] instead.
+- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is retired; for the ANN, see [[Rubblemound Stability ANN]].
+
+- A commented-out "Low Crested" block (Burcharth et al. 2006, Eq. 5, valid for `-3 ≤ Rc/Dn50 < 2`) is present in the file but inactive; the separate LCBW path, [[Melby Low Crested Breakwater Stability]], was removed with the low-crested breakwater type.
 
 ## References
 

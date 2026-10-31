@@ -4,21 +4,20 @@ A **Protective System Element (PSE)** is a 1-D cross-section of a coastal struct
 
 ## Which responses apply to which structure
 
-| Response | Levee (1) | Floodwall (2) | Rubble mound (3) | Low-crested breakwater (4) |
-|---|:-:|:-:|:-:|:-:|
-| [[EurOtop Wave Runup R2p]] | ✓ | | ✓ | ✓ |
-| [[EurOtop Overtopping Discharge q]] | ✓ | ✓ | ✓ | ✓ |
-| [[EurOtop Overtopping Discharge Volume Q vol]] (Timeseries) | ✓ | ✓ | ✓ | ✓ |
-| [[EurOtop Wave Transmission Kt]] | ✓ | ✓ | ✓ | ✓ |
-| [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] | | ✓ | | |
-| [[Floodwall Nappe Flow Response]] | | ✓ | | |
-| [[Melby Seaside Armor Stone Stability Dn50]] | | | ✓ | |
-| [[Van Gent Leeside Armor Stone Stability Dn50]] | | | ✓ | |
-| [[Submerged Armor Stone Stability Dn50]] | | | ✓ | |
-| [[Melby Low Crested Breakwater Stability]] | | | | ✓ |
-| [[Damaging Depth]] | ✓ | ✓ | ✓ | ✓ |
-| [[Seaside Armor Damage Progression LCS CSR]] (LCS) | | | ✓ | |
-| [[Leeside Armor Damage Progression LCS CSR]] (LCS) | | | ✓ | |
+| Response | Levee (1) | Floodwall (2) | Rubble mound (3) |
+|---|:-:|:-:|:-:|
+| [[EurOtop Wave Runup R2p]] | ✓ | | ✓ |
+| [[EurOtop Overtopping Discharge q]] | ✓ | ✓ | ✓ |
+| [[EurOtop Overtopping Discharge Volume Q vol]] (Timeseries) | ✓ | ✓ | ✓ |
+| [[EurOtop Wave Transmission Kt]] | ✓ | ✓ | ✓ |
+| [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] | | ✓ | |
+| [[Floodwall Nappe Flow Response]] | | ✓ | |
+| [[Rubblemound Stability ANN]] (seaside `Dn50`, leeside `Dn50_Lee`) | | | ✓ |
+| [[Damaging Depth]] | ✓ | ✓ | ✓ |
+| [[Seaside Armor Damage Progression LCS CSR]] (LCS) | | | ✓ |
+| [[Leeside Armor Damage Progression LCS CSR]] (LCS) | | | ✓ |
+
+The low-crested breakwater structure type (formerly 4) was removed; low and submerged rubble mound crests are covered by the ANN.
 
 Switches that do not apply to a structure type are turned off by `compute_structure_response.m`. Two switches pull in another response: `compute_nappe` forces `compute_q`, and `compute_p2_p3` forces `compute_p1`.
 
@@ -42,11 +41,14 @@ Forces on and behind vertical walls.
 - [[Floodwall Nappe Flow Response]]: where the overtopping jet lands behind the wall and how hard it hits.
 
 ### Armor stability
-Stone size needed for a target damage level, or stability of an existing armor layer.
-- [[Melby Seaside Armor Stone Stability Dn50]]: seaside armor (momentum flux).
-- [[Van Gent Leeside Armor Stone Stability Dn50]]: rear-side armor under overtopping.
+Stone size needed for a design damage level.
+- [[Rubblemound Stability ANN]]: seaside and leeside `Dn50` from component-stability neural networks, in every workflow (emergent, low and submerged crests).
+
+Retired equations, kept in the library but no longer called (reference only):
+- [[Melby Seaside Armor Stone Stability Dn50]]: seaside armor (momentum flux). Its load model is still used by the LCS seaside damage progression.
+- [[Van Gent Leeside Armor Stone Stability Dn50]]: rear-side armor under overtopping. Its load model is still used by the LCS leeside damage progression.
 - [[Submerged Armor Stone Stability Dn50]]: correction when the crest is submerged.
-- [[Melby Low Crested Breakwater Stability]]: low-crested breakwaters (Dn50 in PROS, stability factor in LCS).
+- [[Melby Low Crested Breakwater Stability]]: the removed low-crested breakwater type.
 
 ### Damage progression (LCS)
 Cumulative armor damage over a life cycle for an existing stone size.

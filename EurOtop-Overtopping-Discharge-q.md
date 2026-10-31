@@ -1,7 +1,7 @@
 # EurOtop Overtopping Discharge (q)
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
-**Applies to:** All structure types — `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), 4 (Low-Crested Breakwater), each with a different sub-formula.
+**Applies to:** All structure types — `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), each with a different sub-formula.
 **Enable flag:** `config.compute_q` (forced to `1` at runtime whenever `config.compute_nappe = 1`, since the nappe response needs a discharge rate to work with — see [[Floodwall Nappe Flow Response]])
 
 ## What it models
@@ -12,7 +12,7 @@ The mean overtopping discharge rate per unit crest length (`q`) quantifies the a
 
 - **Two sources of water.** `q = q_wave + q_overflow`. Wave overtopping happens whenever run-up reaches past the crest, and decays exponentially with the relative freeboard `Rc / Hm0`. Overflow happens only when the SWL is above the crest (`Rc < 0`); the crest then acts as a broad-crested weir.
 - **Submerged crest.** For `Rc < 0` the wave term uses `Rc = 0` (the most overtopping waves can produce) and the overflow term is added on top.
-- **The face decides the formula.** Sloping faces (levee, rubble mound, low-crested breakwater) use the run-up-based EurOtop slope formulas; floodwalls use the vertical wall formulas, choosing between deep water at the wall (`h/Hm0 > 4`, Eq. 7.1) and an influencing foreshore (Eq. 7.5), with `h = SWL − wall_bottom_elevation`.
+- **The face decides the formula.** Sloping faces (levee, rubble mound) use the run-up-based EurOtop slope formulas; floodwalls use the vertical wall formulas, choosing between deep water at the wall (`h/Hm0 > 4`, Eq. 7.1) and an influencing foreshore (Eq. 7.5), with `h = SWL − wall_bottom_elevation`.
 - **Rough, permeable mounds overtop less.** For rubble mounds the roughness factor in the overtopping formula is `γf_orBB`: 0.6 for a permeable core (`cem_P > 0.1`), 1 for an impermeable one, blended towards 1 for surging waves (5 < ξ < 10). The roughness input `roughness_ifactor` does not enter the rubble mound overtopping rate outside that ξ range.
 - **Very small rates are zero.** `q_wave < 10⁻⁶ m³/s per m` is set to 0.
 - **No waves.** With `Hm0 = 0`, `q` is NaN unless the crest is overflowing, where `q = q_overflow`.
@@ -57,7 +57,7 @@ q_wave = √(g·Hm0³) · 0.047 · exp( −(2.35 · Rc / Hm0)^1.3 )             
 q_wave = √(g·Hm0³) · 0.050 · exp( −2.78 · Rc / Hm0 )                    [Eq. 7.5, shallow/impulsive toe]
 ```
 
-**Rubblemound / LCBW (`struc_type = 3, 4`)** — EurOtop Eq. 6.5, with the roughness/berm influence factor `γf_orBB` adjusted for berm width (Eq. 6.11) and surf similarity (Eq. 6.7), and capped at 0.6 for permeable structures (`P > 0.1`):
+**Rubblemound (`struc_type = 3`)** — EurOtop Eq. 6.5, with the roughness/berm influence factor `γf_orBB` adjusted for berm width (Eq. 6.11) and surf similarity (Eq. 6.7), and capped at 0.6 for permeable structures (`P > 0.1`):
 
 ```
 q_wave = √(g·Hm0³) · 0.090 · exp( −(1.50 · Rc / (Hm0 · γf_orBB · γβ))^1.3 )

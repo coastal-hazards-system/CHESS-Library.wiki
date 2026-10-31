@@ -1,7 +1,7 @@
 # EurOtop Wave Run-up (R2%)
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
-**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound), 4 (Low-Crested Breakwater). Not computed for Type 2 (Floodwall) — `calc_r2p` is forced to `0` for floodwalls inside `compute_structure_response.m`.
+**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound). Not computed for Type 2 (Floodwall) — `calc_r2p` is forced to `0` for floodwalls inside `compute_structure_response.m`.
 **Enable flag:** `config.compute_r2p`
 
 ## What it models
@@ -13,7 +13,7 @@ The 2% run-up height (R2%) is the vertical distance, above the still water level
 - **Waves climb the seaward face.** Run-up grows with the wave height and with the **breaker parameter** `ξ = tan α / √s` (gentle, steep-fronted waves surge up steep slopes; steep waves break on gentle slopes and run up less). It is capped by a maximum that the run-up cannot exceed however surging the waves (Eq. 5.2 / 6.1).
 - **The sea state at the toe.** `Hm0` is the depth-limited wave height at the toe ([[Model Conventions]]) and the period is the spectral `Tm-1,0 = Tp / 1.1`.
 - **Surface and geometry reduce run-up** through influence factors: roughness `γf` (grass, asphalt, rock), a berm `γb` (1 while toe berms are hidden), and wave obliquity `γβ` (1: perpendicular attack assumed).
-- **Rough, permeable slopes** (rubble mound, low-crested breakwater) use `γf_surge`, which tends back to 1 for surging waves (1.8 < ξ < 10), because surging waves are less affected by roughness.
+- **Rough, permeable slopes** (rubble mound) use `γf_surge`, which tends back to 1 for surging waves (1.8 < ξ < 10), because surging waves are less affected by roughness.
 - **Grass** (`roughness_ifactor = 2` in the input) is not a fixed factor: `γf = 1.15·√Hm0` for `Hm0 < 0.75 m`, else 1.
 - **No waves, no run-up.** With `Hm0 = 0` (dry toe or a storm without waves) R2% is NaN.
 - **Outputs.** `R2p` is the height above SWL; `R2p_SWL = R2p + SWL` is the run-up elevation, to compare with the crest.
@@ -50,7 +50,7 @@ R2%_a = min( Hm0 · 0.80 / cot(α) + 1.6,  3 · Hm0 )
 R2%   = max( 0,  max(R2%_a , 1.8 · Hm0) )
 ```
 
-**Rubblemound / LCBW (`struc_type = 3, 4`)** — EurOtop Eq. 6.1, using a roughness factor `γf_surge` adjusted for the surf-similarity range 1.8 < ξ_m-1,0 < 10:
+**Rubblemound (`struc_type = 3`)** — EurOtop Eq. 6.1, using a roughness factor `γf_surge` adjusted for the surf-similarity range 1.8 < ξ_m-1,0 < 10:
 
 ```
 γf_surge = γf                                                    if ξ_m-1,0 ≤ 1.8
@@ -64,7 +64,7 @@ R2%     = min(R2%_a , R2%_max)          if R2%_max > 0
 
 R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is referenced to a fixed datum.
 
-**Slope range.** The levee formulas cover `0.1 < cot α ≤ 9.99`. For a levee outside that range (near-vertical `cot α ≤ 0.1`, or gentler than 1:10) R2% is not computed and stays 0. For rubble mounds and low-crested breakwaters, `cot α < 0.1` gives NaN. The in-code comment notes that 1:10 is outside the range of validity of the EurOtop equations.
+**Slope range.** The levee formulas cover `0.1 < cot α ≤ 9.99`. For a levee outside that range (near-vertical `cot α ≤ 0.1`, or gentler than 1:10) R2% is not computed and stays 0. For rubble mounds, `cot α < 0.1` gives NaN. The in-code comment notes that 1:10 is outside the range of validity of the EurOtop equations.
 
 ## Parameters
 

@@ -64,7 +64,7 @@ ds_query = struct('storm_type', 'XC', 'data_type', 'Peaks', 'match_type', 'Defau
 The first input of a plot method is its target:
 
 - **Single-panel plots** take an axes (`axes`, `uiaxes`), a figure or a grid layout. An empty or deleted target opens a new 1000 × 600 `uifigure`.
-- **Multi-panel plots** (`storm_event_viewer`, `mound_damage_dashboard`, `sampling_scheme_dashboard`) take a figure, a grid layout or an axes. `subplot_manager` builds the panels: a `tiledlayout` in a classic figure, a `uigridlayout` in a `uifigure`. `storm_event_viewer` also accepts an empty or deleted target and then opens a new 1000 × 600 `uifigure`; a figure you pass in keeps its size.
+- **Multi-panel plots** (`storm_event_viewer`, `mound_damage_dashboard`, `sampling_scheme_dashboard`) take a figure, a grid layout or an axes. `subplot_manager` builds the panels: a `tiledlayout` in a classic figure, a `uigridlayout` in a `uifigure`. `storm_event_viewer` takes an empty target (it then opens its own `uifigure`, because its selectors are `uifigure` controls) or a `uifigure`, `uipanel` or `uigridlayout`; a classic figure or axes is not supported.
 
 ```matlab
 f  = figure('Color', 'w');
@@ -87,7 +87,7 @@ Available from every workflow object.
 [ax, Geo] = sp.pse_transect_plot(ax, [])
 ```
 
-Draws the PSE cross-section from `structure`: the bed (yellow), the structure (grey) and the toe berm when `add_toe_berm = 1`. Elevations are drawn signed, in the project datum. The box at the top left shows the offshore slope and the offshore elevation with its source (for example `Storm DB grid`), or `n/a` when none is set. Levees, rubble mounds and low-crested breakwaters use their seaside and leeside slopes; floodwalls are drawn as a vertical block. `Geo` is the structure `polyshape`. The third input is ignored and kept only so older calls still work.
+Draws the PSE cross-section from `structure`: the bed (yellow), the structure (grey) and the toe berm when `add_toe_berm = 1`. Elevations are drawn signed, in the project datum. The box at the top left shows the offshore slope and the offshore elevation with its source (for example `Storm DB grid`), or `n/a` when none is set. Levees and rubble mounds use their seaside and leeside slopes; floodwalls are drawn as a vertical block. `Geo` is the structure `polyshape`. The third input is ignored and kept only so older calls still work.
 
 ![PSE transect of the example rubble mound: grey trapezoid from the 175.5 m toe to the 179.6 m crest with 1:2 slopes and a 2 m crest, yellow bed below the toe, and a box giving the offshore slope (tan 0.12, 7.13°) and offshore elevation 173.79 m from the Storm DB grid](images/visualization/base_pse_transect.png)
 
@@ -114,23 +114,35 @@ One storm's hydrograph from the storm database (red, interpolated to the CHESS t
 ### `storm_event_viewer`
 
 ```matlab
-sp.storm_event_viewer(parent, ds_query, event_id, response_to_view, datum_offset)
+fig = sp.storm_event_viewer(parent, ds_query, response_to_view, sel, datum_offset, on_change)
 ```
 
-Two-panel view of one storm (Timeseries) or of every storm (Peaks, `event_id` ignored), with a structure response recomputed for it:
+Two-panel view of a workflow's **saved** results: forcing on top, one response below. Nothing is recomputed: the viewer reads the run's own `Resp`, `project_forcing` and config, so it matches the PROS, DET, LCS or PROS-FB run (it no longer forces workflow 2 or depth limitation, and the SWL is the run's adjusted SWL, with sea level rise and tides).
 
-- **Top:** SWL, PSE crest, Hm0 offshore (dashed, legend `Hm0 (offshore)`) and at the toe after depth limitation (solid, `Hm0 (at toe)`), toe depth `h`, freeboard `Rc`, and the berm depth when there is a toe berm. Click a legend entry to hide or show its line.
-- **Bottom:** the requested response.
+- **Top:** SWL, PSE crest, Hm0 offshore (dashed, legend `Hm0 (offshore)`) and at the toe after depth limitation (solid, `Hm0 (at toe)`), toe depth `h`, freeboard `Rc`, and the berm depth when there is a toe berm. Click a legend entry to hide or show its line. For a multi-line stage 2 run the saved forcing is already transmitted over stage 1; the offshore line is labelled `Hm0 (offshore, behind <stage 1>)` ([Multi-line transects](Model-Conventions#multi-line-transects)).
+- **Bottom:** the requested response, or for PROS-FB the hazard curve overlay (below).
+- **Controls inside the figure.** The selectors sit in a control row above the axes (the viewer opens its own `uifigure` when `parent` is empty, or builds inside a `uifigure`, `uipanel` or `uigridlayout`; classic figures are not supported). `sel` is the selection struct (`storm_id`, `peaks_view`, `lake_removed`, `z_col`, `lc`, `year`, `aef`, `cl`; missing fields get defaults from the data). `on_change` is a function handle called with the new `sel` when a control changes, so the caller can store it and redraw; without it the viewer redraws itself.
 
-The response is recomputed, not read from `Resp`. The method builds deterministic forcing from `storm` (`chess_det_formater`: no replicates, no uncertainty), applies `adjust_project_forcing` as a DET run with depth limitation forced on, switches on every `compute_*` flag and calls `compute_structure_response`. Sea level change and tides follow `config`; for LCS runs, a fresh tide draw is used because LCS tide indices belong to life cycles, not storms. The responses allowed depend on `structure.struc_type`; an unsupported one raises an error that lists the allowed set. For a multi-line stage 2 run, the storm is first adjusted at the stage 1 toe (stage 1 geometry), then transmitted over stage 1 and depth limited at the stage 2 toe (`apply_stage1_transmission`), as in the run; the offshore line is labelled `Hm0 (offshore, behind <stage 1>)` ([Multi-line transects](Model-Conventions#multi-line-transects)).
+| Workflow | Controls | What is drawn |
+|---|---|---|
+| DET | Storm ID, **Swap to peaks view** | Timeseries view: the storm's saved `project_forcing` and `Resp` rows. Peaks view: the saved `Max` |
+| PROS-RB | Storm ID, z-score slider (snaps to the discrete z of the replicates; label shows z and the replicate number), **Swap to peaks view** | The saved forcing column of the chosen replicate (default z = 0); responses recomputed from that column only with `compute_structure_response` (the forcing adjustments are not re-run) |
+| LCS | Life cycle, year (`All` or a year with storms), **Swap to peaks view** | One year: x = storm hours, one colour per storm. `All`: one style, thin vertical lines at each storm start and end, x ticks labelled with the year. Armor damage series `S_*` only when they are in the saved results |
+| PROS-FB | Storm ID, AEF (or AEP) dropdown from the run's hazard curve table, CL (`All` or one) | The storm's saved forcing, and the response axis shows the hazard curve values at the chosen AEF/AEP as horizontal lines per confidence level. No peaks view |
+
+**Peaks view** (Timeseries data only; DET, PROS-RB and LCS): the checkbox reads "Swap to peaks view" / "Swap to timeseries view". It shows the per-storm maxima of all storms with **markers only**, and every data tip carries the Storm ID. For `Q_vol` / `Q_vol_wave_ot` the maximum is the storm total. The Storm ID dropdown is greyed out while it is on. With a Peaks dataset the viewer always shows the per-storm values this way. For LCS the markers are one per storm, grouped by simulation year and storm order within the life cycle.
+
+**Great Lakes.** Right-click the plot and choose the mean lake level option to remove the mean lake level from SWL and the crest (`sel.lake_removed`).
 
 `datum_offset` is subtracted from SWL and the crest only. Use it when the datum puts water levels far from zero (Great Lakes IGLD85 here), or SWL and the crest flatten the other lines. A non-zero offset is shown in the y-axis label next to the project datum, e.g. `Elevation [m, IGLD85 - 176.45]` (a negative offset shows as `+`). Pass `0` (or `[]`) for no offset.
 
 ![Storm event viewer for XC storm 4282 with datum_offset = 176: the top y axis reads Elevation [m, IGLD85 - 176]; SWL sits near 1.1 and rises to 1.75 during the surge, crest at 3.6, Hm0 raw and depth-limited, toe depth h and freeboard Rc dropping to 1.85 at the peak; bottom panel shows R2% over the storm with a 3.2 m peak on 9 February 1987](images/visualization/base_storm_event_viewer_ts.png)
 
-With `data_type = 'Peaks'`, the x axis is the storm number and the response is drawn as one marker per storm:
+With `data_type = 'Peaks'` (or the peaks view), the x axis is the storm number and the response is drawn as one marker per storm, with the Storm ID in every data tip:
 
 ![Storm event viewer in Peaks mode with datum_offset = 176 (y axis Elevation [m, IGLD85 - 176]): top panel shows the forcing peak values of all 232 storms, bottom panel shows overtopping discharge q on a log axis, one marker per storm, values between 1e-6 and 4e-3 m3/s per m](images/visualization/base_storm_event_viewer_peaks.png)
+
+*Screenshot note: the two viewer images above predate Step 30. They were made by the old recomputing viewer and show neither the in-figure control row nor the saved-results data; the layout of the axes is otherwise as described.*
 
 ### `subplot_manager`
 
@@ -365,7 +377,7 @@ Six panels that check the LCS storm sampling for one storm type:
 
 ## DET plots (`det_methods`)
 
-DET `Resp` holds `storm_id`, `h`, `Rc` and the full history of every response for each storm, plus a `Max` table with one value per storm that includes the forcing maxima ([[CHESS DET]]). The forcing histories (`time`, `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`) are not copied into `Resp`: they come from `project_forcing` (same dataset, same row order), so pass `project_forcing` to `CHESSPlots` for DET; only the Timeseries `response_table` reads it. Any forcing field (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `h`, `Rc`) or computed response can go on any axis.
+DET `Resp` holds `storm_id`, `h`, `Rc` and the full history of every response for each storm, plus a `Max` table with one value per storm that includes the forcing maxima ([[CHESS DET]]). The forcing histories (`time`, `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`) are not copied into `Resp`: they come from `project_forcing` (same dataset, same row order), so pass `project_forcing` to `CHESSPlots` for DET; the Storm Event Viewer and the `response_table` read it (they read the saved forcing of every workflow). Any forcing field (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `h`, `Rc`) or computed response can go on any axis.
 
 ### `available_fields`
 
@@ -373,7 +385,7 @@ DET `Resp` holds `storm_id`, `h`, `Rc` and the full history of every response fo
 fields = sp.available_fields(ds_query)
 ```
 
-Names that can be plotted for the dataset: forcing first, then responses. For the example run: `SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50, Dn50_Lee, Hm0t`.
+Names that can be plotted for the dataset: forcing first, then responses. Overtopping volumes (`Q_vol`, `Q_vol_wave_ot`) exist for Timeseries datasets only; a Peaks dataset has none, and its PROS-RB viewer/table recompute also runs with `compute_q_vol = 0`. For the example run: `SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50, Dn50_Lee, Hm0t`.
 
 ### `response_vs_forcing_plot`
 
@@ -398,24 +410,27 @@ The same field from the Peaks run (x) and the Timeseries run (y), matched by sto
 ### `response_table`
 
 ```matlab
-fig = sp.response_table(ds_query, storm_id)
+fig = sp.response_table(ds_query, sel, on_change)
 ```
 
-Opens a `uifigure` with a plot above a table.
+Opens a `uifigure` with a label row, the control row, a plot and a table. It is the tabular twin of the Storm Event Viewer: the same selection struct, the same in-figure controls (storm, z-score, life cycle and year, AEF/CL, **Swap to peaks view**) and the same workflows (PROS-RB, DET, LCS, PROS-FB), reading the saved results. `on_change` works as for the viewer.
 
-- **Peaks:** one row per storm. Select two columns: the first click sets the x axis, the second the y axis.
-- **Timeseries:** pick a storm in the **Storm ID** list (or pass `storm_id`). The table shows its hourly rows, and the selected columns are drawn as hydrographs. Datum elevations (`SWL`, `R2p_SWL`, `DamDepthElev`) and other fields are grouped by unit; at most two groups can be shown (left and right y axes). When only one group is selected, the right y axis is hidden.
+- **Peaks (or the peaks view):** one row per storm. Select two columns: the first click sets the x axis, the second the y axis. In the peaks view the storm dropdown is greyed out.
+- **Timeseries:** pick a storm in the **Storm ID** list (or pass `sel.storm_id`); for LCS the rows are those of the chosen life cycle and year. The table shows its hourly rows, and the selected columns are drawn as hydrographs. Datum elevations (`SWL`, `R2p_SWL`, `DamDepthElev`) and other fields are grouped by unit; at most two groups can be shown (left and right y axes). When only one group is selected, the right y axis is hidden.
+- **PROS-FB:** the table adds the hazard curve value of each response and CL at the chosen AEF/AEP as constant columns.
 
-The table shows values rounded to 4 decimals, except log-scale fields (e.g. `q`, `q_wave_ot`), which are shown as text in scientific notation (`%.2e`) so small overtopping rates do not show as `0`. For scripts and tests, `fig.UserData` holds `select(names)`, `set_storm(id)`, `axes` and `table`:
+The table shows values rounded to 4 decimals, except log-scale fields (e.g. `q`, `q_wave_ot`), which are shown as text in scientific notation (`%.2e`) so small overtopping rates do not show as `0`. For scripts and tests, `fig.UserData` holds `select(names)`, `set_storm(id)`, `set_peaks_view(flag)`, `set_selection(field, value)`, `axes` and `table`:
 
 ```matlab
-f = sp.response_table(ds_query);
+f = sp.response_table(ds_query, []);
 f.UserData.select({'Hm0_toe', 'q'});
 ```
 
 ![Response table for XC Peaks: q on a log axis against depth-limited Hm0 above a table of every storm with columns StormID, Time, SWL, Hm0, Hm0_DL, Tp, h, Rc, R2p, R2p_SWL, q, q_wave_ot, Dn50 and Dn50_Lee; the Hm0_DL and q columns are selected; q and q_wave_ot are shown in scientific notation, e.g. 2.11e-06](images/visualization/det_response_table_peaks.png)
 
 ![Response table for XC Timeseries storm 4282: hourly SWL and R2% + SWL elevations plotted over the 240-hour storm on one left axis, SWL [m, IGLD85], R2% + SWL [m]; both columns are one unit group, so the right axis is hidden; the hourly table is below with the SWL and R2p_SWL columns selected](images/visualization/det_response_table_timeseries.png)
+
+*Screenshot note: the two response table images predate Step 30 and show the old window without the control row. `response_table` now lives in `CHESSPlotsBase` (it was in `det_methods`) and covers every workflow.*
 
 ---
 

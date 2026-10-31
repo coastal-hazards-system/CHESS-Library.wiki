@@ -82,7 +82,7 @@ The menu bar has two menus. Items that need a project do nothing until one is lo
 | **Create New Project** | Opens the Project Creation Wizard ([Creating a project](#creating-a-project)) |
 | **Import/Export Project → Import Project** | Loads a project file (`CHESS_project_<name>.mat`) or an exported `.zip` ([Export and import](#export-and-import)) |
 | **Import/Export Project → Export Project** | Writes the active project to a `.zip` ([Export and import](#export-and-import)) |
-| **Add Project Element → PSE → Levee / Rubble Mound / Floodwall / Low Crested Breakwater** | Opens the PSE wizard for that structure type. Enabled once a project is loaded |
+| **Add Project Element → PSE → Levee / Rubble Mound / Floodwall** | Opens the PSE wizard for that structure type. Enabled once a project is loaded |
 | **Add Project Element → PSE → Multi-line Transect** | Creates a multi-line PSE (its `_stage_1` rubble mound) or adds a `_stage_2` alternative to one ([Multi-line transects](#multi-line-transects)) |
 | **Add Project Element → PSE → Copy Existing PSE** | Copies a PSE of the active project under a new name ([Copying a PSE](#copying-a-pse)) |
 | **Add Project Element → Alternative** | Adds an alternative to an existing PSE. Enabled once the project has a PSE. Not for multi-line PSEs ([Multi-line transects](#multi-line-transects)) |
@@ -226,7 +226,7 @@ To change stage 1, create a new multi-line PSE.
 | Choice | What follows |
 |---|---|
 | **New multi-line PSE** | The Rubble Mound wizard opens, titled "Multi-line Transect Stage 1: ...". Enter the PSE name and the alternative name; the `_stage_1` suffix is shown after the name field and added for you |
-| An existing multi-line PSE | Pick the stage 2 structure type (Levee, Rubble Mound, Floodwall, Low Crested Breakwater), then the wizard for that type opens with the PSE name locked and the `_stage_2` suffix after the name field. The values are copied from the PSE's first alternative of that type, else from the template. The preview draws stage 2 in line behind stage 1 |
+| An existing multi-line PSE | Pick the stage 2 structure type (Levee, Rubble Mound, Floodwall), then the wizard for that type opens with the PSE name locked and the `_stage_2` suffix after the name field. The values are copied from the PSE's first alternative of that type, else from the template. The preview draws stage 2 in line behind stage 1 |
 
 The full name (name + suffix) is checked like any alternative name ([Renaming](#renaming)); the suffix alone is not a name. The PSE is marked as multi-line only once the wizard has created the alternative; closing the wizard leaves nothing behind.
 
@@ -492,10 +492,12 @@ Changing the storm database rebuilds the data types and responses and may load a
 
 | Dropdown item | `workflow` | Inputs table rows | Page |
 |---|---|---|---|
-| CHESS: PROS-RB | 1 | Storm duration, PROS inputs | [[CHESS PROS]] |
-| CHESS: Deterministic | 2 | Storm duration only | [[CHESS DET]] |
-| CHESS: LCS | 3 | Storm duration, life-cycle (`mcs_*`) inputs and, for a Rubble Mound PSE with Timeseries checked, damage progression (`csr_*`) inputs (see below) | [[CHESS LCS]] |
-| CHESS: PROS-FB | 4 | Storm duration, PROS inputs except `pros_compute_forcing_HC` (PROS-FB always computes forcing hazard curves) | [[CHESS PROS]] |
+| CHESS: PROS-RB | 1 | Forcing rows, PROS inputs | [[CHESS PROS]] |
+| CHESS: Deterministic | 2 | Forcing rows only | [[CHESS DET]] |
+| CHESS: LCS | 3 | Forcing rows, life-cycle (`mcs_*`) inputs and, for a Rubble Mound PSE with Timeseries checked, damage progression (`csr_*`) inputs (see below) | [[CHESS LCS]] |
+| CHESS: PROS-FB | 4 | Forcing rows, PROS inputs except `pros_compute_forcing_HC` (PROS-FB always computes forcing hazard curves) | [[CHESS PROS]] |
+
+**Forcing rows**, shown first for every PSE type and workflow: **Storm duration** (`storm_duration`) and, right after it, **Storm Duration From The SWL Hydrograph For Timeseries Storms** (`compute_storm_duration`, check box, default off). The second is a forcing setting, not a response: with it checked, each Timeseries storm gets one duration from its SWL hydrograph. Only the rubble mound Dn50 number of waves uses it today; levee and floodwall runs accept it with no effect ([[Rubblemound Stability ANN]]).
 
 The table also lists response parameters (template rows that extend a response, such as `compute_damaging_depth_Ks`) while their response is checked. Only the **Value** column can be edited. Rows, descriptions, units and defaults come from the PSE template; each field is described in [[config_reference]].
 
@@ -503,11 +505,10 @@ The table also lists response parameters (template rows that extend a response, 
 
 - **Call CHESS: CSR-DPA** (`csr_call_dpa`, default off) is always shown. The DPA runs only when it is checked.
 - **Structure Repair** (`csr_apply_structure_repair`), **Apply Cutoff Correction** (`csr_apply_cutoff_correction`) and **Cutoff Elevation Delta** (`csr_cutoff_offset`) are shown only while `csr_call_dpa` is checked. Checking or clearing it redraws the table.
-- `csr_compute_S_submerged` is never shown (the library ignores it).
 
 Hidden rows keep their values and are still saved in the run's configuration.
 
-**Switches as check boxes.** Rows whose template description marks them as 0/1 switches (`(0/1)` or `(0 - Off / 1 - On)`), currently `csr_call_dpa` and `csr_apply_cutoff_correction`, show a check box in the Value column. The configuration stores them as `0`/`1`.
+**Switches as check boxes.** Rows whose template description marks them as 0/1 switches (`(0/1)` or `(0 - Off / 1 - On)`), currently `compute_storm_duration`, `csr_call_dpa` and `csr_apply_cutoff_correction`, show a check box in the Value column. The configuration stores them as `0`/`1`.
 
 **Structure Repair validation.** `csr_apply_structure_repair` accepts only `0` (None), `1` (Above SLS), `2` (Above ULS) or `3` (Above SLS Or ULS). Any other entry reverts to the previous value and shows an **Inputs: Invalid Value** warning.
 
@@ -515,7 +516,7 @@ Values entered for one workflow are kept when you switch to another, and every r
 
 ### 3. Define Project Responses & Data Types To Compute
 
-- **PSE Responses.** The response switches of the PSE template ("Compute ..." rows), so only responses valid for the structure type are listed ([[PSE Hydraulic Responses]]). The overtopping volume response is listed only when the storm database has Timeseries.
+- **PSE Responses.** The response switches of the PSE template ("Compute ..." rows), so only responses valid for the structure type are listed ([[PSE Hydraulic Responses]]). The overtopping volume response is listed only when the storm database has Timeseries; it is computed for the Timeseries data type only, so a run's Peaks datasets get no volume ([[EurOtop Overtopping Discharge Volume Q vol]]).
 - **Data Types To Process.** **Peaks** (expand it for `Default` and, when the database has them, `WLP` and `WHP`) and **Timeseries**. Any checked Peaks dataset turns `use_peaks` on.
 
 ### 4. Run Simulation
@@ -606,9 +607,9 @@ The **Plot Type** list holds only the plots that apply to the loaded run:
 |---|---|---|---|---|
 | Hazard Curve | PROS-RB, PROS-FB | Peaks, Timeseries | | `hc_plot` |
 | Response vs Forcing | Deterministic | Peaks, Timeseries | | `response_vs_forcing_plot` |
-| Response Table | Deterministic | Peaks, Timeseries | | `response_table` (own window) |
+| Response Table | all | Peaks, Timeseries | | `response_table` (own window) |
 | Peaks vs Timeseries | Deterministic | Peaks | Timeseries results too | `peaks_vs_timeseries_plot` |
-| Storm Event Viewer | all | Peaks, Timeseries | | `storm_event_viewer` (multi-panel) |
+| Storm Event Viewer | all | Peaks, Timeseries | | `storm_event_viewer` (two panels, controls in the figure) |
 | Annual Response Distribution | LCS | Peaks, Timeseries | | `annual_response_distribution` |
 | Event Sampling Distribution | LCS | Peaks, Timeseries | | `event_sampling_distribution` |
 | Sampling Scheme Dashboard | LCS | Peaks, Timeseries | | `sampling_scheme_dashboard` (multi-panel) |
@@ -628,9 +629,9 @@ Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → *
 |---|---|---|
 | Hazard Curve | The fitted curves (responses, and the forcing curves `SWL`, `Tp`, `Hm0_offshore`, `Hm0_toe` when computed) | **Add Events:** `Off`, `Run Sample`, `Storm Values` for curves built in the PROS-RB step (in a PROS-FB run: the four forcing curves). CC and responses computed by PROS-FB: `Off` only, disabled |
 | Response vs Forcing | **Y Axis:** forcing (SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc) and responses | **X Axis:** same list. Colour: [Plot options](#plot-options) |
-| Response Table | (columns are picked in its window) | **Storm ID:** a storm (Timeseries) or `All` (Peaks) |
+| Response Table | (columns are picked in its window) | – (selectors are in the table window, see [Storm Event Viewer and Response Table](#storm-event-viewer-and-response-table)) |
 | Peaks vs Timeseries | Forcing and responses | – |
-| Storm Event Viewer | Responses the viewer recomputes for the structure type and the run computed | **Storm ID:** one event (Timeseries) or `All` (Peaks) |
+| Storm Event Viewer | Responses of the saved run for the structure type (including saved `S_*` damage series) | – (selectors are in the figure) |
 | Annual Response Distribution | LCS responses and damage series | **Normalize:** `percent`, `count` |
 | Slope Armor Damage | `Smax`, `LSmax` and the damage series | **Life Cycle:** `All` or one (damage series only) |
 | Event Sampling Distribution | – | **Life Cycle:** `All` or one |
@@ -641,7 +642,7 @@ Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → *
 
 The **Add Events** overlays (Run Sample: the fitted sample, every replicate except z = 0; Storm Values: one deterministic value per storm, the z = 0 replicate of the run; not available for CC or for responses computed by PROS-FB) are described under `hc_plot` in [[Visualization]].
 
-The Storm Event Viewer lists only `XC` and `TC` (it reads the storm database; `CC` is derived), and damage plots list only storm types whose results hold armor damage. When no storm type has data for the plot, the storm type shows `-` and the axes read "No storm type with data for this plot". A plot the library cannot draw for the selection shows "Plot not available for this selection" and the library message.
+The Storm Event Viewer and Response Table list the storm types present in the saved results (`CC` is not offered for PROS), and damage plots list only storm types whose results hold armor damage. When no storm type has data for the plot, the storm type shows `-` and the axes read "No storm type with data for this plot". A plot the library cannot draw for the selection shows "Plot not available for this selection" and the library message. Overtopping volumes (`Q_vol`, `Q_vol_wave_ot`) are offered only when the Data Type is Timeseries: with Peaks they are left out of Field To Plot and of the Response vs Forcing X Axis, since Peaks runs do not compute them.
 
 ### Results table
 
@@ -660,7 +661,22 @@ Storm Event Viewer, Sampling Scheme Dashboard and Mound Damage Dashboard have se
 
 The plot is also drawn in the tab when the plot area is large enough (Storm Event Viewer 560 × 420 px; dashboards 1000 × 600 px). Otherwise the tab shows a grey note: "Multi-panel plot / Shown in the pop-out window / Enlarge the CHESS window to show it here". Resizing the window redraws the tab only when the plot starts or stops fitting.
 
-The Deterministic **Response Table** opens in its own table window, centred on the CHESS window, which replaces the previous one.
+The **Response Table** opens in its own table window, centred on the CHESS window, which replaces the previous one.
+
+### Storm Event Viewer and Response Table
+
+Both plot each workflow's own saved results (no recompute with forced settings), and their selectors are inside the figure instead of the main window's dropdowns:
+
+| Workflow | In-figure controls |
+|---|---|
+| DET | Storm ID, **Swap to peaks view** |
+| PROS-RB | Storm ID, z-score slider (snaps to the replicates; shows z and replicate number), **Swap to peaks view** |
+| LCS | Life cycle, year (`All` or one year; one year colours each storm, `All` shows all years with storm start and end lines), **Swap to peaks view** |
+| PROS-FB | Storm ID, AEF/AEP (from the run's hazard curve table), CL overlay (`All` or one) |
+
+The peaks view shows the per-storm maxima as markers; each data tip carries the Storm ID, and the Storm ID dropdown is greyed out while it is on. For Great Lakes runs, right-click the plot to remove the mean lake level. The selection is stored by the GUI and shared by the Results tab and the pop-out: changing a control in either redraws both, and the selection survives redraws such as field changes. The pop-out keeps the query and field it was drawn with, whatever the tab shows. Details: [[Visualization]].
+
+*Screenshot note: the Results Viewer images that show the Storm Event Viewer or the Response Table (and any mention of a Storm ID dropdown in the main window for them) predate Step 30 and are outdated.*
 
 ### Plot options
 

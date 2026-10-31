@@ -20,12 +20,24 @@ Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_
 |---|---|
 | Lengths, elevations, wave heights | m |
 | Wave periods | s |
-| `storm_duration` | **hours** (the storm database duration column is in days, converted where needed) |
+| `storm_duration` | **hours** in the config (the storm database duration column and the forcing are in days, converted where needed) |
+| Forcing `storm_duration`, `dt` | **days** (datenum), converted to seconds by the response computation |
 | Overtopping rate `q` | m³/s per m of crest |
 | Overtopping volume `Q_vol` | m³ per m of crest |
 | Pressures (Goda) | Pa (computed internally in ft and lb, as in the CEM tables) |
 | Nappe force | N/m |
 | Nappe angles | degrees |
+
+## Storm duration and time step
+
+The forcing keeps two durations apart:
+
+| Quantity | Meaning | Carried by | Used by |
+|---|---|---|---|
+| `dt` | Time step of one Timeseries row (1 h) | Timeseries only (PROS/DET field `dt`; LCS Timeseries column 10). Peaks have no `dt` | Overtopping volumes `Q_vol` / `Q_vol_wave_ot` (`q·dt`), the LCS damage progression (waves per step) |
+| `storm_duration` | Length of the whole event, one value per storm (repeated on every row of a Timeseries storm) | Peaks and Timeseries (PROS/DET field `storm_duration`; LCS Peaks column 10, Timeseries column 12; PROS-FB samples) | Dn50 ANN number of waves `storm_duration / Tm`, LCS Peaks reliability `Nz` |
+
+The value of `storm_duration` is set when the forcing is built: `config.storm_duration` for Peaks, PROS-FB samples and Timeseries with `compute_storm_duration = 0` (default); with `compute_storm_duration = 1`, each Timeseries storm gets the SWL-hydrograph duration of its own storm database record (`timeseries_storm_durations.m`), the same in every PROS replicate and every LCS life cycle ([Storm duration](Rubblemound-Stability-ANN#storm-duration-compute_storm_duration)). The storm database layout is unchanged.
 
 ## Forcing adjustments
 
@@ -88,7 +100,7 @@ The z-scores are sorted with **z = 0 in the middle**. The z = 0 column has no un
 
 ## Multi-line transects
 
-A **multi-line transect** is two structures in line on one profile: a **stage 1** rubble mound facing the sea and a **stage 2** structure of any type (levee, floodwall, rubble mound or low-crested breakwater) behind it. Stage 2 is forced by what passes stage 1, not by the storm database directly. Multi-line transects are set up in the GUI ([GUI Walkthrough](GUI-Walkthrough#multi-line-transects)); the config fields are in [config_reference](config_reference#multi-line-transect-stage-2).
+A **multi-line transect** is two structures in line on one profile: a **stage 1** rubble mound facing the sea and a **stage 2** structure of any type (levee, floodwall or rubble mound) behind it. Stage 2 is forced by what passes stage 1, not by the storm database directly. Multi-line transects are set up in the GUI ([GUI Walkthrough](GUI-Walkthrough#multi-line-transects)); the config fields are in [config_reference](config_reference#multi-line-transect-stage-2).
 
 **Stage 2 forcing.** Stage 2 starts from stage 1's saved, adjusted project forcing for the same storm database, workflow, data types and storm type (`apply_stage1_transmission.m`, the stage 2 branch of the build step of `call_chess_boundary_conditions.m`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)):
 
@@ -96,7 +108,7 @@ A **multi-line transect** is two structures in line on one profile: a **stage 1*
 |---|---|
 | `Hm0_offshore` | Stage 1 `Hm0_toe` × `Kt`, with `Kt` from the EurOtop transmission formula (eq. 4.7, [[EurOtop Wave Transmission Kt]]) and stage 1's saved geometry: `Rc` = stage 1 crest − SWL, `B` = stage 1 crest width, tan α = 1 / stage 1 seaside slope. This is stage 1's transmitted wave height `Hm0t`, computed for every replicate (z = 0 included), every life-cycle row and every time step from that replicate's own `Hm0_toe` |
 | `Hm0_toe` | Stage 2 `Hm0_offshore` after depth limitation at the stage 2 toe (`adjust_wave_height.m`; floodwall without a toe berm: the wall bottom), following stage 2's `apply_depth_limitation`; 0 where the stage 2 toe is dry |
-| `SWL`, `Tp`, `wDir`, `dt` | Stage 1's values, unchanged |
+| `SWL`, `Tp`, `wDir`, `dt`, `storm_duration` | Stage 1's values, unchanged |
 | Storms, life cycles, replicates | Stage 1's, unchanged |
 
 Stage 1's forcing already holds its forcing uncertainty, random tides and sea level rise, so stage 2 **samples nothing and adds nothing**: the build step does no sampling, and the uncertainty and adjustment steps (random tides, sea level rise) do nothing for a stage 2. The stage 2 inputs that describe that forcing (`storm_duration`, the LCS life-cycle settings, `swl_slr`, the tide settings) are copied from the stage 1 run.
@@ -127,7 +139,7 @@ The coupling is set up by the GUI only: `call_input_parser.m` always returns a s
 1. **Run stage 1** as usual ([Getting Started](Getting-Started#running-with-the-library)) for the storm database and workflow stage 2 will use. Stage 1 must be a rubble mound (structure type 3), run with the storm type and every data type stage 2 will request. The GUI also forces `compute_wave_transmission = 1` on stage 1, so its own results include the transmitted wave height `Hm0t`; the coupling itself computes `Kt` from stage 1's saved geometry and does not need that switch.
 2. **Point stage 2 at stage 1.** Stage 2 must share stage 1's `outfolder`, `project_name`, `struc_id` (PSE), `workflow` and storm database (`storm_db`, or `region` + `sp_ID`), so that `chess_paths.m` finds stage 1's run files; only `case_name` differs. After `call_input_parser`, set `config.multiline = struct('stage1_alt', '<stage 1 case_name>')`.
 3. **Couple** with `[config, structure] = multiline_stage2_config(config, structure)`. It must come after `finalize_config.m` and the storm database details (both run inside `call_input_parser`) and before `check_offshore_elevation.m` (run inside `call_chs_data_formater`). It replaces:
-   - the fields of `multiline_inherited_fields.m` (`storm_duration`, `mcs_nYears`, `mcs_nLC`, `lcs_restrict_sampling_rate`, `lcs_effective_sampling_rate`, `lcs_convergence_results`, `swl_slr`, `apply_random_tides`, `tide_file`, `tide_indx_xc`, `tide_indx_tc`, `tide_indx_cc`) with stage 1's values; fields stage 1's config lacks are skipped;
+   - the fields of `multiline_inherited_fields.m` (`storm_duration`, `compute_storm_duration`, `mcs_nYears`, `mcs_nLC`, `lcs_restrict_sampling_rate`, `lcs_effective_sampling_rate`, `lcs_convergence_results`, `swl_slr`, `apply_random_tides`, `tide_file`, `tide_indx_xc`, `tide_indx_tc`, `tide_indx_cc`) with stage 1's values; fields stage 1's config lacks are skipped;
    - `offshore_elevation` with stage 1's `toe_elevation` (`offshore_elevation_source = 'stage 1 toe'`), and `offshore_slope` with stage 1's `offshore_slope`, on `config` and (slope) on `structure`;
    - `config.multiline.stage1_stamp` (stage 1's `forcing_stamp`) and `config.multiline.stage1_structure` (stage 1's crest elevation, crest width, seaside slope, toe elevation, offshore slope).
 

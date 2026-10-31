@@ -1,8 +1,10 @@
 # Van Gent Leeside (Rear-Side) Armor Stone Stability (Dn50)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m`, dispatched from `compute_structure_response.m`. Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
-**Applies to:** `struc_type = 3` (Rubblemound) only.
-**Enable flag:** `config.compute_dn50_leeside`
+> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is still in the library, and this page is kept as reference (the LCS leeside damage progression, [[Leeside Armor Damage Progression LCS CSR]], still uses the same rear-side load).
+
+**Source:** `CHESS_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m` (formerly dispatched from `compute_structure_response.m`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
+**Applied to:** `struc_type = 3` (Rubblemound).
+**Enable flag:** formerly `config.compute_dn50_leeside` (that switch now runs the leeside ANN)
 
 ## What it models
 
@@ -58,7 +60,7 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 | `crest_width` | Structure crest width | m | `structure.crest_width` |
 | `cot(seaside_slope)` (`Sslp`) | Cotangent of seaward slope, used in the run-up/velocity calc | — | `structure.seaside_slope` |
 | `cot(leeside_slope)` (`Lslp`, `β_lee`) | Cotangent of landward slope | — | `structure.leeside_slope` |
-| `duration` | Storm duration | s | `config.storm_duration` (hours, converted to s) |
+| `duration` | Storm duration (event length; element-wise, `Nz = storm_duration./Tm`) | s | Forcing `storm_duration` (days converted to s): `config.storm_duration`, or the Timeseries storm's SWL duration with `compute_storm_duration = 1` |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
 | `S_lee` | Target/design leeside damage level | — | `structure.leeside_design_S` (from `config.leeside_design_S`) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
@@ -66,6 +68,8 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 | `γf` | Roughness influence factor (passed in but not used in the active `Dn50_Lee` formula — see notes) | — | `call_eurotop_ifactors.m`, from `config.roughness_ifactor` |
 
 ## Notes / limitations (from in-code comments)
+
+- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is retired; for the ANN, see [[Rubblemound Stability ANN]].
 
 - Several validity-range checks are present in the source but commented out (not enforced): `Nz ≥ 4000`, `0.3 ≤ Rc/Hsig ≤ 6`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, and a relative run-up bound involving `γf`. Because these checks are inactive, `γf` is currently passed into the function but does not affect the computed `Dn50_Lee`.
 

@@ -1,14 +1,14 @@
 # 1%-Exceedance Crest Overtopping Velocity (u1%)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction). `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]) also calls it but is no longer called itself; the [[Rubblemound Stability ANN]] does not use u1%.
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
-**Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
+**Enable flag:** None of its own; it runs whenever its caller runs (`config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 
 ## What it models
 
 `u1p_calc.m` computes the flow velocity across the structure crest, exceeded by only 1% of the incident waves, given the 1%-exceedance run-up elevation from [[Wave Runup Exceedance z1p]]. Physically, it represents how fast the overtopping "sheet" of water is moving as it crosses the crest — the excess of run-up above the freeboard (`z1% − Rc`) drives the flow, while a wider crest attenuates it. This crest velocity is the direct forcing term for the leeside/rear-side armor stability and damage equations ([[Van Gent Leeside Armor Stone Stability Dn50]], [[Leeside Armor Damage Progression LCS CSR]]), since it is the velocity of water descending the leeside slope that determines whether the rear-side armor stones are dislodged.
 
-As with [[Wave Runup Exceedance z1p]], the slope argument this function's surf-similarity/friction-factor calculation depends on is supplied by the caller — every current call site (Van Gent Dn50, CSR-DPA leeside damage, and `chess_csr_dpa.m`'s diagnostic pre-loop call) supplies the seaside slope; see that page's "What it models" section for the full breakdown.
+As with [[Wave Runup Exceedance z1p]], the slope argument this function's surf-similarity/friction-factor calculation depends on is supplied by the caller — every call site (CSR-DPA leeside damage, `chess_csr_dpa.m`'s diagnostic pre-loop call and the uncalled Van Gent Dn50) supplies the seaside slope; see that page's "What it models" section for the full breakdown.
 
 ### Conceptual model
 

@@ -1,7 +1,7 @@
 # EurOtop Wave Transmission (Kt)
 
 **Source:** `CHESS_Library/Structure_Reponses/Equations/eurotop_wave_transmission.m`, dispatched from `compute_structure_response.m`.
-**Applies to:** all structure types. The seaward slope `tan α` is `1/seaside_slope` for levees, rubble mounds and low-crested breakwaters; floodwalls have no mound slope, so the hidden-berm value `tan α = 1` is used.
+**Applies to:** all structure types. The seaward slope `tan α` is `1/seaside_slope` for levees and rubble mounds; floodwalls have no mound slope, so the hidden-berm value `tan α = 1` is used.
 **Enable flag:** `config.compute_wave_transmission`
 
 ## What it models

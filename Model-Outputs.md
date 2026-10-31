@@ -63,11 +63,11 @@ All workflows store two wave heights: `Hm0_offshore` (no depth limitation, used 
 
 | Workflow | `project_forcing` layout (per data type, dataset and storm type) |
 |---|---|
-| PROS-RB / PROS-FB | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `dt`: one cell per storm, each `[nSteps × 21]` (XC) or `[nSteps × 445]` (TC), one column per replicate with the z = 0 replicate in column 11 / 223 ([[CHESS PROS]]); plus `TC_Prob` for TC |
-| DET | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `dt`, `storm_id`, `time`: one cell per storm, a single column. The DET `Resp` does not repeat these histories: read them here, same rows ([[CHESS DET]]) |
-| LCS | One matrix per life cycle: Peaks `[nEvents × 10]`, Timeseries `[nHours × 11]`, columns named by `lcs_columns.m` ([[CHESS LCS]]) |
+| PROS-RB / PROS-FB | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `storm_duration` (event length [days], one value per storm), `dt` (Timeseries only: row time step [days]), plus `storm_id` and `time` (one entry per storm, in the same row order; used by the Storm Event Viewer and Response Table): one cell per storm, each `[nSteps × 21]` (XC) or `[nSteps × 445]` (TC), one column per replicate with the z = 0 replicate in column 11 / 223 ([[CHESS PROS]]); plus `TC_Prob` for TC |
+| DET | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `storm_duration`, `dt` (Timeseries only), `storm_id`, `time`: one cell per storm, a single column. The DET `Resp` does not repeat these histories: read them here, same rows ([[CHESS DET]]) |
+| LCS | One matrix per life cycle: Peaks `[nEvents × 10]` (column 10 `storm_duration`), Timeseries `[nHours × 12]` (column 10 `dt`, 11 `step`, 12 `storm_duration`), columns named by `lcs_columns.m` ([[CHESS LCS]]) |
 
-There are no `SWL_no_rep`, `Hm0_no_rep` or `Tp_no_rep` fields: the deterministic PROS values are the z = 0 column. Results saved with the old layout (20/444 PROS columns, `Hm0`/`Hm0_DL` DET fields, 9/10-column LCS matrices) must be re-run.
+There are no `SWL_no_rep`, `Hm0_no_rep` or `Tp_no_rep` fields: the deterministic PROS values are the z = 0 column. Results saved with the old layout (20/444 PROS columns, `Hm0`/`Hm0_DL` DET fields, 9/10-column LCS matrices) must be re-run. A cached project forcing without `storm_duration` (PROS/DET) or with 11-column LCS Timeseries life cycles is not reused: the next run rebuilds it.
 
 ### Storm database details (`db_info`)
 

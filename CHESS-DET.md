@@ -43,14 +43,16 @@ The responses and the forcing they were computed from are kept in two files with
 |---|---|
 | `storm_id` | Storm IDs (the join key with `project_forcing`) |
 | `h`, `Rc` | Toe depth `SWL − toe_elevation` and freeboard `crest_elevation − SWL`, full histories |
-| every computed response | Full history: one value per time step (Peaks have one step) |
-| `Max` | One value per storm for `storm_id`, the forcing (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), `h`, `Rc` and every response: the maximum of each field independently (`Rc` uses the minimum), plus `time`, the time of the peak SWL |
+| every computed response | Full history: one value per time step (Peaks have one step). `Q_vol` and `Q_vol_wave_ot` (Timeseries only; a Peaks dataset has none) are running totals of `q*dt` restarting at 0 for each storm |
+| `Max` | One value per storm for `storm_id`, the forcing (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), `h`, `Rc` and every response: the maximum of each field independently (`Rc` uses the minimum; for Timeseries, `Q_vol` and `Q_vol_wave_ot` therefore hold the storm total, the last value of the running total), plus `time`, the time of the peak SWL |
 
 The forcing histories are in `project_forcing.(Peaks|Timeseries).(Default|WLP|WHP).(XC|TC)` of `<db>_DET_project_forcing.mat`, same data type, match type and storm type, same rows:
 
 | Field | Meaning |
 |---|---|
-| `storm_id`, `time`, `dt` | Storm identity and time steps |
+| `storm_id`, `time` | Storm identity and time stamps |
+| `storm_duration` | Event length [days], one value per storm (Timeseries: repeated on every row). `config.storm_duration`, or with `compute_storm_duration = 1` the storm's SWL-hydrograph duration (Timeseries only). Used by the Dn50 ANN number of waves |
+| `dt` | Timeseries only: row time step [days], used by `Q_vol`. Peaks have no `dt` |
 | `SWL`, `Tp` | Forcing after adjustments (tides, sea level rise) |
 | `Hm0_offshore` | Database wave height, no depth limitation. Used by the Goda pressures and the damaging depth |
 | `Hm0_toe` | Wave height depth limited at the toe (0 where the toe is dry). Used by every other response |
@@ -89,11 +91,12 @@ Run-up (`R2p`) is only present when it was computed for the run; use any respons
 From `Visualization/det_methods.m` via `CHESSPlots`:
 
 - `response_vs_forcing_plot`: any response against any forcing, coloured by a third field.
-- `response_table`: a pop-out table of every storm's values.
+- `response_table`: a table window of the saved storm values, with the same in-figure selectors as the Storm Event Viewer (storm, "Swap to peaks view").
+- `storm_event_viewer`: one storm (Timeseries) or the per-storm maxima (peaks view), read from the saved `Resp`, `project_forcing` and `Max` with no recompute.
 - `peaks_vs_timeseries_plot`: the same response from Peaks and from Timeseries, storm by storm.
 
 See [[Visualization]] for examples.
 
 ## Inputs
 
-DET reads the same input file as PROS. The `pros_*`, `mcs_*` and `csr_*` fields are ignored. See [[config_reference]].
+DET reads the same input file as PROS. The `pros_*`, `mcs_*` and `csr_*` fields are ignored. Rubble mound `Dn50` / `Dn50_Lee` come from the component-stability ANN ([[Rubblemound Stability ANN]]); their number of waves uses the forcing `storm_duration`: `config.storm_duration`, or with `compute_storm_duration = 1` each Timeseries storm's duration from its SWL hydrograph (Peaks unchanged). See [[config_reference]].

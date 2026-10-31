@@ -187,7 +187,7 @@ There are no event IDs. The Run tab storm type and data type lists and the resul
 | `create_geometry(pse_name, alt_name, pse_type)` | Builds the structure from the alternative's PSE table with the library rules (`finalize_structure_config`, `create_structure_geometry`) and stores it in `pse_geometry` |
 | `plot_geometry(pse_name, alt_name, ax, ...)` | Draws the alternative's transect into `ax` with the library plotting class ([[Visualization]]; private `plot_single`). A multi-line stage 2 is drawn with `plot_multiline` |
 | `plot_multiline(pse_name, stage1_alt, stage2_alt, ax, ...)` | Draws a multi-line transect: the stage 1 transect (text box = its offshore end), a display gap, a sand strip from the stage 1 toe to the stage 2 toe, the stage 2 transect, and a label per stage. The gap is display only. Also used by `PSECreationUI` to preview a stage 2 before it is linked |
-| `get_struc_type(pse_type)` *(static)* | GUI PSE label → structure type: Levee 1, Floodwall 2, Rubble Mound 3, Low Crested Breakwater 4 |
+| `get_struc_type(pse_type)` *(static)* | GUI PSE label → structure type: Levee 1, Floodwall 2 (also the former label 'Vertical Wall'), Rubble Mound 3. Any other label, including the removed 'Low Crested Breakwater', raises an "Unsupported PSE type" error |
 | `get_library_template(pse_type)` *(static)* | Reads the PSE template for the type from `CHESS_Library/PSE_Templates` (`.csv`, else `.xlsx`), cached until the file changes |
 | `convert_units(val, dim, src, trg)` *(static)* | SI ↔ Imperial for length, mass, density, force and pressure; also returns the unit labels |
 

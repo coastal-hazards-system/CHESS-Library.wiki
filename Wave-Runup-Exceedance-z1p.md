@@ -1,16 +1,17 @@
 # 1%-Exceedance Wave Run-up (z1%)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/z1p_calc.m`, called from `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
-**Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
-**Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the Van Gent Dn50 path, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
+**Source:** `CHESS_Library/Structure_Reponses/Equations/z1p_calc.m`, called from `ann_rubblemound_stability.m` ([[Rubblemound Stability ANN]]: the leeside no-overtopping cut-off), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
+**Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not a response of its own in `compute_structure_response.m`. (`van_gent_Dn50_leeside_stability.m` also calls it, but that function is no longer called.)
+**Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the ANN leeside cut-off, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 
 ## What it models
 
 `z1p_calc.m` computes the run-up elevation exceeded by only 1% of the incident wave crests climbing a structure slope — a stricter (higher, less frequently exceeded) exceedance level than the 2%-exceedance run-up computed by [[EurOtop Wave Runup R2p]]. It is not dispatched as a stand-alone structure response; it exists purely as a shared building block feeding the leeside stability/damage equations, which need the 1%-exceedance run-up (and, downstream, the 1%-exceedance crest velocity from [[Crest Velocity Exceedance u1p]]) to determine whether overtopping flow reaches far enough up the slope to cross the crest and attack the leeside armor.
 
-**All three callers pass the seaside slope.** The function itself takes a single generic slope argument (`Sslp` in its own signature) and has no opinion on which physical slope that represents — it is the caller's responsibility to supply the right one, and all three call sites in the codebase supply the **seaside** slope (`structure.seaside_slope`), consistent with the run-up physically occurring on the wave-facing side of the structure:
+**All callers pass the seaside slope.** The function itself takes a single generic slope argument (`Sslp` in its own signature) and has no opinion on which physical slope that represents — it is the caller's responsibility to supply the right one, and all call sites in the codebase supply the **seaside** slope (`structure.seaside_slope`), consistent with the run-up physically occurring on the wave-facing side of the structure:
 
-- `van_gent_Dn50_leeside_stability.m` passes the seaside slope.
+- `ann_rubblemound_stability.m` passes the seaside slope (`seaside_slope`, with `Tm-1,0`); the leeside Dn50 is 0 where `z1% − Rc < 0`.
+- `van_gent_Dn50_leeside_stability.m` (no longer called) passes the seaside slope.
 - `leeside_armor_stone_damage.m` passes the seaside slope (fixed in commit `c639475`, "Fixed missing seaward slope input for z1% & u1%" — an earlier version of this function passed the leeside slope here instead, which was inconsistent with the other two callers; see [[Leeside Armor Damage Progression LCS CSR]]).
 - `chess_csr_dpa.m`'s own separate, diagnostic-only pre-loop call passes the seaside slope.
 
