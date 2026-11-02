@@ -28,7 +28,7 @@ The storm database `<db>.mat` holds `storm` (every storm, by storm type, data ty
 
 | Source | What it contains | Notes |
 |---|---|---|
-| **CHS `.zip` or `.h5` files** | Savepoint files downloaded from the [Coastal Hazards System](https://chs.erdc.dren.mil) | Converted with `chs_h5_converter.m` (`convert_chs_zip.m` unzips the `.zip` into a temporary folder that is always removed). The `.zip` is read without unzipping until the build |
+| **CHS `.zip` or `.h5` files** | Savepoint files downloaded from the [Coastal Hazards System](https://chs.erdc.dren.mil) | Converted by `convert_chs_zip.m` (it unzips the `.zip` into a temporary folder that is always removed and converts each file with `chs_h5_converter.m` through its local function `convert_h5_files`). The `.zip` is read without unzipping until the build |
 | **`CHS_Data` `.mat`** | Already converted CHS files | Skips the HDF5 conversion |
 | **`storm` + `prob_mass` `.mat`** | A prepared storm database (e.g. custom modelling) | No CHS file checks; the request must be in the provided data |
 

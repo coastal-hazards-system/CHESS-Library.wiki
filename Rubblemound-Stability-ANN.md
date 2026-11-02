@@ -127,7 +127,7 @@ With `compute_storm_duration = 1`, the duration is computed by `estimate_storm_d
 
 Where it is computed:
 
-- **PROS-RB and DET Timeseries:** by the forcing formatters (`chess_pros_formatter`, `chess_det_formatter`), one value per storm, stored as `project_forcing.storm_duration` (one cell per storm, the value repeated on every row). A PROS-RB storm has the same duration in every replicate. The PROS Storm Event Viewer recompute reads the stored value.
+- **PROS-RB and DET Timeseries:** by the forcing formatter (`chess_forcing_formatter`), one value per storm, stored as `project_forcing.storm_duration` (one cell per storm, the value repeated on every row). A PROS-RB storm has the same duration in every replicate. The PROS Storm Event Viewer recompute reads the stored value.
 - **LCS Timeseries:** by `chess_lcs` when the life cycles are built, once per sampled storm ID, and written to life-cycle column 12 (`storm_duration`) on every row of the storm, so a storm has the same duration in every life cycle it appears in ([[CHESS LCS]]).
 - **Peaks** (one row per storm) and **PROS-FB** always use `config.storm_duration`.
 

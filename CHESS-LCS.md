@@ -22,9 +22,10 @@ For each life cycle and each simulated year:
 1. **Storm count.** A Poisson draw with the storm type's annual rate λ: XC `Nstm_XC / Nyrs_XC` (record length); TC `prob_mass.TC_SRR(end)` (CHS storm recurrence rate).
 2. **Which storms.**
    - **TC:** an intensity bin is drawn from the bin rates (`TC_SRR(1:3)`), then a storm from that bin, weighted by its discrete storm weight (`TC_Freq`).
-   - **XC:** storms are drawn from the record, and their peak values (SWL, Hm0, Tp, direction) are **resampled from a Gaussian copula** fitted to the record (kernel marginals, Kendall's τ). This gives new, statistically consistent combinations instead of repeating the record.
+   - **XC:** storms are drawn from the record, and (with `use_peaks = 1`) their peak values (SWL, Hm0, Tp, direction) are **resampled from a Gaussian copula** fitted to the record (kernel marginals, Kendall's τ). This gives new, statistically consistent combinations instead of repeating the record.
 3. **CC** combines the TC and XC life cycles.
-4. **Timeseries life cycles** use each sampled storm's full hydrograph from the storm database. **WLP/WHP** life cycles hold the same sampled storms with their WLP/WHP values (for XC they are copies of the copula values).
+4. **`use_peaks = 0` (Timeseries only).** No Peaks life cycles are built or stored: XC sampling draws the storm IDs only (no copula) and TC sampling is unchanged. The sampling seed then holds no `xc_peaks`. With `use_peaks = 1` the Peaks life cycles are built as described above.
+5. **Timeseries life cycles** use each sampled storm's full hydrograph from the storm database. **WLP/WHP** life cycles hold the same sampled storms with their WLP/WHP values (for XC they are copies of the copula values).
 
 Each life cycle is a matrix with one row per storm (Peaks) or per hourly time step (Timeseries). Storm hydrographs are not strided to hourly when the life cycles are created (`timeseries_lc_creation`): the CHS formatter already interpolates the Timeseries to hourly. Every read and write goes through the named column map `lcs_columns.m`:
 
@@ -60,7 +61,7 @@ Before sampling, `lcs_convergence_check.m` computes how many life cycles a full 
 
 ### Reproducibility and reuse
 
-Every run saves `<db>_LCS_sampling_seed.mat`: the effective sampling mode, the sampled storm IDs per life cycle (including empty life cycles) and the raw XC copula samples. Like every `.mat` CHESS writes, the seed, project forcing and responses files are `-v7.3` (HDF5), so large LCS runs are not limited to 2 GB per variable ([File format](Model-Outputs#file-format--v73)).
+Every run saves `<db>_LCS_sampling_seed.mat`: the effective sampling mode, the sampled storm IDs per life cycle (including empty life cycles) and, with `use_peaks = 1`, the raw XC copula samples. Like every `.mat` CHESS writes, the seed, project forcing and responses files are `-v7.3` (HDF5), so large LCS runs are not limited to 2 GB per variable ([File format](Model-Outputs#file-format--v73)).
 
 - **Hotstart.** A rerun that changes only geometry, adjustments, `storm_duration` or `compute_storm_duration` keeps the same life cycles and rebuilds their forcing columns ([[Hotstart Levels]]). A cached forcing in the older 11-column Timeseries layout is not reused: it is rebuilt.
 - **Multi-line stage 2.** A stage 2 samples nothing: it uses the life cycles of its stage 1 LCS run, with the waves transmitted over stage 1, so both stages see the same storms in the same years. No convergence check runs, and `mcs_nYears`, `mcs_nLC`, the sampling mode, `storm_duration`, `compute_storm_duration` and the tide settings are taken from the stage 1 run ([Multi-line transects](Model-Conventions#multi-line-transects)).

@@ -17,7 +17,7 @@ All example images on this page come from the code as it stands. They use the Ch
 | `lcs_methods.m` | `lcs_methods < CHESSPlotsBase` | Life-cycle plots and dashboards (`workflow = 3`) |
 | `det_methods.m` | `det_methods < CHESSPlotsBase` | Deterministic storm-by-storm plots (`workflow = 2`) |
 | `aux_methods.m` | `aux_methods` (static only) | Data access, axes set-up, LaTeX escaping, unit symbols |
-| `chess_colormap.m` | function | Colormap for the LCS annual distribution plots |
+| `chess_colormap.m` | function | `chess_colormap(target)` applies the CHESS colormap (magenta-blue transition into jet) to a figure or axes. Used by the LCS annual distribution plots and the DET response vs forcing scatter |
 
 `CHESSPlots` picks the class:
 
@@ -84,10 +84,10 @@ Available from every workflow object.
 ### `pse_transect_plot`
 
 ```matlab
-[ax, Geo] = sp.pse_transect_plot(ax, [])
+[ax, Geo] = sp.pse_transect_plot(ax)
 ```
 
-Draws the PSE cross-section from `structure`: the bed (yellow), the structure (grey) and the toe berm when `add_toe_berm = 1`. Elevations are drawn signed, in the project datum. The box at the top left shows the offshore slope and the offshore elevation with its source (for example `Storm DB grid`), or `n/a` when none is set. Levees and rubble mounds use their seaside and leeside slopes; floodwalls are drawn as a vertical block. `Geo` is the structure `polyshape`. The third input is ignored and kept only so older calls still work.
+Draws the PSE cross-section from `structure`: the bed (yellow), the structure (grey) and the toe berm when `add_toe_berm = 1`. Elevations are drawn signed, in the project datum. The box at the top left shows the offshore slope and the offshore elevation with its source (for example `Storm DB grid`), or `n/a` when none is set. Levees and rubble mounds use their seaside and leeside slopes; floodwalls are drawn as a vertical block. `Geo` is the structure `polyshape`.
 
 ![PSE transect of the example rubble mound: grey trapezoid from the 175.5 m toe to the 179.6 m crest with 1:2 slopes and a 2 m crest, yellow bed below the toe, and a box giving the offshore slope (tan 0.12, 7.13°) and offshore elevation 173.79 m from the Storm DB grid](images/visualization/base_pse_transect.png)
 
@@ -397,7 +397,7 @@ ax = sp.response_vs_forcing_plot(ax, ds_query, x_field, y_field, c_field)
 
 One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped. Log scales follow `response_library_headers`, for the colour scale too. On a log scale a value of zero or less cannot be drawn: those storms still count as valid but are hidden. The count at the top left reads `<valid> of <total> storms`, plus `(<n> hidden, <fields> ≤ 0)` when some are hidden. The colour field is named in the subtitle (`Color: <label>`), not on the colourbar, so a long label stays inside the panel. An unknown field raises `det_methods:unknownField` with the list of available fields.
 
-![Response vs forcing: R2% against Hm0 at the toe for 232 XC Peaks storms, coloured by SWL (subtitle "Color: SWL [m, IGLD85]") from 175.8 to 177.7 m; run-up rises from 0.1 to 3.3 m with Hm0 and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
+![Response vs forcing: R2% against Hm0 at the toe for 100 XC Peaks storms of a CHS-NA rubble mound DET run, coloured by SWL with the CHESS colormap (subtitle "Color: SWL [m, MSL]") from about 0.2 to 1.15 m; run-up rises from 2.5 to 5.2 m with Hm0 (1.0 to 1.7 m) and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
 
 ### `peaks_vs_timeseries_plot`
 

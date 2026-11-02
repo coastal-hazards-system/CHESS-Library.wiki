@@ -8,7 +8,7 @@ The first matching row wins.
 
 | Level | Triggered by a change in | What is rebuilt | What is kept |
 |---|---|---|---|
-| `resample` | `mcs_nYears`, `mcs_nLC`, `lcs_restrict_sampling_rate`, the storm database build date; a request the cache does not cover (WLP/WHP, Timeseries switched on, a new storm type such as XC → CC) | Everything: project forcing, and for LCS new life cycles (with the convergence check) | Nothing |
+| `resample` | `mcs_nYears`, `mcs_nLC`, `lcs_restrict_sampling_rate`, the storm database build date; a request the cache does not cover (Peaks, WLP/WHP or Timeseries switched on, in every workflow, LCS included; a new storm type such as XC → CC). Switching `use_peaks` from 1 to 0 is covered (full reuse) | Everything: project forcing, and for LCS new life cycles (with the convergence check) | Nothing |
 | `reuse_sampling` | `storm_duration`, `compute_storm_duration` (both set the forcing `storm_duration`); `multiline` (a multi-line stage 2 whose stage 1 was re-run or changed geometry); any forcing adjustment input: `apply_depth_limitation`, `apply_random_tides`, `tide_file`, `swl_slr`, toe / wall bottom / berm geometry, `struc_type` | Project forcing, rebuilt from the storm database; uncertainty and adjustments applied again | LCS: the same life cycles (storm IDs, years, order) from `*_sampling_seed.mat`, the XC copula values and the sampling mode. Tide start hours when the tide settings are unchanged |
 | `full` | Nothing above | Nothing | The cached project forcing as it is (with its `forcing_stamp`) |
 | `cold` | No cache, or a cache that fails to load | Everything | Nothing |
