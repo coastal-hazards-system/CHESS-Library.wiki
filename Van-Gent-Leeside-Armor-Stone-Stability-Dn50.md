@@ -1,8 +1,8 @@
 # Van Gent Leeside (Rear-Side) Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is still in the library, and this page is kept as reference (the LCS leeside damage progression, [[Leeside Armor Damage Progression LCS CSR]], still uses the same rear-side load).
+> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference (the LCS leeside damage progression, [[Leeside Armor Damage Progression LCS CSR]], still uses the same rear-side load).
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/van_gent_Dn50_leeside_stability.m` (formerly dispatched from `compute_structure_response.m`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/van_gent_Dn50_leeside_stability.m` (formerly dispatched from `compute_structure_response.m`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applied to:** `struc_type = 3` (Rubblemound).
 **Enable flag:** formerly `config.compute_dn50_leeside` (that switch now runs the leeside ANN)
 

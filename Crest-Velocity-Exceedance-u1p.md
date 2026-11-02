@@ -1,6 +1,6 @@
 # 1%-Exceedance Crest Overtopping Velocity (u1%)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/u1p_calc.m`, called from `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction). `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]) also calls it but is no longer called itself; the [[Rubblemound Stability ANN]] does not use u1%.
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/u1p_calc.m`, called from `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction). `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]) also calls it but is no longer called itself; the [[Rubblemound Stability ANN]] does not use u1%.
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 

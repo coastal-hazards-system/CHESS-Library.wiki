@@ -1,8 +1,8 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is still in the library, and this page is kept as reference (the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]], still uses the same momentum-flux load).
+> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference (the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]], still uses the same momentum-flux load).
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/melby_Dn50_seaside_stability.m` (formerly dispatched from `compute_structure_response.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/melby_Dn50_seaside_stability.m` (formerly dispatched from `compute_structure_response.m`).
 **Applied to:** `struc_type = 3` (Rubblemound).
 **Enable flag:** formerly `config.compute_dn50_seaside` (that switch now runs the seaside ANN)
 

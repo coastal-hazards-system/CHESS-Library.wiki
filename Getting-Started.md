@@ -5,10 +5,10 @@ The Coastal Hazards, Engineering and Structures System (CHESS) runs in MATLAB, e
 ## What you need
 
 1. **MATLAB** with the Statistics and Machine Learning Toolbox (copulas, distributions).
-2. **The CHESS library** on the MATLAB path: `addpath(genpath('CHESS_Library'))`.
+2. **The CHESS library** on the MATLAB path: `addpath('CHESS_Library'); chess_setup_path;`. `chess_setup_path.m` adds every subfolder of `CHESS_Library` except those inside `Tools/` (stand-alone utilities) and any `Retired/` folder (such as `Structure_Responses/Equations/Retired/`, retired equations), which stay off the path. The GUI and `CHESS_Usage_Example.m` call it for you.
 3. **Storm data** for your site: CHS savepoint files from the [Coastal Hazards System](https://chs.erdc.dren.mil) (Peaks and/or Timeseries, water level and wave files), or a prepared storm database ([[Model Inputs]]).
 4. **CHS_Dependencies** for the CHS region, needed for tropical storms (TC/CC), bias and uncertainty, and the savepoint's offshore elevation. Without it CHESS runs extratropical storms only.
-5. **Optional:** a NOAA tide prediction file, for random tides ([[Model Inputs]]).
+5. **Optional:** a NOAA tide prediction file, for random tides ([[Model Inputs]], [[NOAA CO-OPS Water Levels]]).
 
 ### Downloading CHS data
 
@@ -22,7 +22,7 @@ On the CHS site: choose a regional study, apply the **Base Modeling** filter, an
 
 ```matlab
 [config, structure]            = call_input_parser(chess_input_file);                    % 1. setup
-[storm, ~, prob_mass, config]  = call_chs_data_formater(config);                            % 2. storm database
+[storm, ~, prob_mass, config]  = call_chs_data_formatter(config);                            % 2. storm database
 [project_forcing, config]      = call_chess_boundary_conditions(config, storm, prob_mass, structure); % 3. boundary conditions
 Resp = call_project_response(config, project_forcing, structure);                          % 4. responses
 ```
@@ -39,7 +39,7 @@ Open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` in MATLAB and run it.
 
 1. **Project:** create a project (or import one from a project `.mat` or an exported `.zip`).
 2. **Storm database:** import CHS `.zip`/`.h5`, a `CHS_Data` `.mat` or a storm + prob_mass `.mat`. The same file checks, bias and uncertainty lookup and offshore elevation as the library are applied.
-3. **Tides (optional):** download NOAA tide predictions for a station.
+3. **Tides (optional):** pick a NOAA harmonic prediction station (filter the list by state or territory) and download a year of hourly predictions ([[NOAA CO-OPS Water Levels]]).
 4. **PSEs:** create PSEs from the library templates and edit their values in the PSE Viewer.
 5. **Run:** pick the PSE, alternative, workflow and storm database, then press Run. A case that already has results offers Hotstart, Coldstart or Load existing.
 6. **Results:** hazard curves, life-cycle dashboards or per-storm plots, with pop-out figures and tables.

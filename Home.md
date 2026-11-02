@@ -20,6 +20,7 @@ Thank you for your interest in CHG's probabilistic tool suite, the Coastal Hazar
 - [[Model Inputs]] and [[Model Outputs]]: input files, storm databases, tide files, and the project folder layout.
 - [[PSE Hydraulic Responses]]: which responses apply to which structure, and the equations behind them.
 - [[config_reference]]: every input field.
+- [[NOAA CO-OPS Water Levels]]: the NOAA station catalog, measured water levels and harmonic tide predictions (also makes the tide file).
 
 ## CHESS External Dependencies 
 ### 1. Coastal Hazard System (CHS) regional study modeling results (https://chs.erdc.dren.mil)
@@ -34,7 +35,7 @@ The following figure summarizes the CHS data download process; 1) choose a regio
 </p>
 
 ### 2. Tidal prediction file
-Optional, for random tides. Created with `create_tide_file.m` from a NOAA station ID: an hourly two-column csv (`Date`, `Prediction`). Active stations: https://tidesandcurrents.noaa.gov/stations.html?type=Water+Levels. Details on [[Model Inputs]].
+Optional, for random tides. Created with `create_tide_file.m` ([[NOAA CO-OPS Water Levels]]) from the ID of a NOAA harmonic prediction station: an hourly two-column csv (`Date`, `Prediction`). Active stations: https://tidesandcurrents.noaa.gov/stations.html?type=Water+Levels. Details on [[Model Inputs]].
 
 ## Project Concepts
 Project conceptualization within the CHESS library is achived through 4 main components: 1) configuration file, 2) Protective System Elements (PSEs), 3) wave and water level storm forcing events, and 4) associated parameter aleatory and epistemic uncertainty. The configuration file holds project details, identifies directory paths to the other three components, and governs toolkit behavior. PSEs represent 1-D coastal structure transects. Storm forcing and associated uncertainties are downloaded from CHS as spatially distributed data containing peak and time series files.

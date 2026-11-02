@@ -13,7 +13,7 @@ One file describes the project, the PSE (structure transect) and the run setting
 | Rubble mound | 3 | `PSE_Templates/rubble_mound_pse.csv` | `CHESS_rubble_mound_inputs.xlsx` |
 
 - **Format.** `.csv` or `.xlsx`. The `.csv` files need no Excel; the GUI reads them first and falls back to the `.xlsx` copy.
-- **`.xlsx` copies lag the `.csv`.** `compute_storm_duration` ("CHESS Project Forcing Data" section, right after `storm_duration`) is only in the three `.csv` templates; the `.xlsx` copies (`*_pse.xlsx`, `CHESS_*_inputs.xlsx`) lack it, so it defaults to `0`. The rubble mound `.xlsx` copies also still carry the removed `compute_dn50_submerged` and `csr_compute_S_submerged` rows, which the library no longer reads. The low-crested breakwater type (formerly 4) was removed; its templates are no longer used.
+- **`.xlsx` and `.csv` templates agree.** The three `.csv` templates and the six `.xlsx` copies (`*_pse.xlsx`, `CHESS_*_inputs.xlsx`) hold the same rows: `compute_storm_duration` ("CHESS Project Forcing Data" section, right after `storm_duration`) is in all of them, the `workflow` description lists all four workflows (`2 - CHESS: DET` included), and the removed `compute_dn50_submerged` / `csr_compute_S_submerged` rows are gone. The low-crested breakwater type (formerly 4) was removed; its templates are no longer used.
 - **Layout.** `read_chess_input.m` finds every section by its **"Model Variable Symbol"** header, in any column and any order, and reads each section to the next title. Only the symbol and the value matter; do not rename symbols.
 - **Hidden fields.** A few advanced fields (e.g. the LCS sampling switches) are not in the templates. Add their row with the symbol and value to use them; otherwise defaults apply.
 - **Elevations are signed**, in the project datum. Enter a toe below datum zero as a negative elevation, not as a positive depth ([[Model Conventions]]).
@@ -28,9 +28,11 @@ The storm database `<db>.mat` holds `storm` (every storm, by storm type, data ty
 
 | Source | What it contains | Notes |
 |---|---|---|
-| **CHS `.zip` or `.h5` files** | Savepoint files downloaded from the [Coastal Hazards System](https://chs.erdc.dren.mil) | Converted with `chs_h5_converter.m`. The `.zip` is read without unzipping until the build |
+| **CHS `.zip` or `.h5` files** | Savepoint files downloaded from the [Coastal Hazards System](https://chs.erdc.dren.mil) | Converted with `chs_h5_converter.m` (`convert_chs_zip.m` unzips the `.zip` into a temporary folder that is always removed). The `.zip` is read without unzipping until the build |
 | **`CHS_Data` `.mat`** | Already converted CHS files | Skips the HDF5 conversion |
 | **`storm` + `prob_mass` `.mat`** | A prepared storm database (e.g. custom modelling) | No CHS file checks; the request must be in the provided data |
+
+For a storm `.mat` (`storm_data` input), the library (`call_input_parser.m`) and the GUI storm database wizard read the savepoint and region from the file name with one shared rule (`storm_mat_name_parts.m`). The name, without folders and extension, is split at `_`: the savepoint ID is the first part that is exactly `SP` followed by digits (e.g. `SP05572`), and the region is the first part that starts with `CHS-`. A name without such a part gives no value; the library then uses savepoint ID 1 and region `Custom_Modeling`, and the wizard leaves the savepoint blank and presets `Custom_Modeling`.
 
 ### CHS file rules
 
@@ -41,7 +43,7 @@ Checked by file name before anything is unzipped or converted (`chs_storm_file_n
 - Each **storm type × data type** slot is empty or holds exactly one water level file and one wave file (e.g. `XC Peaks` = ADCIRC + SWAN).
 - The run's request must be covered: `CC` needs TC and XC; `use_timeseries` needs Timeseries for every requested storm type; WLP/WHP need both Peaks and Timeseries.
 
-File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>_<data type>.h5`, for example `CHS-NA_XH_SimB_Post0_SP05572_ADCIRC01_Peaks.h5`.
+File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>_<data type>.h5`, for example `CHS-NA_XH_SimB_Post0_SP05572_ADCIRC01_Peaks.h5`. The storm flag is `XC` or `XH` for extratropical and `TC` or `TS` for tropical files; the model is the second-to-last token (a water level file is one whose model starts with `ADCIRC`) and a storm file is a `.h5` file whose data type is `Peaks` or `Timeseries`. The one rule that reads these names is `chs_file_name_parts.m` (`CHS/IO_Validation/`), shared by the parser, the converter, the quality check and the storm database wizard.
 
 ### Datasets
 
@@ -52,6 +54,8 @@ File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>
 | Peaks `WHP` | Wave Height Priority: water level taken at the time of the peak wave height (needs Timeseries) |
 | Timeseries `Default` | The full hourly hydrograph of each storm |
 
+Each Peaks storm is one row, `[SWL Hm0 Tp wDir peak date]`; each Timeseries storm is a matrix with the columns `[SWL Hm0 Tp wDir date dt]`. The database holds no storm duration: every run attaches `storm_duration` when the forcing is built ([[config_reference]]). The library and the GUI wizard build the database with the same code (`build_storm_database.m`).
+
 ### Storm types
 
 | Code | Storm type | Probability model |
@@ -60,7 +64,7 @@ File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>
 | `TC` | Tropical | Discrete storm weights from `CHS_Dependencies` (needs the region's probability masses) |
 | `CC` | Combined | TC and XC together |
 
-Without `CHS_Dependencies` coverage for the region, CHESS runs **XC only**; a TC or CC request stops the run with an explanation.
+Without the region's TC statistics in `CHS_Dependencies`, CHESS runs **XC only**; a TC or CC request stops the run with an explanation. The Great Lakes studies (`CHS-GLM`, `CHS-GLH`) and `CHS-S2G` have no TC statistics, so they are XC only.
 
 ## 3. CHS_Dependencies (regional data)
 
@@ -69,6 +73,8 @@ A read-only folder (`config.chs_dependencies`) with, per CHS region:
 - **Probability masses** for TC sampling and hazard curves.
 - **Study grid**, used for the savepoint's offshore elevation (`offshore_elevation`, the grid point nearest the savepoint).
 - **Bias and uncertainty** for SWL and Hm0.
+
+CHESS finds these files by name pattern through one registry, `chs_dependency_files.m` ([[config_reference]]); the config keeps only the folder path and the region.
 
 These values are written into the storm database's `db_info` when it is built. Without them, bias and uncertainty are entered manually and the offshore elevation comes from the PSE file.
 
@@ -85,6 +91,7 @@ create_tide_file('8423898', 'MSL', '20260101', 'chess_tidal_file.csv');
 ```
 
 - The datum must match the storm data datum, because the tide is added directly to the storm water levels.
-- `noaa_tide_stations.m` lists NOAA harmonic prediction stations and `noaa_station_datums.m` lists the datums a station accepts.
-- Predictions are downloaded at 6-minute intervals and stored hourly. Tide files made by older versions hold 6-minute data and should be recreated.
+- `create_tide_file.m` is in `External_API/NOAA_COOPS/` ([[NOAA CO-OPS Water Levels]]). It writes one year of hourly predictions from one request, for harmonic (`R`) prediction stations only; subordinate stations are not offered. NOAA's message is shown when a request fails, and a reply that misses any hour of the year stops the function with `create_tide_file:missingHours` (no file is written).
+- To find stations and the datums a station accepts, use the Tides window of the app ([[GUI Walkthrough]]) or `noaa_station_catalog.m` and `noaa_station_details.m`. The datums are listed in meters.
+- Tide files made by older versions hold 6-minute data and should be recreated.
 - Station list: [NOAA Tides & Currents](https://tidesandcurrents.noaa.gov/stations.html?type=Water+Levels).

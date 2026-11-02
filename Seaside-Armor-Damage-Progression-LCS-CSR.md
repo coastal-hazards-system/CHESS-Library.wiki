@@ -1,6 +1,6 @@
 # Seaside Armor Damage Progression (LCS Coastal Structure Reliability)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/seaside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Reponses/LCS_CSR/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop.
+**Source:** `CHESS_Library/Structure_Responses/Equations/Damage_Progression/seaside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Responses/LCS/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop.
 **Applies to:** `struc_type = 3` (Rubblemound) only. This is the **LCS Coastal Structure Reliability — Damage Progression Analysis (CSR-DPA)** workflow, a distinct code path from the stone sizing of `compute_structure_response.m`, which now takes `Dn50` from the [[Rubblemound Stability ANN]] in every workflow. The damage progression itself is unchanged and still uses the momentum-flux formulation documented on [[Melby Seaside Armor Stone Stability Dn50]].
 **Enable flag:** `config.csr_call_dpa` (default `0`; the CSR-DPA runs only when it is `1`, for Rubble Mound LCS Timeseries runs). The function's `compute_S_submerged` argument is fixed at `0` by `chess_csr_dpa.m`; there is no config field for it (the former placeholder `csr_compute_S_submerged` was removed).
 
@@ -69,7 +69,7 @@ else:
     S = S_last
 ```
 
-`Ks` (damage-state coefficient) and `dS` are selected upstream in `chess_csr_dpa.m`'s `damage_state()` helper: `Ks = k_si` (initiation coefficient) with `dS = 0.5` for the first damaging storm of a life cycle, or `Ks = k_sp` (progression coefficient) with `dS = 0` for subsequent damaging storms.
+`Ks` (damage-state coefficient) and `dS` are selected upstream in `chess_csr_dpa.m`'s `damage_coefficients_for_state` helper: `Ks = k_si` (initiation coefficient) with `dS = 0.5` for the first damaging storm of a life cycle, or `Ks = k_sp` (progression coefficient) with `dS = 0` for subsequent damaging storms. The with-repairs and the no-repairs tracks use the same rule (the with-repairs track starts again at initiation after a repair).
 
 ## Parameters
 
@@ -90,7 +90,7 @@ else:
 | `cutoff` | Cutoff elevation delta for the artificial-freeboard correction | m | `config.csr_cutoff_offset` (used when `config.csr_apply_cutoff_correction = 1`) |
 | `WL` | Storm water level for the current timestep | m | Sampled LC forcing, column 5 |
 | `km1`, `km2` | Empirical stability coefficients (plunging/surging) | — | `emp_coeff.km1` (5.06), `emp_coeff.km2` (4.87) |
-| `Ks`, `dS` | Damage-state initiation/progression coefficient and offset, selected per storm timing | — | `emp_coeff.k_si` (2), `emp_coeff.k_sp` (0.6), via `damage_state()` in `chess_csr_dpa.m` |
+| `Ks`, `dS` | Damage-state initiation/progression coefficient and offset, selected per storm timing | — | `emp_coeff.k_si` (2), `emp_coeff.k_sp` (0.6), via `damage_coefficients_for_state` in `chess_csr_dpa.m` |
 | `compute_S_submerged` | Whether to attempt a submerged-crest damage treatment (see Notes) | — | Fixed at `0` in `chess_csr_dpa.m` (no config field) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 

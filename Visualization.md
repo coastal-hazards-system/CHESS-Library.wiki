@@ -73,7 +73,7 @@ sp.hc_plot(ax, ds_query, 'R2p', 0);
 exportgraphics(f, 'hc_r2p.png', 'Resolution', 150);
 ```
 
-Titles and axis labels use the LaTeX interpreter. Labels, units and log scaling for each field come from `response_library_headers.m`.
+Titles and axis labels use the LaTeX interpreter. Labels, units and log scaling for each field come from `response_library_headers.m` (in `Common/`). That function reads them from the response registry (`Common/response_registry.m`, [[Model Architecture]]), which is also the source of the response lists the plots accept: the per-event responses of the Storm Event Viewer and Annual Response Distribution, the forcing fields of the deterministic plots, the datum elevation fields and the armor damage fields. Unit brackets read `[unit]` with no space after the bracket (`SWL [m, IGLD85]`, `$P_1$ [Pa]`), and the three Goda P3 components are labelled `$P_3$ (Dynamic)`, `(Static)` and `(Total)`. Response dropdowns follow the registry order.
 
 ---
 
@@ -168,7 +168,7 @@ The hazard curve of `field_to_plot`: best estimate (solid black) and up to four 
 
 ![PROS hazard curve of R2% for the example rubble mound (XC Peaks, title ending in 4 of 4640 events not fitted): best estimate from 2.2 m at AEF 1 to 4.3 m at AEF 0.001, with 16 % and 84 % confidence levels spreading apart toward rare events](images/visualization/pros_hc_r2p.png)
 
-When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title says so: `k of n events not fitted`, or `XC k/n, TC k/n not fitted` for CC curves. On Great Lakes regions (`CHS-GLM`, `CHS-GLH`), `SWL`, `R2p_SWL` and `DamDepthElev` are fitted as surge: the mean lake level (176.45 m, `mean_lake_level.m`) is removed before the fit and added back to the curve, so events below the mean lake level are not fitted ([[CHESS PROS]]).
+The first title line names the workflow as `CHESS: PROS-RB | <case> | <PSE>` (or `PROS-FB`); the forcing curves of a PROS-FB run are built with the RB step and read `PROS-RB`. When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title says so: `k of n events not fitted`, or `XC k/n, TC k/n not fitted` for CC curves. On Great Lakes regions (`CHS-GLM`, `CHS-GLH`), `SWL`, `R2p_SWL` and `DamDepthElev` are fitted as surge: the mean lake level (176.45 m, `mean_lake_level.m`) is removed before the fit and added back to the curve, so events below the mean lake level are not fitted ([[CHESS PROS]]).
 
 **`add_events`** picks an overlay of green markers (`'o'`, size 5, black edge), drawn over the confidence-level curves. The legend lists the curves first, then the overlay.
 
@@ -195,15 +195,17 @@ The R2% and SWL examples below use Run Sample, which shows how the curve fits it
 
 In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`, `Run Sample` and `Storm Values` for curves with a run sample: curves built in a PROS-RB run, and the four forcing curves of a PROS-FB run (built in its RB step). For curves without a run sample (CC, and responses computed by PROS-FB) it is `Off` only and disabled.
 
-### `frequency_base_comparison_plot`
+### `frequency_based_comparison_plot`
 
 ```matlab
-[ax, fb_data] = sp.frequency_base_comparison_plot(ax, ds_query, field_to_plot)
+ax = sp.frequency_based_comparison_plot(ax, ds_query, response_name, fb_curve)
 ```
 
-Draws the response-based (RB) hazard curve with `hc_plot`, then runs PROS-FB on the same run and adds the FB curves as dotted lines. PROS-FB (`chess_pros_frequency_base`) computes the response from the SWL, Tp, Hm0_offshore and Hm0_toe hazard curves taken at the same frequency ([[CHESS PROS]]), so the run needs `pros_compute_forcing_HC = 1`. The plot writes no files; FB output names point to `<workflow folder>/FB1` (Peaks) or `FB3` (Timeseries). `fb_data` returns the FB curves of the storm type.
+Draws the response-based (RB) hazard curve with `hc_plot` and overlays the frequency-based (FB) curve of the same response as dotted lines, one colour per confidence level, with the best estimate. The legend has an RB row and an FB row. `fb_curve` is the output of `frequency_based_hazard_curve` (`Structure_Responses/PROS/`); when it is omitted the method computes it, and an empty `fb_curve` gives the RB curve with a note "Frequency-based (FB) curve not available". The y limits are widened to fit both curves. The method returns the axes and writes no files.
 
-FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The y limits are widened to fit both the RB and FB curves. If PROS-FB has no curve for the requested field, the RB curves are kept and no FB lines are added.
+`frequency_based_hazard_curve(config, structure, hazard_curves, storm_type, response_name)` does not refit anything. It takes the forcing hazard curves already saved in the run (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), pairs their best estimates at equal AEP/AEF and runs the PROS-FB Monte Carlo (`chess_pros_frequency_base`, [[CHESS PROS]]) for the one requested response, with the run's own uncertainties ([[CHESS PROS]] describes the sampling). The draws are not seeded, so repeated calls differ slightly. It stops with `frequency_based_hazard_curve:missingForcingCurves` when any of the four forcing curves is absent (the run needs `pros_compute_forcing_HC = 1`) and with `frequency_based_hazard_curve:notEligible` for responses without an FB curve: those not fitted by PROS-RB for this structure type, and the overtopping volumes `Q_vol` and `Q_vol_wave_ot`.
+
+FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The GUI offers this plot as "Hazard Curve: RB vs Frequency-Based" ([[GUI Walkthrough]]). The former `frequency_base_comparison_plot` (which ran PROS-FB for every enabled response) and `pse_and_response_overlay_plot` no longer exist.
 
 ![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue, 2.4 to 3.6 m) crosses RB near AEF 0.1; FB 84 % (dotted red, 3.7 to 5.5 m) is the top curve, and the y axis extends to 5.5 m so every curve stays in view](images/visualization/pros_fb_comparison_r2p.png)
 
@@ -234,7 +236,7 @@ The example run is XC only, 300 life cycles of 50 years, full Poisson sampling.
 ax = sp.slope_armor_damage_plot(ax, ds_query, field_to_plot, lc_index)
 ```
 
-Cumulative armor damage `S` from `Resp.Timeseries.Default.<storm_type>.S`. `data_type` is forced to Timeseries.
+Cumulative armor damage `S` from `Resp.Timeseries.Default.<storm_type>.S`. `data_type` is forced to Timeseries. The armor damage fields are listed everywhere in one order: seaside without repairs, seaside with repairs, leeside without repairs, leeside with repairs.
 
 | `field_to_plot` | Draws |
 |---|---|

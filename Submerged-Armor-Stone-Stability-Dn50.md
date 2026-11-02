@@ -1,8 +1,8 @@
 # Submerged Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is still in the library, and this page is kept as reference; the ANN covers submerged crests itself.
+> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference; the ANN covers submerged crests itself.
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/submerged_stone_armor_stability.m`, formerly dispatched from `compute_structure_response.m` as a correction step applied after [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]].
+**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/submerged_stone_armor_stability.m`, formerly dispatched from `compute_structure_response.m` as a correction step applied after [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]].
 **Applied to:** `struc_type = 3` (Rubblemound). Was called for both the seaside and leeside Dn50 responses whenever the crest is submerged.
 **Enable flag:** formerly `config.compute_dn50_submerged`, now removed (it applied the correction only where `Rc < 0` — the emergent-crest Dn50 from the Melby/Van Gent equations is left unchanged elsewhere).
 

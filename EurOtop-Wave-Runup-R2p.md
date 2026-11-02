@@ -1,7 +1,7 @@
 # EurOtop Wave Run-up (R2%)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
-**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound). Not computed for Type 2 (Floodwall) — `calc_r2p` is forced to `0` for floodwalls inside `compute_structure_response.m`.
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
+**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound). Not computed for Type 2 (Floodwall) — `compute_r2p` is forced to `0` for floodwalls (registry structure-type rule applied in `compute_structure_response.m` and `finalize_config.m`).
 **Enable flag:** `config.compute_r2p`
 
 ## What it models

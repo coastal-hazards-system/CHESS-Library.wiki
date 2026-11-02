@@ -1,6 +1,6 @@
 # Overtopping Discharge Volume (Q_vol)
 
-**Source:** computed inline in `CHESS_Library/Structure_Reponses/compute_structure_response.m` (not a separate `Equations/` file) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
+**Source:** computed inline in `CHESS_Library/Structure_Responses/compute_structure_response.m` (not a separate `Equations/` file) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
 **Applies to:** all structure types, **Timeseries datasets only**. In every workflow (PROS `1`, DET `2`, LCS `3`) `Q_vol` is a running total of `q*dt` over the hourly Timeseries rows that restarts at 0 for each storm; a storm's volume is its last value. Peaks datasets (PROS-RB, DET, LCS) produce no `Q_vol` / `Q_vol_wave_ot` (they still get the rate `q`). `config.compute_q_vol` is forced to `0` when the run uses no Timeseries (`use_timeseries ~= 1`) and for PROS-FB (`4`), because a hazard curve cannot be integrated over time.
 **Enable flag:** `config.compute_q_vol`
 

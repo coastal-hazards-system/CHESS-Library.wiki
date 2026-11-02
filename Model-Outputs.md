@@ -1,6 +1,6 @@
 # Model Outputs
 
-Every output folder and file name comes from one function, `Setup/chess_paths.m`, so the library and the GUI write the same layout.
+Every output folder and file name comes from one function, `Setup/chess_paths.m`, so the library and the GUI write the same layout. The workflow folder and name come from the single workflow table `chess_workflows.m` (`Common/`). `chess_paths('parse', file_name)` reads a run file name (`<db>_<workflow>_config_file`, `_project_forcing`, `_project_responses` or `_sampling_seed`, with an optional `_prev` backup suffix) back into its storm database, workflow and file type.
 
 ## Folder layout
 
@@ -39,8 +39,8 @@ Every output folder and file name comes from one function, `Setup/chess_paths.m`
 
 | File | Written by | Holds |
 |---|---|---|
-| `<db>_raw_files.mat` | `call_chs_data_formater.m` | `CHS_Data`: every converted CHS storm file (data, attributes, headers, units) |
-| `<db>.mat` | `call_chs_data_formater.m` | `storm` (by storm type → data type → dataset), `prob_mass`, `db_info` |
+| `<db>_raw_files.mat` | `call_chs_data_formatter.m` | `CHS_Data`: every converted CHS storm file (data, attributes, headers, units) |
+| `<db>.mat` | `call_chs_data_formatter.m` | `storm` (by storm type → data type → dataset; Peaks rows `[SWL Hm0 Tp wDir peak date]`, Timeseries `[SWL Hm0 Tp wDir date dt]`, no storm duration), `prob_mass`, `db_info` |
 | `*_config_file.mat` | `call_environment_setup.m`, updated through the run | `config` and the PSE geometry (`structure`) |
 | `*_project_forcing.mat` | `call_chess_boundary_conditions.m` (once per run, at its last step) | `project_forcing`: replicates (PROS), life cycles (LCS) or storms (DET), complete (uncertainty and adjustments applied) |
 | `*_project_responses.mat` | `call_project_response.m` | `Resp`: responses, hazard curves or life-cycle summaries |
@@ -65,9 +65,29 @@ All workflows store two wave heights: `Hm0_offshore` (no depth limitation, used 
 |---|---|
 | PROS-RB / PROS-FB | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `storm_duration` (event length [days], one value per storm), `dt` (Timeseries only: row time step [days]), plus `storm_id` and `time` (one entry per storm, in the same row order; used by the Storm Event Viewer and Response Table): one cell per storm, each `[nSteps × 21]` (XC) or `[nSteps × 445]` (TC), one column per replicate with the z = 0 replicate in column 11 / 223 ([[CHESS PROS]]); plus `TC_Prob` for TC |
 | DET | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `storm_duration`, `dt` (Timeseries only), `storm_id`, `time`: one cell per storm, a single column. The DET `Resp` does not repeat these histories: read them here, same rows ([[CHESS DET]]) |
-| LCS | One matrix per life cycle: Peaks `[nEvents × 10]` (column 10 `storm_duration`), Timeseries `[nHours × 12]` (column 10 `dt`, 11 `step`, 12 `storm_duration`), columns named by `lcs_columns.m` ([[CHESS LCS]]) |
+| LCS | One matrix per life cycle: Peaks `[nEvents × 10]` (column 10 `storm_duration`), Timeseries `[nHours × 12]` (column 10 `dt`, 11 `step`, 12 `storm_duration`), columns named by `lcs_columns.m` (in `Common/`) ([[CHESS LCS]]) |
 
 There are no `SWL_no_rep`, `Hm0_no_rep` or `Tp_no_rep` fields: the deterministic PROS values are the z = 0 column. Results saved with the old layout (20/444 PROS columns, `Hm0`/`Hm0_DL` DET fields, 9/10-column LCS matrices) must be re-run. A cached project forcing without `storm_duration` (PROS/DET) or with 11-column LCS Timeseries life cycles is not reused: the next run rebuilds it.
+
+### Response names, labels and units
+
+The fields stored in `project_forcing` and in the responses file are the rows of the response registry (`Common/response_registry.m`, [[Model Architecture]]); labels, units and log scaling are read from it by `response_library_headers.m`. Registry order is the dropdown order of the GUI and the plots.
+
+| Group | Names (registry order) | Structure types |
+|---|---|---|
+| Forcing | `SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`, `h`, `Rc` | all |
+| Wave and runup | `Hm0t`, `R2p`, `R2p_SWL` | Levee, Rubblemound |
+| Armor stone | `Dn50`, `Dn50_Lee` | Rubblemound |
+| Pressure | `p1` | Floodwall |
+| Overtopping | `q`, `q_wave_ot`, `Q_vol`, `Q_vol_wave_ot` (`Q_vol*` for Timeseries only) | all |
+| Damaging depth | `DamDepthElev`, `DamDepth` | all |
+| Goda pressures | `p2dyn`, `p2sta`, `p2total`, `p3dyn`, `p3sta`, `p3total`, `pu` | Floodwall |
+| Nappe flow | `X_low`, `X_up`, `X_c_surge`, `Bx`, `theta_low`, `theta_up`, `theta_center`, `Bjet`, `Vjet`, `Fjet` | Floodwall |
+| Armor damage (Timeseries, Rubblemound) | `S_seaside_no_repairs`, `S_seaside_with_repairs`, `S_leeside_no_repairs`, `S_leeside_with_repairs`, `Smax`, `LSmax` | Rubblemound |
+
+Axis labels use LaTeX and write the unit as `[unit]`, with no space after the bracket: `SWL [m, IGLD85]`, `$P_1$ [Pa]`, `q [$m^3$/s per m]`. The base unit is SI; the GUI converts for display. Units by group: m for lengths and elevations, s for `Tp`, Pa for pressures, `$m^3$/s per m` for `q` and `q_wave_ot`, `$m^3$ per m` for `Q_vol` and `Q_vol_wave_ot`, deg for the `theta_*` angles, m/s for `Vjet`, N/m for `Fjet`, none for the damage measures. The Goda components are labelled `$P_2$ (Dynamic)`, `(Static)`, `(Total)` and `$P_3$ (Dynamic)`, `(Static)`, `(Total)`; `pu` is `$P_u$`.
+
+`q_overflow` and `Q_vol_overflow` are **not outputs**. `q_overflow` is an internal term of the EurOtop discharge (`q = q_wave_ot + q_overflow`, [[EurOtop Overtopping Discharge q]]); only `q` and `q_wave_ot` are stored. Storm database columns and id columns (`storm_id`, `time`) are not registry rows either.
 
 ### Storm database details (`db_info`)
 

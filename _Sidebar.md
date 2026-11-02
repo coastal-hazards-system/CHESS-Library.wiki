@@ -17,6 +17,9 @@
 - [CHESS LCS](CHESS-LCS)
 - [CHESS DET](CHESS-DET)
 
+### Tools
+- [NOAA CO-OPS Water Levels](NOAA-CO-OPS-Water-Levels)
+
 ### Results
 - [Visualization (CHESSPlots)](Visualization)
 
@@ -28,7 +31,6 @@
 - [Wave Run-up (R2%)](EurOtop-Wave-Runup-R2p)
 - [Overtopping Discharge (q)](EurOtop-Overtopping-Discharge-q)
 - [Overtopping Volume (Q_vol)](EurOtop-Overtopping-Discharge-Volume-Q-vol)
-- [Overtopping Damage Classification](Overtopping-Damage-Classification)
 - [Run-up Exceedance (z1%)](Wave-Runup-Exceedance-z1p)
 - [Crest Velocity Exceedance (u1%)](Crest-Velocity-Exceedance-u1p)
 

@@ -1,6 +1,6 @@
 # Damaging Depth
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/damaging_depth.m` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `goda_Hmax.m`. Called from `compute_structure_response.m`.
+**Source:** `CHESS_Library/Structure_Responses/Equations/damaging_depth.m` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `goda_Hmax.m`. Called from `compute_structure_response.m`.
 **Applies to:** All structure types.
 **Enable flag:** `config.compute_damaging_depth`
 
@@ -24,7 +24,7 @@ Damaging depth is the height of the water column from the offshore bed up to the
 ## The equations
 
 ```
-Hc           = goda_Hmax(Hm0, Ts, 1.6, h, hb, B, tanα_berm, tanα_offshore)   (Ts = Tp, narrow spectrum)
+Hc           = goda_Hmax(Hm0, Ts, 1.6, h, d, B, tanα_berm, tanα_offshore, g)   (Ts = Tp, narrow spectrum)
 DamDepthElev = SWL + 0.7 · Ks · Hc
 DamDepth     = max( DamDepthElev − offshore_elevation , 0 )                  (NaN kept)
 ```

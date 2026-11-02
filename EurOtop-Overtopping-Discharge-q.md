@@ -1,8 +1,8 @@
 # EurOtop Overtopping Discharge (q)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
 **Applies to:** All structure types — `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), each with a different sub-formula.
-**Enable flag:** `config.compute_q` (forced to `1` at runtime whenever `config.compute_nappe = 1`, since the nappe response needs a discharge rate to work with — see [[Floodwall Nappe Flow Response]])
+**Enable flag:** `config.compute_q` (forced to `1` at runtime whenever `config.compute_nappe = 1` or `config.compute_q_vol = 1`, since the nappe response and the volume both need a discharge rate to work with — see [[Floodwall Nappe Flow Response]])
 
 ## What it models
 
@@ -16,7 +16,7 @@ The mean overtopping discharge rate per unit crest length (`q`) quantifies the a
 - **Rough, permeable mounds overtop less.** For rubble mounds the roughness factor in the overtopping formula is `γf_orBB`: 0.6 for a permeable core (`cem_P > 0.1`), 1 for an impermeable one, blended towards 1 for surging waves (5 < ξ < 10). The roughness input `roughness_ifactor` does not enter the rubble mound overtopping rate outside that ξ range.
 - **Very small rates are zero.** `q_wave < 10⁻⁶ m³/s per m` is set to 0.
 - **No waves.** With `Hm0 = 0`, `q` is NaN unless the crest is overflowing, where `q = q_overflow`.
-- **What `q` means.** A mean rate over the sea state: individual waves deliver far larger volumes in a few seconds. [[Overtopping Damage Classification]] translates `q` into hazard levels.
+- **What `q` means.** A mean rate over the sea state: individual waves deliver far larger volumes in a few seconds.
 
 ## Conceptual diagram
 
@@ -86,7 +86,11 @@ Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherev
 
 ## Output units
 
-`q` is in **m³/s per m** of crest. The EurOtop formulas (`√(g·Hm0³)·coefficient`) give SI units directly and no conversion is applied anywhere downstream: the hazard curve labels use m³/s per m (`response_library_headers.m`), and [[Floodwall Nappe Flow Response]] uses `q` as m³/s per m. The `[cm./s./m]` in the `Eurotop_r2p_q_Final.m` header docstring is out of date.
+`q` is in **m³/s per m** of crest. The EurOtop formulas (`√(g·Hm0³)·coefficient`) give SI units directly and no conversion is applied anywhere downstream: the hazard curve labels use m³/s per m (`response_library_headers.m`, which reads the label and unit from the response registry, [[Model Architecture]]; the axis label reads `q [$m^3$/s per m]`), and [[Floodwall Nappe Flow Response]] uses `q` as m³/s per m. The `[cm./s./m]` in the `Eurotop_r2p_q_Final.m` header docstring is out of date.
+
+## Stored outputs
+
+Only `q` (total) and `q_wave_ot` (wave overtopping only, `q_wave` above) are stored responses. `q_overflow` is an internal term of `Eurotop_r2p_q_Final.m` (`q = q_wave_ot + q_overflow`): it is not a response, has no label, hazard curve or plot, and `response_library_headers('q_overflow')` returns the `'nan'` defaults. The same holds for the volume overflow term, `Q_vol_overflow`: only `Q_vol` and `Q_vol_wave_ot` are stored ([[EurOtop Overtopping Discharge Volume Q vol]]).
 
 ## References
 

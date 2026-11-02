@@ -1,7 +1,7 @@
 # CHESS: DET Workflow
 
 **Workflow selector:** `config.workflow = 2` (Deterministic). It replaces the former EVA alias.
-**Main functions:** `chess_det_formater.m` (forcing), `Structure_Reponses/Deterministic/chess_det.m` (responses).
+**Main functions:** `chess_det_formatter.m` (forcing), `Structure_Responses/DET/chess_det.m` (responses).
 
 ## What question DET answers
 
@@ -20,7 +20,7 @@ DET runs the same boundary-condition pipeline as the other workflows (`call_ches
 
 | Step | DET behaviour |
 |---|---|
-| Build | `chess_det_formater.m`: every storm once, with its storm ID and time |
+| Build | `chess_det_formatter.m`: every storm once, with its storm ID and time |
 | Uncertainty | None: the uncertainty step does nothing for DET. The manual uncertainty prompts are skipped and missing values set to 0. Bias prompts are unchanged |
 | Adjustments | As configured: sea level rise, random tides, depth limitation, dry toe. Depth limitation and the dry toe set `Hm0_toe`; `Hm0_offshore` keeps the database value ([[Model Conventions]]) |
 | Responses | `chess_det.m`: `compute_structure_response.m` on the adjusted forcing |

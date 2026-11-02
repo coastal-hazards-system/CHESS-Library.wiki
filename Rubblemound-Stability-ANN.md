@@ -1,6 +1,6 @@
 # Rubblemound Stability ANN (Dn50, Dn50_Lee)
 
-**Source:** `CHESS_Library/Structure_Reponses/ANN/ann_rubblemound_stability.m`, called once per forcing cell from `compute_structure_response.m`. Weights: `ann_weights_Ns_component_GS_seaside_full_data_screened_SS.mat` (seaside) and `..._LS.mat` (leeside), in the same folder.
+**Source:** `CHESS_Library/Structure_Responses/ANN/ann_rubblemound_stability.m`, called once per forcing cell from `compute_structure_response.m`. Weights: `ann_weights_Ns_component_GS_seaside_full_data_screened_SS.mat` (seaside) and `..._LS.mat` (leeside), in the same folder.
 **Applies to:** `struc_type = 3` (Rubblemound) only, in every workflow: PROS-RB, DET, LCS and PROS-FB.
 **Enable flags:** `config.compute_dn50_seaside` (→ `Resp.Dn50`), `config.compute_dn50_leeside` (→ `Resp.Dn50_Lee`). The number of waves uses the forcing `storm_duration` (the event length), set when the forcing is built from `config.storm_duration` or, with `config.compute_storm_duration = 1`, from each Timeseries storm's SWL hydrograph ([below](#storm-duration-compute_storm_duration)).
 
@@ -127,7 +127,7 @@ With `compute_storm_duration = 1`, the duration is computed by `estimate_storm_d
 
 Where it is computed:
 
-- **PROS-RB and DET Timeseries:** by the forcing formatters (`chess_pros_formater`, `chess_det_formater`), one value per storm, stored as `project_forcing.storm_duration` (one cell per storm, the value repeated on every row). A PROS-RB storm has the same duration in every replicate. The PROS Storm Event Viewer recompute reads the stored value.
+- **PROS-RB and DET Timeseries:** by the forcing formatters (`chess_pros_formatter`, `chess_det_formatter`), one value per storm, stored as `project_forcing.storm_duration` (one cell per storm, the value repeated on every row). A PROS-RB storm has the same duration in every replicate. The PROS Storm Event Viewer recompute reads the stored value.
 - **LCS Timeseries:** by `chess_lcs` when the life cycles are built, once per sampled storm ID, and written to life-cycle column 12 (`storm_duration`) on every row of the storm, so a storm has the same duration in every life cycle it appears in ([[CHESS LCS]]).
 - **Peaks** (one row per storm) and **PROS-FB** always use `config.storm_duration`.
 

@@ -155,11 +155,11 @@ A row is written from the run's config by `sim_row_from_config`, both on a succe
 | `db_info` | Storm database details ([Model Outputs](Model-Outputs#storm-database-details-db_info)) |
 | `sp_coords`, `sp_ids` | Savepoint coordinates and IDs |
 | `create_wlp`, `create_whp` | WLP / WHP peaks built |
-| `storm_duration`, `gravity_constant` | Build settings |
+| `gravity_constant` | Build setting |
 | `db_created` | Creation flag |
 | `layout` | Storm types, data types and match types, with counts ([Layout](#layout)) |
 
-**Static helpers on a record** (`CHSStormDBImportUI`): `get_db_info(rec)` (the record's `db_info`; an error asking to re-import when it has none), `get_savepoint_id(rec)` (ADCIRC savepoint ID, `[]` if unknown), `get_model_uncertainty(rec, 'swl'|'hm0', 'relative'|'absolute'|'combined')`, `empty_records()` and `storm_layout(storm)`.
+**Static helpers on a record** (`CHSStormDBImportUI`): `get_db_info(rec)` (the record's `db_info`; an error asking to re-import when it has none), `get_savepoint_id(rec)` (ADCIRC savepoint ID, `[]` if unknown), `empty_records()` and `storm_layout(storm)`.
 
 A re-import or overwrite always opens a **new** wizard; the project keeps only the record it returns. A stored record is never turned back into a wizard.
 
@@ -199,12 +199,10 @@ There are no event IDs. The Run tab storm type and data type lists and the resul
 | `add_project_field(field, item, pse, alt, dtype)` | Appends `item` at PSE (`'pse'`) or alternative (`'alt'`) level |
 | `set_project_field(field, item, pse, alt, dtype)` | Sets a value at project (`'proj'`), storm DB (`'db'`, `pse` holds the DB name), PSE or alternative level |
 | `get_project_field(field, pse, alt, dtype)` | Reads at the same levels; returns `[]` when the item is not found |
-| `delete_project_field(field, pse, alt, dtype)` | Deletes at project, PSE or alternative level |
 | `leftover = remove_pse(pse, delete_files = false)` | Removes a PSE from every per-PSE field, keeping them aligned. With `delete_files`, its folder `PSE\<pse>` is deleted first (`delete_folder`), so a failed deletion leaves the project unchanged; `leftover` is a folder that was moved aside but not fully deleted (`''` if none) |
 | `leftover = remove_alternative(pse, alt, delete_files = false)` | Removes an alternative from every per-alternative field; removes the PSE if it was the last one or the alternative is a multi-line stage 1 (`remove_pse`; a stage 2 is dropped from `multiline`). With `delete_files`, its folder `PSE\<pse>\<alt>` (the PSE folder for a last alternative) is deleted first, as for `remove_pse` |
 | `copy_pse(pse_name, new_name)` | Appends a copy of a PSE as `new_name` (end of `pse_list`): its alternatives (same names), `pse_tables`, `pse_geometry` and `multiline` entry. No simulation rows and nothing on disk. Clears the working indices. The caller checks `new_name` (`name_problem`); an unknown PSE raises `CHESS:copyPseMissing`. In the app, `chessController.copy_pse` checks the name and the run refusal, then selects the copy and saves the project |
 | `sync_alt_fields()` | Sizes `sims` to match `alternative_list` (alternatives without an entry get no rows) |
-| `reset_project()` | Clears the PSE, alternative, table, geometry and registry lists and `multiline` |
 
 **Simulations (registry)**
 
@@ -240,7 +238,7 @@ The link between the stages is the `multiline` property; names are the only key.
 | `suffix = stage_suffix(stage)` *(static)* | `'_stage_1'`, `'_stage_2'`, or `''` for stage 0 |
 | `msg = stage_name_problem(new_name, stage)` *(static)* | `''` when the name keeps its stage suffix (and is more than the suffix), else a short message |
 
-`remove_pse` and `reset_project` drop the PSE's entry. `rename` keeps the entry in step with PSE and alternative renames, refuses a multi-line alternative name without its suffix (`CHESS:renameInvalid`), and, for a renamed stage 1, rewrites `config.multiline.stage1_alt` in its stage 2 run configs ([[config_reference]]).
+`remove_pse` drops the PSE's entry. `rename` keeps the entry in step with PSE and alternative renames, refuses a multi-line alternative name without its suffix (`CHESS:renameInvalid`), and, for a renamed stage 1, rewrites `config.multiline.stage1_alt` in its stage 2 run configs ([[config_reference]]).
 
 **Storm databases**
 
@@ -280,7 +278,7 @@ The link between the stages is the `multiline` property; names are the only key.
 |---|---|
 | `msg = name_problem(new_name, sibling_names, current_name, parent_dir)` | `''` when `new_name` is a valid new name, else a short message for the dialog. The wizards pass `current_name = ''`. Optional `parent_dir`: a folder or file of that name there is a clash too, except for a case-only change |
 | `msg = db_name_problem(name)` | Storm DB name: the `name_problem` rules, plus the name must not end with `_raw_files` (it would collide with `<db>_raw_files.mat`). A clash with an existing database is not a problem here (it is an overwrite, confirmed at import) |
-| `msg = chs_dependencies_problem(chs_dir, region)` | `''` when `chs_dir` is a valid `CHS_Dependencies` folder that holds `region`, else the message shown to the user |
+| `msg = chs_dependencies_problem(chs_dir, region)` | `''` when `chs_dir` is a valid `CHS_Dependencies` folder that holds the `region`'s study grid and both bias and uncertainty files (found by `chs_dependency_files`), else the message shown to the user |
 
 **File helpers** *(static)*
 
@@ -337,11 +335,11 @@ In the app, `rename_tree_node` (Project Tree right-click) runs the dialog with `
 `export_archive(zip_file)` writes the archive with `java.util.zip`. Nothing is copied into the project folder.
 
 - The archive always holds the project folder as `<name>/...`, without the session lock file `.chess_lock`.
-- If the project has a region (`project_region`) and `chs_dependencies` is a valid folder for it, the archive also holds `<name>/CHS_Dependencies/` with only that region's files:
-  - `Grid_Files/<region>/`
-  - `Bias_and_Uncertainty/<region>/`
-  - `Probability_Masses/<region>/`, when it exists (Great Lakes studies have none)
-  - `Probability_Masses/*.mat`, the shared files at the top of `Probability_Masses`
+- If the project has a region (`project_region`) and `chs_dependencies` is a valid folder for it, the archive also holds `<name>/CHS_Dependencies/` with only the files CHESS reads for that region, as listed by the CHS dependency registry (`chs_dependency_files`, [[config_reference]]), not whole folders:
+  - `Grid_Files/<region>/`: the study grid (and, for CHS-LA, the savepoint node map)
+  - `Bias_and_Uncertainty/<region>/`: the water level and wave height bias and uncertainty files
+  - `Probability_Masses/<region>/`: the TC discrete storm weights and storm parameters, when the region has them (Great Lakes studies have none)
+  - `Probability_Masses/*.mat`: the shared coastal reference locations and storm recurrence rate files, when present
 - If `chs_dependencies` already is the project's own bundled folder, it goes in as part of the project folder.
 - A `CHS_Dependencies` subfolder left in the project while `chs_dependencies` points elsewhere is replaced by the region subset from the current folder.
 - With no region, or no valid folder, the archive holds the project folder only, and the returned note says so.
@@ -372,7 +370,7 @@ The project's **region** is `project_region()`: the CHS study of its storm datab
 | CHS data from another region | Rejected by the import wizard |
 | Last CHS storm database removed (or overwritten by a `Custom_Modeling` one) | `chs_dependencies` is cleared and the folder is free again |
 
-`chs_dependencies_problem(chs_dir, region)` defines a valid folder. `chs_dir` must contain `Bias_and_Uncertainty`, `Grid_Files` and `Probability_Masses`. For a non-empty `region`, it must also contain `Grid_Files\<region>` and `Bias_and_Uncertainty\<region>`. `Probability_Masses\<region>` is not required, because Great Lakes studies have none.
+`chs_dependencies_problem(chs_dir, region)` defines a valid folder, from the files found by the CHS dependency registry (`chs_dependency_files`). `chs_dir` must contain `Bias_and_Uncertainty`, `Grid_Files` and `Probability_Masses`. For a non-empty `region`, it must also hold the region's study grid file and both bias and uncertainty files. The TC probability mass files are not required, because Great Lakes studies have none.
 
 The app passes `chs_dependencies` and `project_region()` to `CHSStormDBImportUI` when it opens the import wizard.
 

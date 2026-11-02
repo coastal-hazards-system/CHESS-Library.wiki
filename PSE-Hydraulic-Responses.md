@@ -28,7 +28,6 @@ How high waves run up the face and how much water passes the crest.
 - [[EurOtop Wave Runup R2p]]: run-up exceeded by 2% of waves.
 - [[EurOtop Overtopping Discharge q]]: mean overtopping rate, including weir overflow when the crest is submerged.
 - [[EurOtop Overtopping Discharge Volume Q vol]]: overtopping volume over the storm hydrograph.
-- [[Overtopping Damage Classification]]: what a given `q` means for vehicles, people, buildings and structures (CEM Table VI-5-6).
 - Helpers used by the leeside armor equations: [[Wave Runup Exceedance z1p]], [[Crest Velocity Exceedance u1p]].
 
 ### Transmission
@@ -44,7 +43,7 @@ Forces on and behind vertical walls.
 Stone size needed for a design damage level.
 - [[Rubblemound Stability ANN]]: seaside and leeside `Dn50` from component-stability neural networks, in every workflow (emergent, low and submerged crests).
 
-Retired equations, kept in the library but no longer called (reference only):
+Retired equations, kept in `Structure_Responses/Equations/Retired/` (off the MATLAB path, no longer called; reference only):
 - [[Melby Seaside Armor Stone Stability Dn50]]: seaside armor (momentum flux). Its load model is still used by the LCS seaside damage progression.
 - [[Van Gent Leeside Armor Stone Stability Dn50]]: rear-side armor under overtopping. Its load model is still used by the LCS leeside damage progression.
 - [[Submerged Armor Stone Stability Dn50]]: correction when the crest is submerged.

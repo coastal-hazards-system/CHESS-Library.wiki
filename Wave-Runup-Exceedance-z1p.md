@@ -1,6 +1,6 @@
 # 1%-Exceedance Wave Run-up (z1%)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/z1p_calc.m`, called from `ann_rubblemound_stability.m` ([[Rubblemound Stability ANN]]: the leeside no-overtopping cut-off), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/z1p_calc.m`, called from `ann_rubblemound_stability.m` ([[Rubblemound Stability ANN]]: the leeside no-overtopping cut-off), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not a response of its own in `compute_structure_response.m`. (`van_gent_Dn50_leeside_stability.m` also calls it, but that function is no longer called.)
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the ANN leeside cut-off, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 

@@ -352,8 +352,8 @@ The wizard checks the file names (one ADCIRC and one wave file per storm type an
 
 | Field | Content |
 |---|---|
-| Region | The regions found in `CHS_Dependencies\Grid_Files`, plus `Custom_Modeling`. Preset from a `CHS-…` part of the file name |
-| Savepoint ID | A positive integer. Preset from an `SP<n>` part of the file name. For `Custom_Modeling`, blank means 1 |
+| Region | The regions of the `CHS_Dependencies` folder that have a study grid and both bias and uncertainty files, plus `Custom_Modeling`. Preset from a `CHS-…` part of the file name |
+| Savepoint ID | A positive integer. Preset from the first part of the file name that is exactly `SP<n>` (`storm_mat_name_parts.m`, the same rule as the library). For `Custom_Modeling`, blank means 1 |
 | SWL / Hm0 absolute (Ua, m) and relative (Ur, –) uncertainty | `Custom_Modeling` only; non-negative numbers |
 
 A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Modeling` uses the values entered, with no model bias and no study grid. The WLP/WHP check boxes are disabled and show the datasets the file already contains. **Enter** presses **OK** and **Esc** cancels.
@@ -363,7 +363,7 @@ A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Mod
 3. **Optional Storm DB:** **Create WHP Storm DB** and **Create WLP Storm DB** (wave height or water level priority peaks). They are enabled only when the chosen CHS `.zip` or `CHS_Data` `.mat` has both Peaks and Timeseries files. Otherwise they are unticked and disabled, with the tooltip "Requires Peaks and Timeseries files". For a storm + prob_mass `.mat` they are disabled and show which datasets the file already holds. The default peaks always come from the Peaks files: no peaks dataset (default, WLP or WHP) can be built from Timeseries alone.
 4. **Storm DB Name.** Checked as you type, with a lamp and a one-line message; no dialog opens here. It follows the same rules as **Rename** ([Renaming](#renaming)) and must not end with `_raw_files` (it would collide with another database's `<name>_raw_files.mat`). Red is invalid. Yellow means the name is taken, by a storm database of the project or by `<name>.mat` / `<name>_raw_files.mat` files in `Event_Database` (ignoring case): you will be asked to overwrite it at import ([Name clashes](#name-clashes)). **Create Storm DB** and **Import to Project** stay disabled while the name is red.
 5. **Vertical offset** (`<study datum> To <project datum> Vertical Offset:`). **Disabled** and fixed at 0, with the tooltip "Not available yet: requires a project datum". No storm database gets a water level shift.
-6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. The database stores a placeholder storm duration of 1 hour on its Peaks; every run replaces it with the run's `storm_duration` (or reads `storm_duration` directly), so the placeholder never reaches the results.
+6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. A tropical (TC) database needs the region's TC statistics files in `CHS_Dependencies`; without them an error dialog explains what is missing and no database is created. The database holds no storm duration: Peaks rows are `[SWL Hm0 Tp wDir peak date]`, and every run attaches its own `storm_duration` when the forcing is built ([[config_reference]]). The wizard and the library script build the database with the same code (`build_storm_database.m`), so the same input gives the same database.
 7. **Plot Controls** let you browse the new database: storm type, data type, match type, field to plot (water level, Hm0, peak period) and, for Timeseries, the storm ID. Peaks are plotted per event; a Timeseries storm is plotted against its time steps. The eye and table buttons open the plot and the table in their own windows.
 8. Press **Import to Project**. This is the only point where files under `Event_Database` change: the staged files are moved to `<name>.mat` and `<name>_raw_files.mat` (a storm + prob_mass `.mat` import has no raw file, and an old `<name>_raw_files.mat` is removed). If a move fails, everything is put back and the error is shown.
 
@@ -375,7 +375,7 @@ The new database is shown in the Storm DB Viewer and the project is saved. The p
 
 While a CHS `.zip` is imported, a progress bar inside the wizard shows the unzip, each `.h5` file as it is converted ("Converting CHS .h5 files (2 of 4): ..."), and the writing of the raw file. **Cancel** stops the import between files; the wizard then reports "Import cancelled." The unzip goes to a temporary folder that is removed on every exit.
 
-Building the database shows a second progress bar, "Storm Database Creation Progress" (TC regional statistics, matching surge and waves per storm type, adjusting hydrograph peaks when both Peaks and Timeseries are present, writing). It has no Cancel.
+Building the database shows a second progress bar, "Storm Database Creation Progress" (TC regional statistics, matching surge and waves per storm type, adjusting hydrograph peaks when both Peaks and Timeseries are present, writing). **Cancel** stops the build between steps; the wizard then shows "Storm database creation cancelled." and no database is created. Any other failure shows the error dialog "Could not create the storm database: ..." with the reason, and no database is created.
 
 ### Name clashes
 
@@ -456,15 +456,15 @@ A storm database built with an older CHESS version has no database details (`db_
 
 ## Tides (NOAA predictions)
 
-**Project Management → Add Project Element → Tides** opens the **NOAA Tide Predictions** window, which downloads one year of hourly NOAA tidal predictions. Use it when you want random tides added to the storm water levels.
+**Project Management → Add Project Element → Tides** opens the **NOAA Tide Predictions** window, which downloads one year of hourly NOAA tidal predictions (`create_tide_file.m`, [[NOAA CO-OPS Water Levels]]). Use it when you want random tides added to the storm water levels.
 
-![NOAA tidal prediction window: station, vertical datum, start date, output file and Get Data](images/gui/07_tides.png)
+![NOAA tidal prediction window: Filter by (State / territory, NY - New York), station, vertical datum, one-year date range, output file and Get Data](images/gui/07_tides.png)
 
-1. **Station ID.** The list of NOAA harmonic prediction stations is downloaded when the window opens (this needs an internet connection), shown as `<state> - <name> (<id>)`.
-2. **Vertical Datum.** The datums available at that station. `MSL` is preselected when available; switching stations keeps the datum when the new station has it.
-3. **Start Date.** Defaults to 1 January of the current year. The end date is set for you to one year minus one day later.
+1. **Filter by and Station.** The list of NOAA harmonic (`R`) prediction stations is downloaded when the window opens (this needs an internet connection), shown as `<state> - <name> (<id>)`, sorted by state then name. Stations outside US states and territories are listed last as `Other - <name> (<id>)`. Subordinate stations are not offered. **Filter by** narrows the list: **All stations**, or **State / territory**, whose second dropdown lists each state or territory with its station count (for example `NY - New York (61 stations)`) and **Other (outside US states)** last. A counter shows how many stations are listed (for example `61 of 1260 stations`).
+2. **Vertical Datum.** The datums NOAA lists for the selected station, with their values in meters. `MSL` is preselected when available; switching stations keeps the datum when the new station has it.
+3. **Start Date.** Defaults to 1 January of the current year. The end date is set for you to one year minus one day later (UTC).
 4. **Output File.** Defaults to `<station>_<datum>_<start year>.csv`. A name you type is kept.
-5. Press **Get Data**. The bar shows the download progress.
+5. Press **Get Data**. The bar shows the download progress. A failed request is shown in a message box with NOAA's text.
 
 The file is saved in `<project>\Tides\`. If it already exists, the window asks before overwriting. On success the window closes, the file is added to the project and it appears in the Run tab's **Tide File** list.
 
@@ -606,6 +606,7 @@ The **Plot Type** list holds only the plots that apply to the loaded run:
 | Plot type | Workflows | Data types | Also needs | Library method |
 |---|---|---|---|---|
 | Hazard Curve | PROS-RB, PROS-FB | Peaks, Timeseries | | `hc_plot` |
+| Hazard Curve: RB vs Frequency-Based | PROS-RB | Peaks, Timeseries | Forcing hazard curves saved (`pros_compute_forcing_HC = 1`) | `frequency_based_comparison_plot` |
 | Response vs Forcing | Deterministic | Peaks, Timeseries | | `response_vs_forcing_plot` |
 | Response Table | all | Peaks, Timeseries | | `response_table` (own window) |
 | Peaks vs Timeseries | Deterministic | Peaks | Timeseries results too | `peaks_vs_timeseries_plot` |
@@ -628,6 +629,7 @@ Pick the **Plot Type** first; the dropdowns below it follow: **Data Type** → *
 | Plot type | Field To Plot | Last dropdown |
 |---|---|---|
 | Hazard Curve | The fitted curves (responses, and the forcing curves `SWL`, `Tp`, `Hm0_offshore`, `Hm0_toe` when computed) | **Add Events:** `Off`, `Run Sample`, `Storm Values` for curves built in the PROS-RB step (in a PROS-FB run: the four forcing curves). CC and responses computed by PROS-FB: `Off` only, disabled |
+| Hazard Curve: RB vs Frequency-Based | The responses of the loaded hazard curves that have a frequency-based curve (fitted by PROS-RB and computed for Peaks: not `Q_vol` or `Q_vol_wave_ot`). `CC` entries are offered when they hold the combined forcing curves | – |
 | Response vs Forcing | **Y Axis:** forcing (SWL, Hm0_offshore, Hm0_toe, Tp, h, Rc) and responses | **X Axis:** same list. Colour: [Plot options](#plot-options) |
 | Response Table | (columns are picked in its window) | – (selectors are in the table window, see [Storm Event Viewer and Response Table](#storm-event-viewer-and-response-table)) |
 | Peaks vs Timeseries | Forcing and responses | – |
@@ -644,6 +646,15 @@ The **Add Events** overlays (Run Sample: the fitted sample, every replicate exce
 
 The Storm Event Viewer and Response Table list the storm types present in the saved results (`CC` is not offered for PROS), and damage plots list only storm types whose results hold armor damage. When no storm type has data for the plot, the storm type shows `-` and the axes read "No storm type with data for this plot". A plot the library cannot draw for the selection shows "Plot not available for this selection" and the library message. Overtopping volumes (`Q_vol`, `Q_vol_wave_ot`) are offered only when the Data Type is Timeseries: with Peaks they are left out of Field To Plot and of the Response vs Forcing X Axis, since Peaks runs do not compute them.
 
+### Hazard Curve: RB vs Frequency-Based
+
+This plot type compares the response-based (RB) hazard curve of the run with the frequency-based (FB) curve of the same response ([[Visualization]], [[CHESS PROS]]).
+
+- **When it appears.** Only for a loaded PROS-RB run whose hazard curves hold the four forcing curves (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), that is, a run made with `pros_compute_forcing_HC = 1`. Otherwise the plot type is not in the list. PROS-FB results do not offer it.
+- **Plot.** The RB best estimate and confidence levels (solid and dashed) with the FB best estimate and confidence levels as dotted lines. When no response of the selected storm type has an FB curve, the axes read "No response with a frequency-based curve for this storm type".
+- **Table.** AEP/AEF, the RB best estimate and confidence limits, then the FB best estimate and confidence limits ([Results table](#results-table)).
+- **Cost.** The FB curve of a response is a Monte Carlo of 10,000 draws. It is computed once per response when first selected, with a "Frequency-Based Curve" busy dialog, and kept until the results are reloaded, so selecting the same response again, or changing the table or plot options, does not recompute it. Only the selected response is computed.
+
 ### Results table
 
 The table under the plot holds the plotted values for these plot types (it is empty for the others):
@@ -651,6 +662,7 @@ The table under the plot holds the plotted values for these plot types (it is em
 | Plot type | Columns |
 |---|---|
 | Hazard Curve | `AEP` or `AEF [1/yr]`, then `BE` (best estimate) and one column per confidence level |
+| Hazard Curve: RB vs Frequency-Based | `AEP` or `AEF [1/yr]`, then the RB columns (`RB BE`, `RB CL<n>` per confidence level), then the FB columns (`FB BE`, `FB CL<n>`). One row per AEP/AEF of either curve; a curve with no value at a row shows NaN |
 | Response vs Forcing | Storm ID, X axis field, Y axis field, colour field (Timeseries: storm maxima) |
 | Peaks vs Timeseries | Storm ID, Peaks value, Timeseries value (storms in both) |
 | Annual Response Distribution | Sim Year, then one column per bin |
@@ -819,7 +831,7 @@ Rename is not available while a run is in progress. The steps behind it are in [
 **Project Management → Import/Export Project → Export Project** asks for a file name (default `CHESS_project_<name>_archive.zip`), saves the project and writes the archive:
 
 - The archive always holds the project folder as `<project>/...`, without the session lock file `.chess_lock`. The project folder itself is not changed.
-- When the project has a CHS region and a valid `CHS_Dependencies` folder, the archive also holds `<project>/CHS_Dependencies/` with only that region's files: `Grid_Files/<region>`, `Bias_and_Uncertainty/<region>`, `Probability_Masses/<region>` when present, plus the shared `Probability_Masses/*.mat`.
+- When the project has a CHS region and a valid `CHS_Dependencies` folder, the archive also holds `<project>/CHS_Dependencies/` with only the CHS_Dependencies files CHESS reads for that region: the study grid (and, for CHS-LA, the savepoint node map) in `Grid_Files/<region>`, the bias and uncertainty files in `Bias_and_Uncertainty/<region>`, the TC files in `Probability_Masses/<region>` when the region has them, plus the shared coastal reference location and storm recurrence rate files in `Probability_Masses`.
 
 The Run tab status bar reports the result:
 
@@ -866,7 +878,7 @@ The app saves the project file after creating or importing a project, adding or 
 
 - **Placement.** Dialogs and sub-windows (wizards, confirmations, the tides window) open centred on the window they belong to and are kept on that window's monitor. Dialogs raised by a wizard centre on the wizard.
 - **Keys.** In the app's message, choice, confirmation, pick-from-list and rename dialogs, the last button is the default (bold): **Enter** presses it (when it is enabled), and **Esc** or the window's close button cancels. The Plot Options and Storm Database Details dialogs work the same way: **OK** is bold, **Enter** presses it while it is enabled, and **Esc** cancels.
-- **Progress.** The storm database import shows its progress inside the import wizard ([Progress and cancel](#progress-and-cancel)), and a run shows its progress over the CHESS window ([Running](#running)). For script users, the library converter takes the same hook: `call_chs_h5_converter(files, print_progress, progress_fcn)` calls the optional `progress_fcn(jj, n, file_name)` before each file; without it, progress is printed to the command window.
+- **Progress.** The storm database import shows its progress inside the import wizard ([Progress and cancel](#progress-and-cancel)), and a run shows its progress over the CHESS window ([Running](#running)). For script users, the library converter takes the same hook: `convert_chs_zip(chs_zip, h5_names, print_progress, progress_fcn)` (which unzips to a temporary folder and calls `call_chs_h5_converter`) calls the optional `progress_fcn(jj, n, file_name)` before each file; without it, progress is printed to the command window. `build_storm_database(CHS_Data, options)` takes an optional `options.progress_fcn(fraction, message)` that the wizard uses for the second bar.
 
 ## Notes
 

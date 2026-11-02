@@ -16,7 +16,7 @@ The dispatcher reads two wave heights from the forcing: `Hm0_toe` (depth limited
 | Page | Response | Applies to (`struc_type`) | Enable flag |
 |---|---|---|---|
 | [[EurOtop Wave Runup R2p]] | 2% wave run-up height (R2%) | 1 (Levee), 3 (Rubblemound) | `config.compute_r2p` |
-| [[EurOtop Overtopping Discharge q]] | Mean overtopping discharge rate per unit crest length | 1, 2 (Floodwall), 3 | `config.compute_q` (also forced on by `compute_nappe`) |
+| [[EurOtop Overtopping Discharge q]] | Mean overtopping discharge rate per unit crest length | 1, 2 (Floodwall), 3 | `config.compute_q` (also forced on by `compute_nappe` and `compute_q_vol`) |
 | [[EurOtop Overtopping Discharge Volume Q vol]] | Running total of overtopping volume per unit crest length, restarting at 0 for each storm | 1, 2, 3 (Timeseries only; running total per storm; off for Peaks and in PROS-FB) | `config.compute_q_vol` |
 | [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] | Wave-induced hydrodynamic/hydrostatic pressure distribution on a vertical wall (P1, P2, P3) and uplift (Pu) | 2 (Floodwall) | `config.compute_p1`, `config.compute_p2_p3` |
 | [[Floodwall Nappe Flow Response]] | Geometry, velocity, and impact force of the overtopping jet ("nappe") landing behind a floodwall | 2 (Floodwall) | `config.compute_nappe` |
@@ -24,7 +24,7 @@ The dispatcher reads two wave heights from the forcing: `Hm0_toe` (depth limited
 | [[EurOtop Wave Transmission Kt]] | Wave transmission coefficient (Kt) and transmitted wave height behind the structure | 1, 2, 3 (floodwall: seaward slope tan α = 1, the hidden-berm value) | `config.compute_wave_transmission` |
 | [[Damaging Depth]] | Damaging depth: water column from the offshore bed (offshore elevation) to the controlling wave crest | All | `config.compute_damaging_depth` |
 
-**Retired armor equations.** [[Melby Seaside Armor Stone Stability Dn50]], [[Van Gent Leeside Armor Stone Stability Dn50]], [[Submerged Armor Stone Stability Dn50]] and [[Melby Low Crested Breakwater Stability]] are no longer called by `compute_structure_response.m` (their files remain in the library). Their switches `compute_dn50_submerged` and `compute_dn50_lcbw`, the outputs `Dn50_LCBW` / `FS_LCBW` and the low-crested breakwater type (formerly 4) were removed. Their pages are kept as reference: the LCS damage progression below still uses the same seaside and leeside load models.
+**Retired armor equations.** [[Melby Seaside Armor Stone Stability Dn50]], [[Van Gent Leeside Armor Stone Stability Dn50]], [[Submerged Armor Stone Stability Dn50]] and [[Melby Low Crested Breakwater Stability]] are no longer called by `compute_structure_response.m` (their files are kept in `Structure_Responses/Equations/Retired/`, which is off the MATLAB path). Their switches `compute_dn50_submerged` and `compute_dn50_lcbw`, the outputs `Dn50_LCBW` / `FS_LCBW` and the low-crested breakwater type (formerly 4) were removed. Their pages are kept as reference: the LCS damage progression below still uses the same seaside and leeside load models.
 
 ## LCS Coastal Structure Reliability — Damage Progression (`chess_csr_dpa.m`)
 
@@ -75,5 +75,5 @@ The individual equation pages each carry their own parameter table, but a handfu
 
 A few other helper routines are reused across nearly all of the pages above and are noted on each page rather than documented separately:
 
-- **`wavnum1_VG.m`** — solves the linear (Airy) wave theory dispersion relation for wave number `k`, with an explicit estimate per Guo (2002), *"Simple and explicit solution of wave dispersion equation,"* Coastal Engineering, Vol 45, No. 2, pp 71–74. Used wherever a local wavelength/wave number is needed (Melby stability equations, Goda pressures).
+- **`wavnum1_VG.m`** (in `Common/`) — solves the linear (Airy) wave theory dispersion relation for wave number `k`, with an explicit estimate per Guo (2002), *"Simple and explicit solution of wave dispersion equation,"* Coastal Engineering, Vol 45, No. 2, pp 71–74. Used wherever a local wavelength/wave number is needed (Melby stability equations, Goda pressures).
 - **`call_eurotop_ifactors.m`** — computes the EurOtop influence factors (`gamma_f` roughness, `gamma_beta` obliquity, `gamma_b` berm, `gamma_v`/`gamma_star` wall-on-slope) consumed by the run-up/overtopping equations.

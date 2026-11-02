@@ -1,6 +1,6 @@
 # Leeside (Rear-Side) Armor Damage Progression (LCS Coastal Structure Reliability)
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/leeside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Reponses/LCS_CSR/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop. Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Damage_Progression/leeside_armor_stone_damage.m`, called from `CHESS_Library/Structure_Responses/LCS/chess_csr_dpa.m` inside the per-timestep, per-life-cycle loop. Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applies to:** `struc_type = 3` (Rubblemound) only. This is the **LCS Coastal Structure Reliability — Damage Progression Analysis (CSR-DPA)** workflow, a distinct code path from the stone sizing of `compute_structure_response.m`, which now takes `Dn50_Lee` from the [[Rubblemound Stability ANN]] in every workflow. The damage progression itself is unchanged and still uses the rear-side formulation documented on [[Van Gent Leeside Armor Stone Stability Dn50]].
 **Enable flag:** `config.csr_call_dpa` (default `0`; the CSR-DPA runs only when it is `1`, for Rubble Mound LCS Timeseries runs). The function's `compute_S_submerged` argument is fixed at `0` by `chess_csr_dpa.m`; there is no config field for it (the former placeholder `csr_compute_S_submerged` was removed).
 

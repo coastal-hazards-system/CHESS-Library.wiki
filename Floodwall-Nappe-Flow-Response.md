@@ -1,6 +1,6 @@
 # Floodwall Nappe Flow Response
 
-**Source:** `CHESS_Library/Structure_Reponses/Equations/floodwall_nappe_response.m`, called from `compute_structure_response.m` (PROS, DET, LCS) and from `chess_pros_frequency_base.m` (PROS-FB).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/floodwall_nappe_response.m`, called from `compute_structure_response.m` (PROS, DET, LCS) and from `chess_pros_frequency_base.m` (PROS-FB).
 **Applies to:** `struc_type = 2` (Floodwall) only.
 **Enable flag:** `config.compute_nappe` (forces `config.compute_q = 1`, because the jet velocity needs the overtopping rate — see [[EurOtop Overtopping Discharge q]]).
 

@@ -20,7 +20,7 @@ Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_
 |---|---|
 | Lengths, elevations, wave heights | m |
 | Wave periods | s |
-| `storm_duration` | **hours** in the config (the storm database duration column and the forcing are in days, converted where needed) |
+| `storm_duration` | **hours** in the config (the forcing is in days, converted where needed) |
 | Forcing `storm_duration`, `dt` | **days** (datenum), converted to seconds by the response computation |
 | Overtopping rate `q` | m³/s per m of crest |
 | Overtopping volume `Q_vol` | m³ per m of crest |
@@ -37,7 +37,7 @@ The forcing keeps two durations apart:
 | `dt` | Time step of one Timeseries row (1 h) | Timeseries only (PROS/DET field `dt`; LCS Timeseries column 10). Peaks have no `dt` | Overtopping volumes `Q_vol` / `Q_vol_wave_ot` (`q·dt`), the LCS damage progression (waves per step) |
 | `storm_duration` | Length of the whole event, one value per storm (repeated on every row of a Timeseries storm) | Peaks and Timeseries (PROS/DET field `storm_duration`; LCS Peaks column 10, Timeseries column 12; PROS-FB samples) | Dn50 ANN number of waves `storm_duration / Tm`, LCS Peaks reliability `Nz` |
 
-The value of `storm_duration` is set when the forcing is built: `config.storm_duration` for Peaks, PROS-FB samples and Timeseries with `compute_storm_duration = 0` (default); with `compute_storm_duration = 1`, each Timeseries storm gets the SWL-hydrograph duration of its own storm database record (`timeseries_storm_durations.m`), the same in every PROS replicate and every LCS life cycle ([Storm duration](Rubblemound-Stability-ANN#storm-duration-compute_storm_duration)). The storm database layout is unchanged.
+The value of `storm_duration` is set when the forcing is built: `config.storm_duration` for Peaks, PROS-FB samples and Timeseries with `compute_storm_duration = 0` (default); with `compute_storm_duration = 1`, each Timeseries storm gets the SWL-hydrograph duration of its own storm database record (`timeseries_storm_durations.m`), the same in every PROS replicate and every LCS life cycle ([Storm duration](Rubblemound-Stability-ANN#storm-duration-compute_storm_duration)). The storm database holds no storm duration: the PROS and DET formatters and the LCS samplers attach it.
 
 ## Forcing adjustments
 
@@ -76,7 +76,7 @@ In both cases the storm is **kept**:
 The uncertainty step of the boundary conditions (`boundary_conditions_uncertainty.m`, step 2 of `call_chess_boundary_conditions.m`), run per dataset before the adjustments. Only PROS (RB and FB) applies one, through `apply_uncertainty.m`.
 
 - SWL and `Hm0_offshore` get absolute (`_u_a`) and relative (`_u_r`) uncertainty from the storm database's `db_info` (from `CHS_Dependencies` or entered manually). Tp gets a relative uncertainty derived from Hm0's: `√(1 + Hm0_u_r) − 1`.
-- **Great Lakes (CHS-GLM, CHS-GLH):** the mean lake level (176.45 m, from `mean_lake_level.m`) is removed before SWL uncertainty is applied and restored afterwards, so the uncertainty applies to the **surge**, not to the total water level. This holds in `apply_uncertainty.m` and in the PROS-FB Monte Carlo. The same level is removed before PROS fits the SWL, `R2p_SWL` and `DamDepthElev` hazard curves ([[CHESS PROS]]).
+- **Great Lakes (CHS-GLM, CHS-GLH):** the mean lake level (176.45 m, from `mean_lake_level.m` in `Common/`) is removed before SWL uncertainty is applied and restored afterwards, so the uncertainty applies to the **surge**, not to the total water level. This holds in `apply_uncertainty.m` and in the PROS-FB Monte Carlo. The same level is removed before PROS fits the SWL, `R2p_SWL` and `DamDepthElev` hazard curves ([[CHESS PROS]]).
 - `Hm0_toe` gets no uncertainty of its own in the per-storm forcing: it is derived afterwards from the perturbed `Hm0_offshore` by the forcing adjustments.
 - **DET** applies no uncertainty: it uses the forcing as recorded.
 - **LCS** applies none yet: there is no LCS forcing uncertainty scheme. The uncertainty step is a placeholder hook for one and returns the life cycles untouched.
@@ -91,12 +91,14 @@ PROS does not draw random numbers for the forcing uncertainty. Each storm is cop
 | XC | `discrete_norm_20.txt` | 21 | 11 |
 | TC | `discrete_norm_444.txt` | 445 | 223 |
 
+Both files are in `Common/` and are read only through `discrete_standard_normal_scores(storm_type)`.
+
 The z-scores are sorted with **z = 0 in the middle**. The z = 0 column has no uncertainty (the database values, after the forcing adjustments):
 
 - It is **excluded from all statistics**: hazard curve fits, JPM's internal discretization and the Run Sample overlay see 20 (XC) or 444 (TC) replicates.
 - It provides the **deterministic values**: the `SWL`, `Tp` and `Hm0_offshore` forcing hazard curves, the transmitted wave height `Hm0t` in PROS-RB and the Storm Values overlay read it. It replaces the former `SWL_no_rep`, `Hm0_no_rep` and `Tp_no_rep` fields, which were removed. The `Hm0_toe` forcing hazard curve is the exception: like a toe response, it is fitted from the replicates, with the z = 0 column dropped.
 
-`replicate_z0_col.m` gives the index of the z = 0 column and `drop_z0.m` removes it; no other code knows where it is. An even column count is an error, so PROS results saved with the older 20/444 columns must be re-run ([[CHESS PROS]]).
+`replicate_z0_col.m` gives the index of the z = 0 column and `drop_z0.m` removes it (both in `Common/`); no other code knows where it is. An even column count is an error, so PROS results saved with the older 20/444 columns must be re-run ([[CHESS PROS]]).
 
 ## Multi-line transects
 
@@ -133,12 +135,12 @@ The coupling is set up by the GUI only: `call_input_parser.m` always returns a s
 
 > **Warning:** In scripts, following these steps and cautions is the user's responsibility; the library does not check them for you.
 > - **Use a fresh `case_name` for stage 2,** or delete that case's earlier single-line run files first. Otherwise a `full` hotstart can silently reuse uncoupled forcing and skip the wave transmission ([Hotstart in scripts](#hotstart-in-scripts)).
-> - **If `call_chs_data_formater` builds or rebuilds the storm database** in the stage 2 script, call `multiline_stage2_config` again afterwards. The rebuild resets `offshore_elevation` to the study grid value.
+> - **If `call_chs_data_formatter` builds or rebuilds the storm database** in the stage 2 script, call `multiline_stage2_config` again afterwards. The rebuild resets `offshore_elevation` to the study grid value.
 > - **Stale stage 2 results are not detected or deleted for you.** When stage 1 is re-run with changed forcing or geometry, re-run or delete the stage 2 results yourself (same rules as [Re-running stage 1](GUI-Walkthrough#re-running-stage-1)).
 
 1. **Run stage 1** as usual ([Getting Started](Getting-Started#running-with-the-library)) for the storm database and workflow stage 2 will use. Stage 1 must be a rubble mound (structure type 3), run with the storm type and every data type stage 2 will request. The GUI also forces `compute_wave_transmission = 1` on stage 1, so its own results include the transmitted wave height `Hm0t`; the coupling itself computes `Kt` from stage 1's saved geometry and does not need that switch.
 2. **Point stage 2 at stage 1.** Stage 2 must share stage 1's `outfolder`, `project_name`, `struc_id` (PSE), `workflow` and storm database (`storm_db`, or `region` + `sp_ID`), so that `chess_paths.m` finds stage 1's run files; only `case_name` differs. After `call_input_parser`, set `config.multiline = struct('stage1_alt', '<stage 1 case_name>')`.
-3. **Couple** with `[config, structure] = multiline_stage2_config(config, structure)`. It must come after `finalize_config.m` and the storm database details (both run inside `call_input_parser`) and before `check_offshore_elevation.m` (run inside `call_chs_data_formater`). It replaces:
+3. **Couple** with `[config, structure] = multiline_stage2_config(config, structure)`. It must come after `finalize_config.m` and the storm database details (both run inside `call_input_parser`) and before `check_offshore_elevation.m` (run inside `call_chs_data_formatter`). It replaces:
    - the fields of `multiline_inherited_fields.m` (`storm_duration`, `compute_storm_duration`, `mcs_nYears`, `mcs_nLC`, `lcs_restrict_sampling_rate`, `lcs_effective_sampling_rate`, `lcs_convergence_results`, `swl_slr`, `apply_random_tides`, `tide_file`, `tide_indx_xc`, `tide_indx_tc`, `tide_indx_cc`) with stage 1's values; fields stage 1's config lacks are skipped;
    - `offshore_elevation` with stage 1's `toe_elevation` (`offshore_elevation_source = 'stage 1 toe'`), and `offshore_slope` with stage 1's `offshore_slope`, on `config` and (slope) on `structure`;
    - `config.multiline.stage1_stamp` (stage 1's `forcing_stamp`) and `config.multiline.stage1_structure` (stage 1's crest elevation, crest width, seaside slope, toe elevation, offshore slope).
@@ -152,16 +154,16 @@ The coupling is set up by the GUI only: `call_input_parser.m` always returns a s
 [config, structure]            = call_input_parser(stage2_input_file);
 config.multiline               = struct('stage1_alt', 'Jetty_stage_1');
 [config, structure]            = multiline_stage2_config(config, structure);
-[storm, ~, prob_mass, config]  = call_chs_data_formater(config);                            % loads the storm DB
+[storm, ~, prob_mass, config]  = call_chs_data_formatter(config);                            % loads the storm DB
 [project_forcing, config]      = call_chess_boundary_conditions(config, storm, prob_mass, structure); % stage 1 forcing, transmitted
 Resp = call_project_response(config, project_forcing, structure);
 ```
 
 #### Hotstart in scripts
 
-`multiline` is a hotstart dependency (`deps.forcing_build` in `hotstart_cache_dependencies.m`): a changed stage 1 stamp or geometry rebuilds the stage 2 forcing. In a script, though, the hotstart level is resolved inside `call_input_parser`, before step 3, while `config.multiline` is still `[]`. It then differs from the coupled `multiline` saved with the previous stage 2 run, so a script stage 2 rebuilds its forcing from stage 1's on every run (level `reuse_sampling`). The exception is a case folder whose saved run is single-line (for example, the same `case_name` first run without coupling): both sides are `[]`, a `full` hotstart can reuse that single-line forcing and the transmission is skipped. Use a fresh `case_name`, or delete that run's files, before coupling it.
+`multiline` is a hotstart dependency (`forcing_build_fields` in `hotstart_dependency_fields.m`): a changed stage 1 stamp or geometry rebuilds the stage 2 forcing. In a script, though, the hotstart level is resolved inside `call_input_parser`, before step 3, while `config.multiline` is still `[]`. It then differs from the coupled `multiline` saved with the previous stage 2 run, so a script stage 2 rebuilds its forcing from stage 1's on every run (level `reuse_sampling`). The exception is a case folder whose saved run is single-line (for example, the same `case_name` first run without coupling): both sides are `[]`, a `full` hotstart can reuse that single-line forcing and the transmission is skipped. Use a fresh `case_name`, or delete that run's files, before coupling it.
 
-If step 2 has to build or rebuild the storm database (it does not when stage 1 used it), the database details are applied again and `offshore_elevation` returns to the study grid value; call `multiline_stage2_config` again after `call_chs_data_formater` in that case.
+If step 2 has to build or rebuild the storm database (it does not when stage 1 used it), the database details are applied again and `offshore_elevation` returns to the study grid value; call `multiline_stage2_config` again after `call_chs_data_formatter` in that case.
 
 ## Storm types and probabilities
 

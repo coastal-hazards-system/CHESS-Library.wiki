@@ -18,8 +18,8 @@ CHESS turns a population of coastal storms into the probabilistic response of on
                         │                  read_chess_input → finalize_structure_config → finalize_config
                         │                  call_environment_setup.m (output paths, hotstart level)
                         ▼
- CHS .zip/.h5/.mat ─► 2. STORM DATABASE      call_chs_data_formater.m
-                        │                  convert + quality check → <db>.mat (storm, prob_mass, db_info)
+ CHS .zip/.h5/.mat ─► 2. STORM DATABASE      call_chs_data_formatter.m
+                        │                  convert + build_storm_database → <db>.mat (storm, prob_mass, db_info)
                         ▼
                      3. BOUNDARY CONDITIONS  call_chess_boundary_conditions.m
                         │   step 0  cache    complete cached project forcing (forcing_stamp) → loaded, done
@@ -43,9 +43,21 @@ CHESS turns a population of coastal storms into the probabilistic response of on
 | Step | Main function | Output | Details |
 |---|---|---|---|
 | 1. Setup | `call_input_parser.m` | `config`, `structure` | [[config_reference]], [[Hotstart Levels]] |
-| 2. Storm database | `call_chs_data_formater.m` | `storm`, `prob_mass`, `db_info` | [[Model Inputs]] |
+| 2. Storm database | `call_chs_data_formatter.m` | `storm`, `prob_mass`, `db_info` | [[Model Inputs]] |
 | 3. Boundary conditions | `call_chess_boundary_conditions.m` | `project_forcing` (built, perturbed, adjusted) | [Boundary conditions](#boundary-conditions-step-3) below |
 | 4. Responses | `call_project_response.m` | `Resp` | [[PSE Hydraulic Responses]] |
+
+### Storm database (step 2)
+
+`call_chs_data_formatter.m` turns the CHS input into `<db>.mat`. The library and the GUI storm database wizard share the build code, so the same input gives the same database:
+
+| Piece | Function | What it does |
+|---|---|---|
+| Convert | `convert_chs_zip.m`, `strip_chs_data_folders.m` | Unzips the CHS `.zip` into a temporary folder that is always removed, converts the named `.h5` files and keeps bare file names in `CHS_Data` |
+| Build | `build_storm_database.m` | TC probability masses, the quality check per storm type (`call_chs_storm_quality_check.m`), the Timeseries peak replacer, `db_info` |
+| CHS_Dependencies | `chs_dependency_files.m` | The one registry of the CHS_Dependencies layout: file paths and availability flags (`tropical_statistics_available`, `bias_uncertainty_available`, ...) for every reader |
+
+The callers keep the CHS_Dependencies decision (a TC or CC request needs the region's TC statistics, else CHESS builds XC only), the bias and uncertainty lookup, the forcing cache reset and the saves. The database holds no storm duration: Peaks rows are `[SWL Hm0 Tp wDir peak_datenum]` and Timeseries rows `[SWL Hm0 Tp wDir datenum dt]` ([config_reference](config_reference#storm-database-layout)).
 
 ### Boundary conditions (step 3)
 
@@ -58,7 +70,7 @@ One entry point builds the project forcing (the boundary conditions of the struc
 | Step | Function | What it does |
 |---|---|---|
 | 0. Cache | `call_chess_boundary_conditions.m` | A cached `project_forcing.mat` is reused only when the config carries `forcing_stamp` (a `full` hotstart, [[Hotstart Levels]]) and the file covers the request. It is loaded and returned: no rebuild, no save. LCS reads the sampling mode of the cached life cycles back from the sampling seed file. Any other cached forcing file is deleted |
-| 1. Build | `build_boundary_conditions.m` | The whole request, per workflow. PROS (RB/FB): `chess_pros_formater.m` (replicates per storm). DET: `chess_det_formater.m` (storms as recorded). LCS: `chess_lcs.m` (samples the life cycles; writes the sampling seed file). Multi-line stage 2: `apply_stage1_transmission.m`. PROS and DET check that Peaks and Timeseries hold the same storm IDs in the same order |
+| 1. Build | `build_boundary_conditions.m` | The whole request, per workflow. PROS (RB/FB): `chess_pros_formatter.m` (replicates per storm). DET: `chess_det_formatter.m` (storms as recorded). LCS: `chess_lcs.m` (samples the life cycles; writes the sampling seed file). The formatters and the LCS samplers attach `storm_duration` (from `config.storm_duration`, or the computed SWL duration for Timeseries); the storm database holds none. Multi-line stage 2: `apply_stage1_transmission.m` (`Setup/Multiline/`). PROS and DET check that Peaks and Timeseries hold the same storm IDs in the same order |
 | Tide set-up | `load_reference_tide_indices.m`, `draw_tide_indices.m` | Tide start hours shared by every dataset of a storm type are drawn once, before the dataset loop (multi-line stage 2: none) |
 | 2. Uncertainty | `boundary_conditions_uncertainty.m` | PROS: discrete normal z-scores (XC 20, TC 444) applied by `apply_uncertainty.m`. LCS: none yet; the step is a placeholder hook that returns the life cycles untouched (there is no LCS uncertainty scheme). DET and multi-line stage 2: none |
 | 3. Adjust | `boundary_conditions_adjust.m` | `adjust_project_forcing.m`: random tides, sea level rise, depth limitation → `Hm0_toe`. Multi-line stage 2: none |
@@ -87,12 +99,51 @@ The storm database, the run config and the complete project forcing are saved, s
 
 | Folder | Holds |
 |---|---|
-| `Setup/` | Input reading, config rules, output paths, hotstart, storm database info |
-| `CHS/` | CHS HDF5 conversion, storm preparation and quality checks |
-| `Forcing_Generation/` | Boundary conditions (`call_chess_boundary_conditions.m` and its three steps), per-workflow formatters, LCS sampling, tides, adjustments |
-| `Uncertainty/` | Forcing uncertainty |
-| `Structure_Reponses/` | Response equations, PROS, LCS-CSR and DET drivers |
+| `chess_setup_path.m` | Puts the library on the MATLAB path: every subfolder except those with a path segment named `Tools` or `Retired` (this includes `Structure_Responses/Equations/Retired/`) |
+| `Common/` | Shared helpers and constants: `chess_workflows`, `standard_gravity`, `discrete_standard_normal_scores` (with `discrete_norm_20.txt` / `discrete_norm_444.txt`), `drop_z0`, `replicate_z0_col`, `lcs_columns`, `mean_lake_level`, `pros_forcing_curves`, `response_registry`, `response_library_headers`, `wavnum1_VG` |
+| `Setup/` | Input reading, config rules, output paths (`chess_paths.m`); `Hotstart/` (levels and caches), `Multiline/` (stage 2 coupling) |
+| `CHS/` | `CHS_HDF5_Converter/` (HDF5 conversion, `convert_chs_zip.m`), `CHS_Data_Prep/` (formatters, quality check, probability masses), `IO_Validation/` (`chs_file_name_parts.m` CHS `.h5` file name rule, `storm_mat_name_parts.m` storm `.mat` name rule shared by the input parser and the storm database wizard, slots, storm validation, zip listing and entry extraction), `Storm_Database/` (`build_storm_database.m`, `chs_dependency_files.m`, `storm_db_info.m`, bias and uncertainty lookup) |
+| `Forcing_Generation/` | Boundary conditions (`call_chess_boundary_conditions.m` and its three steps); `PROS/`, `DET/` and `LCS/` forcing builders; `Adjustments/` (depth limitation, wave height), `Tides/`, `Uncertainty/` (forcing uncertainty), `Storm_Duration/` |
+| `Structure_Responses/` | `call_project_response.m`, `compute_structure_response.m`; `PROS/`, `DET/` and `LCS/` drivers; `ANN/`; `Equations/` with `Overtopping/`, `Vertical_Wall/`, `Damage_Progression/` and `Retired/` |
+| `External_API/` | `NOAA_COOPS/`: NOAA CO-OPS station catalog, water level and tide prediction downloads, `create_tide_file.m` ([[NOAA CO-OPS Water Levels]]). On the MATLAB path |
 | `Extreme_Value_Analysis/` | PST (XC) and JPM (TC) hazard curve engines |
 | `Visualization/` | Plot classes (`CHESSPlots` → `pros_methods`, `lcs_methods`, `det_methods`) |
 | `PSE_Templates/` | One input template per structure type |
-| `GUI/` | The CHESS app |
+| `Tools/` | Stand-alone utilities, off the MATLAB path (storm duration scripts, normal curve discretizer) |
+| `GUI/` | The CHESS app. `chessController` holds the project state and delegates to two static-helper classes: `chessRunPlanner.m` (run configuration, `plan_run` / `execute_run`, hotstart dialogs, backups) and `chessResults.m` (results loading, plot catalog, field and auxiliary items, frequency-base curve cache and table, and `draw_results_plot`, which draws one Results plot and its table data into handles passed by the app; the app's `plot_project_responses` is a thin wrapper around it). One-line facades on the controller keep the app's calls unchanged |
+
+## Response registry (`Common/response_registry.m`)
+
+The registry is the single list of the forcing variables, structure responses and armor damage measures that CHESS stores. One row describes one variable; the compute switches, plot lists, labels and hazard curve rules all read it instead of keeping their own lists. Lists that depend on position, such as the output order of the Goda and nappe equations, stay written by hand.
+
+```matlab
+rows     = response_registry('structure_type', 3, 'kind', 'response');
+names    = response_registry('output', 'names', 'per_event', true);
+switches = response_registry('output', 'switches', 'structure_type', 2);
+```
+
+**Outputs.** `'rows'` (default) returns an N x 1 struct array of the matching rows, `'names'` a 1 x N cell array of names and `'switches'` a 1 x M cell array of the distinct, non-empty `compute_switch` values, in first-appearance order. Rows are always in registry order, which is the dropdown order; no match gives an empty result. The table is built once and held between calls.
+
+**Filters** (name-value pairs, combined with AND; an omitted filter does not filter): `name` (unknown names are dropped without error), `kind` (`forcing`, `response`, `armor_damage`), `structure_type` (1 to 3), `data_type` (`Peaks` or `Timeseries`), `compute_switch`, the logical flags `datum_elevation`, `pros_forcing_curve`, `fitted_by_pros_rb`, `pros_secondary_eb1`, `per_event`, `with_repairs`, and the text fields `cc_rule`, `cc_confidence_limit_method`, `armor_side`, `damage_summary`.
+
+**Row fields.**
+
+| Field | Content |
+|---|---|
+| `name`, `kind` | Field name in `project_forcing` / `Resp`; `forcing`, `response` or `armor_damage` |
+| `compute_switch` | The `config` switch that computes it (empty for forcing and armor damage; damage is gated by `csr_call_dpa`) |
+| `display_name`, `axis_label` | LaTeX legend and axis labels; `{datum}` in the axis label is replaced by `config.project_datum` |
+| `unit_label`, `unit_kind` | SI unit text and its dimension (`length`, `time`, `pressure`, `discharge_per_length`, `volume_per_length`, `angle`, `velocity`, `force_per_length`, `dimensionless`), which pairs with the unit conversion libraries |
+| `log_scale` | `1` for a log axis |
+| `structure_types`, `data_types` | Structure types (1 to 3) and data types the variable is computed for |
+| `datum_elevation` | The value is an elevation relative to the datum |
+| `pros_forcing_curve` | One of the four PROS forcing hazard curves (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`) |
+| `fitted_by_pros_rb` | PROS-RB fits a hazard curve to it |
+| `pros_secondary_eb1` | Floodwall secondary response computed from the EB1 forcing ([[CHESS PROS]]) |
+| `cc_rule` | `combine` or `skip` in the XC/TC combiner |
+| `cc_confidence_limit_method` | `tropical_only` or `als_relative` (the `q` family, which uses `config.q_u`) |
+| `absolute_uncertainty`, `relative_uncertainty`, `relative_uncertainty_rule`, `jpm_uncertainty_treatment` | The `config` fields of `U_a` and `U_r` (empty = 0), the `tp_from_hm0` rule (`U_r = sqrt(1 + U) - 1`) and the JPM treatment (`combined`, `relative`, `none`) |
+| `per_event` | One value per storm event (offered by the Storm Event Viewer and the annual distributions) |
+| `armor_side`, `with_repairs`, `damage_summary` | Armor damage measures: `seaside` / `leeside`, with or without repairs, `series` or `yearly_mean_max` |
+
+**Use in code.** The registry validates inputs where a name must come from a list. `arguments` validators cannot call functions, so the argument is declared `x string` and the first statement of the body is `mustBeMember(x, response_registry('output','names','per_event',true))`. The compute switch lists follow from it: structure types zero the switches of rows that do not apply (`setdiff` of all switches and the switches of the structure type), PROS-FB switches the registry switches off for its RB section, and `compute_storm_duration` is not a registry switch, so that step no longer touches it. Not in the registry: storm database columns, id columns (`storm_id`, `time`, `Year`, `Order`), `compute_damaging_depth_Ks`, `compute_storm_duration`, `q_overflow` and `Q_vol_overflow`.
