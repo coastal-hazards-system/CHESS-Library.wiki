@@ -29,7 +29,7 @@ Nothing is cached. Every call requests the data it needs from NOAA at that momen
 
 ## Endpoints
 
-All requests go through `noaa_web_request.m`; the base URLs are in `noaa_endpoints.m`.
+All requests go through `noaa_web_request.m`; the base URLs are in `noaa_endpoints.m`, an internal helper in `External_API/NOAA_COOPS/private/`.
 
 | Service | Used for |
 |---|---|
@@ -51,7 +51,7 @@ All requests go through `noaa_web_request.m`; the base URLs are in `noaa_endpoin
 | `noaa_datum_code` | Data API code of a datum name: `NAVD88` to `NAVD`, `GL_LWD` to `LWD`; used by `create_tide_file`, `noaa_station_details` and `noaa_water_level_downloader` |
 | `create_tide_file` | One year of hourly predictions written as a CHESS tide file |
 | `plot_noaa_stations` | Map of catalog rows (active, historical and predictions-only stations, selection polygon) |
-| `noaa_endpoints`, `noaa_web_request`, `noaa_request_chunks`, `parse_noaa_csv`, `parse_noaa_data_inventory` | Web layer and parsers used by the functions above |
+| `noaa_endpoints`, `noaa_web_request`, `noaa_request_chunks`, `parse_noaa_csv`, `parse_noaa_data_inventory` | Web layer and parsers used by the functions above. `noaa_endpoints` is internal (in `private/`, used only by the functions in `NOAA_COOPS/`) |
 
 ### noaa_station_catalog
 

@@ -36,7 +36,7 @@ For a storm `.mat` (`storm_data` input), the library (`call_input_parser.m`) and
 
 ### CHS file rules
 
-Checked by file name before anything is unzipped or converted (`chs_storm_file_names.m`, `chs_study_identity.m`, `chs_storm_file_slots.m`):
+Checked by file name before anything is unzipped or converted (`chs_storm_file_names.m`, `chs_study_identity.m` (in `CHS/IO_Validation/private/`), `chs_storm_file_slots.m`):
 
 - Only `.h5` files with a `Peaks` or `Timeseries` data type token are read. Other files (HC, AEP, AEF) are ignored.
 - One CHS study: one region, one simulation, one post type, one water level (ADCIRC) savepoint and one wave savepoint.

@@ -17,7 +17,7 @@ All example images on this page come from the code as it stands. They use the Ch
 | `lcs_methods.m` | `lcs_methods < CHESSPlotsBase` | Life-cycle plots and dashboards (`workflow = 3`) |
 | `det_methods.m` | `det_methods < CHESSPlotsBase` | Deterministic storm-by-storm plots (`workflow = 2`) |
 | `aux_methods.m` | `aux_methods` (static only) | Data access, axes set-up, LaTeX escaping, unit symbols |
-| `chess_colormap.m` | function | `chess_colormap(target)` applies the CHESS colormap (magenta-blue transition into jet) to a figure or axes. Used by the LCS annual distribution plots and the DET response vs forcing scatter |
+| `chess_colormap.m` | function | `chess_colormap(target)` (in `Visualization/private/`, an internal helper of the plot classes) applies the CHESS colormap (magenta-blue transition into jet) to a figure or axes. Used by the LCS annual distribution plots and the DET response vs forcing scatter |
 
 `CHESSPlots` picks the class:
 

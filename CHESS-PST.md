@@ -1,6 +1,6 @@
 # CHESS: PST/SST Extreme Value Engine
 
-**Source files:** `CHESS_Library/Extreme_Value_Analysis/CHESS_PST.m` (entry point) plus `CHESS_Library/Extreme_Value_Analysis/PST/{CHESS_MRL.m, CHESS_POT.m, CHESS_PST_Fit.m, CHESS_PST_plot.m, KernReg_LocalMean.m, Monotonic_adjustment.m, ecdf_boot.m}`.
+**Source files:** `CHESS_Library/Extreme_Value_Analysis/CHESS_PST.m` (entry point) plus `CHESS_Library/Extreme_Value_Analysis/PST/{CHESS_POT.m, CHESS_PST_Fit.m, CHESS_PST_plot.m}` plus the internal helpers in `CHESS_Library/Extreme_Value_Analysis/PST/private/{CHESS_MRL.m, KernReg_LocalMean.m, Monotonic_adjustment.m, ecdf_boot.m}` (callable only from files in `PST/`).
 **Sole in-repo caller:** `CHESS_Library/Extreme_Value_Analysis/call_hazard_curve_builder.m` (XC branch), itself called only from `chess_pros.m` (the extratropical branch of PROS).
 **Workflow context:** `config.workflow` = `1`/`4` (PROS/PROS-FB); gated by `config.storm_sampling` containing `'XC'` (or `'CC'`, which combines this engine's output with JPM's — see [[CHESS JPM]] and [[CHESS PROS]]).
 

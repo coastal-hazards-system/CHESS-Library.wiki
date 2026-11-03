@@ -101,16 +101,46 @@ The storm database, the run config and the complete project forcing are saved, s
 |---|---|
 | `chess_setup_path.m` | Puts the library on the MATLAB path: every subfolder except those with a path segment named `Tools` or `Retired` (this includes `Structure_Responses/Equations/Retired/`) |
 | `Common/` | Shared helpers and constants: `chess_workflows`, `standard_gravity`, `discrete_standard_normal_scores` (with `discrete_norm_20.txt` / `discrete_norm_444.txt`), `drop_z0`, `replicate_z0_col`, `lcs_columns`, `storm_types_for_sampling` (the storm types a `storm_sampling` value stands for; the caller states the order for `CC`, which drives the random number sequence), `haversine_km` (great-circle distance, R = 6371 km), `mean_lake_level`, `pros_forcing_curves`, `response_registry`, `response_library_headers`, `wavnum1_VG` |
-| `Setup/` | Input reading, config rules, output paths (`chess_paths.m`); `Hotstart/` (levels and caches), `Multiline/` (stage 2 coupling) |
-| `CHS/` | `CHS_HDF5_Converter/` (HDF5 conversion, `convert_chs_zip.m`), `CHS_Data_Prep/` (formatters, quality check, probability masses), `IO_Validation/` (`zip_h5_attributes.m` study datum and savepoint coordinates of a CHS zip, used by the input parser and the storm database wizard; `chs_file_name_parts.m` CHS `.h5` file name rule, `storm_mat_name_parts.m` storm `.mat` name rule shared by the input parser and the storm database wizard, slots, storm validation, zip listing and entry extraction), `Storm_Database/` (`build_storm_database.m`, `chs_dependency_files.m`, `storm_db_info.m`, `savepoint_grid_row.m` savepoint study grid row, bias and uncertainty lookup) |
-| `Forcing_Generation/` | Boundary conditions (`call_chess_boundary_conditions.m` and its three steps); `chess_forcing_formatter.m` (PROS and DET forcing) and the `LCS/` forcing builder; `Adjustments/` (depth limitation, wave height), `Tides/`, `Uncertainty/` (forcing uncertainty), `Storm_Duration/` |
+| `Setup/` | Input reading, config rules, output paths (`chess_paths.m`; `private/call_environment_setup.m`); `Hotstart/` (levels and caches), `Multiline/` (stage 2 coupling) |
+| `CHS/` | `CHS_HDF5_Converter/` (HDF5 conversion, `convert_chs_zip.m`), `CHS_Data_Prep/` (formatters, quality check, probability masses; `private/`: `create_priority_dataset.m`, `chs_peaks_formatter.m`), `IO_Validation/` (`private/chs_study_identity.m`; `zip_h5_attributes.m study datum and savepoint coordinates of a CHS zip, used by the input parser and the storm database wizard; `chs_file_name_parts.m` CHS `.h5` file name rule, `storm_mat_name_parts.m` storm `.mat` name rule shared by the input parser and the storm database wizard, slots, storm validation, zip listing and entry extraction), `Storm_Database/` (`build_storm_database.m`, `chs_dependency_files.m`, `storm_db_info.m`, `savepoint_grid_row.m` savepoint study grid row, bias and uncertainty lookup) |
+| `Forcing_Generation/` | Boundary conditions (`call_chess_boundary_conditions.m` and its three steps); `chess_forcing_formatter.m` (PROS and DET forcing) and the `LCS/` forcing builder (`private/copula_sampler.m`); `Adjustments/` (depth limitation, wave height; `private/apply_depth_limitation.m`), `Tides/`, `Uncertainty/` (forcing uncertainty; `private/pcha_forcing_uncertainty.m`), `Storm_Duration/` |
 | `Structure_Responses/` | `call_project_response.m`, `compute_structure_response.m`; `PROS/`, `DET/` and `LCS/` drivers; `ANN/`; `Equations/` with `Overtopping/`, `Vertical_Wall/`, `Damage_Progression/` and `Retired/` |
-| `External_API/` | `NOAA_COOPS/`: NOAA CO-OPS station catalog, water level and tide prediction downloads, `create_tide_file.m` ([[NOAA CO-OPS Water Levels]]). On the MATLAB path |
-| `Extreme_Value_Analysis/` | PST (XC) and JPM (TC) hazard curve engines |
-| `Visualization/` | Plot classes (`CHESSPlots` → `pros_methods`, `lcs_methods`, `det_methods`) |
+| `External_API/` | `NOAA_COOPS/`: NOAA CO-OPS station catalog, water level and tide prediction downloads, `create_tide_file.m` ([[NOAA CO-OPS Water Levels]]). On the MATLAB path; `private/noaa_endpoints.m` holds the base URLs |
+| `Extreme_Value_Analysis/` | PST (XC) and JPM (TC) hazard curve engines; `private/combine_hazard_curves.m`; `PST/private/` holds the PST helpers |
+| `Visualization/` | Plot classes (`CHESSPlots` → `pros_methods`, `lcs_methods`, `det_methods`); `private/chess_colormap.m` |
 | `PSE_Templates/` | One input template per structure type |
 | `Tools/` | Stand-alone utilities, off the MATLAB path (storm duration scripts, normal curve discretizer) |
 | `GUI/` | The CHESS app. `chessController` holds the project state and delegates to two static-helper classes: `chessRunPlanner.m` (run configuration, `plan_run` / `execute_run`, hotstart dialogs, backups) and `chessResults.m` (results loading, plot catalog, field and auxiliary items, frequency-base curve cache and table, and `draw_results_plot`, which draws one Results plot and its table data into handles passed by the app; the app's `plot_project_responses` is a thin wrapper around it). One-line facades on the controller keep the app's calls unchanged |
+
+## Public and internal functions
+
+Every function in the library is either public or internal.
+
+- **Public** functions are the entry points a user or script calls and the documented API: the pipeline steps, the public tools, the structure response equations and the plot classes.
+- **Internal** functions are everything else. They support the public functions and may change without notice.
+- The **GUI** app code (`GUI/`) is separate from both tiers.
+
+| Tier | Functions |
+|---|---|
+| Pipeline steps | `chess_setup_path`, `call_input_parser`, `call_chs_data_formatter`, `call_chess_boundary_conditions`, `call_project_response` |
+| Tools | `chs_h5_converter`; `chess_paths`, `read_chess_input`; `aef2aep`, `aep2aef`, `CHESS_PST`, `CHESS_JPM`; the plot factory `CHESSPlots`; the NOAA CO-OPS tools `noaa_station_catalog`, `noaa_station_details`, `noaa_station_list`, `select_noaa_stations`, `plot_noaa_stations`, `download_noaa_water_levels`, `download_noaa_tide_predictions`, `noaa_water_level_downloader`, `create_tide_file` ([[NOAA CO-OPS Water Levels]]) |
+| Equations (16) | `ann_rubblemound_stability`; `damaging_depth`; `leeside_armor_stone_damage`, `seaside_armor_stone_damage`; `Eurotop_r2p_q_Final`, `eurotop_wave_transmission`, `floodwall_nappe_response`, `u1p_calc`, `z1p_calc`; the influence factors `berm_influence_factor`, `oblique_waves_influence_factor`, `surface_roughness_influence_factor`, `wall_influence_factor`; `goda_forces_on_vertical_p1`, `goda_forces_on_vertical_p2p3`, `goda_Hmax` ([[Structure Response Equations]]) |
+| Plot classes | `CHESSPlotsBase`, `pros_methods`, `lcs_methods`, `det_methods` ([[Visualization]]) |
+
+**Private folders.** 14 internal helpers live in a MATLAB `private/` subfolder of their own folder. They can be called only from files in the parent folder, and they are not on the path for users or tests. Each is reached through its public caller.
+
+| Folder | Helpers in `private/` |
+|---|---|
+| `CHS/CHS_Data_Prep/` | `create_priority_dataset`, `chs_peaks_formatter` |
+| `CHS/IO_Validation/` | `chs_study_identity` |
+| `External_API/NOAA_COOPS/` | `noaa_endpoints` |
+| `Extreme_Value_Analysis/` | `combine_hazard_curves` |
+| `Extreme_Value_Analysis/PST/` | `CHESS_MRL`, `ecdf_boot`, `KernReg_LocalMean`, `Monotonic_adjustment` |
+| `Forcing_Generation/LCS/` | `copula_sampler` |
+| `Forcing_Generation/Uncertainty/` | `pcha_forcing_uncertainty` |
+| `Forcing_Generation/Adjustments/` | `apply_depth_limitation` (the `config` field of the same name is unchanged) |
+| `Setup/` | `call_environment_setup` |
+| `Visualization/` | `chess_colormap` |
 
 ## Response registry (`Common/response_registry.m`)
 
