@@ -142,6 +142,12 @@ Every function in the library is either public or internal.
 | `Setup/` | `call_environment_setup` |
 | `Visualization/` | `chess_colormap` |
 
+## Help and argument hints
+
+**Help headers.** Every library function outside `GUI/` and `Retired/` has a `%` comment help header directly after its declaration, so `help <name>` and F1 show it. The header has the H1 line (`name  Summary.`), the syntax lines, the Inputs and Outputs with units, a `Tier: public` or `Tier: internal` line matching the tiers above, See also and Developed by. License and history text sit after a blank line and do not show in the help. Functions in `private/` folders are not on the path: use `help(fullfile(path, 'name.m'))` or open the file.
+
+**Argument hints.** One `functionSignatures.json` per folder gives Tab completion for file inputs and fixed choices, for example the file filters of `read_chess_input` and `call_input_parser`, the forms of `chess_paths`, the actions of `storm_db_info`, the NOAA products and intervals, and the `unit_system` of `CHESSPlots`. The folders with one are `Setup/`, `Common/`, `CHS/IO_Validation/`, `CHS/Storm_Database/`, `CHS/CHS_HDF5_Converter/`, `Forcing_Generation/Tides/`, `Forcing_Generation/LCS/`, `External_API/NOAA_COOPS/` and `Visualization/`. In MATLAB R2022b the editor popup shows argument names only; the units and meanings are in the help. No `arguments` blocks are added (they cost call overhead); the few existing ones (`response_registry`, `CHESSPlotsBase`, the `lcs_methods` methods) stay.
+
 ## Response registry (`Common/response_registry.m`)
 
 The registry is the single list of the forcing variables, structure responses and armor damage measures that CHESS stores. One row describes one variable; the compute switches, plot lists, labels and hazard curve rules all read it instead of keeping their own lists. Lists that depend on position, such as the output order of the Goda and nappe equations, stay written by hand.

@@ -34,6 +34,11 @@
 - [Run-up Exceedance (z1%)](Wave-Runup-Exceedance-z1p)
 - [Crest Velocity Exceedance (u1%)](Crest-Velocity-Exceedance-u1p)
 
+**Influence Factors**
+- [Surface Roughness (gamma_f)](Surface-Roughness-Influence-Factor)
+- [Oblique Waves (gamma_beta)](Oblique-Waves-Influence-Factor)
+- [Wall (gamma_v, gamma_star)](Wall-Influence-Factor)
+
 **Transmission**
 - [Wave Transmission (Kt)](EurOtop-Wave-Transmission-Kt)
 

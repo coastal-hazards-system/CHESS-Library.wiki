@@ -64,7 +64,7 @@ R2%     = min(R2%_a , R2%_max)          if R2%_max > 0
 
 R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is referenced to a fixed datum.
 
-**Slope range.** The levee formulas cover `0.1 < cot α ≤ 9.99`. For a levee outside that range (near-vertical `cot α ≤ 0.1`, or gentler than 1:10) R2% is not computed and stays 0. For rubble mounds, `cot α < 0.1` gives NaN. The in-code comment notes that 1:10 is outside the range of validity of the EurOtop equations.
+**Slope range.** The levee formulas cover `0.1 < cot α ≤ 9.99`. For a levee outside that range (near-vertical `cot α ≤ 0.1`, or gentler than 1:10) R2% is not computed and stays 0. Rubble mounds have no slope check: the run-up formula is applied at every slope (the code that would set NaN for `cot α < 0.1` is overwritten right after), so only rows without forcing (or with NaN forcing) end NaN. The in-code comment notes that 1:10 is outside the range of validity of the EurOtop equations.
 
 ## Parameters
 
@@ -77,7 +77,7 @@ R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is refe
 | `cot(α)` (`slope`) | Cotangent of the seaward structure slope | — | `structure.seaside_slope` (from `config.seaside_slope`) |
 | `γf` | Influence factor for surface roughness | — | `call_eurotop_ifactors.m`, seeded by `config.roughness_ifactor` |
 | `γβ` (`gamma_beta_r2p`) | Influence factor for oblique wave attack (run-up-specific) | — | `call_eurotop_ifactors.m` |
-| `γb` | Influence factor for a berm (EurOtop Eq. 5.40): `γb = 1 − rB·(1 − rdB)`, `rB = B/Lberm`, `Lberm = B + 2·Hm0/tan(α_berm)`, bounded to [0.6, 1] | — | `berm_influence_factor.m` via `call_eurotop_ifactors.m`, from `structure.berm_crest_width`, `berm_crest_elevation`, `berm_seaward_slope` (cot α, used as `tan α = 1/cot α`). `γb = 1` when `config.add_toe_berm = 0`, which is forced for levees, floodwalls and rubble mounds |
+| `γb` | Influence factor for a berm (EurOtop Eq. 5.40): `γb = 1 − rB·(1 − rdB)`, `rB = B/Lberm`, `Lberm = B + 2·Hm0/tan(α_berm)`, bounded to [0.6, 1] | — | `berm_influence_factor.m` via `call_eurotop_ifactors.m`, from `structure.berm_crest_width`, `berm_crest_elevation`, `berm_seaward_slope` (cot α, used as `tan α = 1/cot α`). `γb = 1` when `config.add_toe_berm = 0`, which `finalize_structure_config.m` forces for every structure type (levees, floodwalls and rubble mounds) while toe berms are hidden |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations (from in-code documentation)

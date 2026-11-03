@@ -105,6 +105,7 @@ Pu = 0.5·(1 + cos β)·λ3·α1·α3·γw·H_design
 - Hydrostatic pressure on the seaward face only (no water behind the wall).
 - Uplift assumes the wall sits on a permeable (gravel) base; the developer comments flag this as unverified for pile-founded I-walls and T-walls.
 - The breaker index and the 1.8 design factor are hard-coded.
+- **Unit factor in P2/P3 (open item for the team).** In `goda_forces_on_vertical_p2p3.m` the unit weight `gamma_w` is built without the lbm-to-lbf factor that `goda_forces_on_vertical_p1.m` applies, which affects the hydrostatic terms (`p2sta`, `p3sta`, the hydrostatic part of the totals) and `pu`. Treat the Pa values of those outputs with caution until the team decides; see the Note in the function help (`help goda_forces_on_vertical_p2p3`).
 
 ## References
 

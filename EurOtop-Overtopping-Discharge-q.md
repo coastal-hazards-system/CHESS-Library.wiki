@@ -79,8 +79,8 @@ Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherev
 | `Tm-1,0` | Spectral mean wave period (`Tp/1.1`) | s | Derived from `project_forcing.Tp` |
 | `Rc` | Freeboard: `crest_elevation − SWL`, the same for every structure type. For Type 2 the wall bottom enters only through the toe depth `SWL − wall_bottom_elevation` (choice between Eq. 7.1 and 7.5) | m | `structure.crest_elevation`, forcing SWL |
 | `cot(α)` | Cotangent of seaward slope (not used for Type 2) | — | `structure.seaside_slope` |
-| `γf`, `γβ`, `γb`, `γv`, `γ*` | EurOtop influence factors (roughness, obliquity, berm, wall-on-slope, wall-on-levee) | — | `call_eurotop_ifactors.m`, seeded from `config.roughness_ifactor` and geometry |
-| `P` | Notional permeability coefficient (caps `γf_orBB` at 0.6 when `P > 0.1`) | — | `structure.cem_P` (from `config.cem_P`), Type 3/4 only |
+| `γf`, `γβ`, `γb`, `γv`, `γ*` | EurOtop influence factors (roughness, obliquity, berm, wall-on-slope, wall-on-levee). `γv` and `γ*` enter only the levee branch (Eqs. 5.10 and 5.11), where they are ones; they do not affect floodwall results | — | `call_eurotop_ifactors.m`, seeded from `config.roughness_ifactor` and geometry |
+| `P` | Notional permeability coefficient (caps `γf_orBB` at 0.6 when `P > 0.1`) | — | `structure.cem_P` (from `config.cem_P`), Type 3 only |
 | `wall_bottom_elev` / `wall_toe` | Elevation of the floodwall base | m, datum | `structure.wall_bottom_elevation` (Type 2 only) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
