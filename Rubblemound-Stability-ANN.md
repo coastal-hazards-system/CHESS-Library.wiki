@@ -23,7 +23,7 @@ The required median nominal diameter of the armor stone on the seaside (`Dn50`) 
 Dn50 = Hs / Ns / Δ
 ```
 
-The networks replace the empirical equations CHESS used before: Melby seaside ([[Melby Seaside Armor Stone Stability Dn50]]), Van Gent leeside ([[Van Gent Leeside Armor Stone Stability Dn50]]) and the submerged-crest correction ([[Submerged Armor Stone Stability Dn50]]). Those functions are still in the library but are no longer called. One network pair covers emergent, low and submerged crests, so there is no separate submerged switch.
+The networks replace the empirical equations CHESS used before (by default; the equations can still be selected, see below): Melby seaside ([[Melby Seaside Armor Stone Stability Dn50]]), Van Gent leeside ([[Van Gent Leeside Armor Stone Stability Dn50]]) and the submerged-crest correction ([[Submerged Armor Stone Stability Dn50]]). Those functions are in `Structure_Responses/Equations/Stability/` and are called only when `dn50_use_legacy_model = 1`. One network pair covers emergent, low and submerged crests, so there is no separate submerged switch.
 
 The ANN only sizes stone. LCS damage accumulation is unchanged: the damage progression analysis ([[Seaside Armor Damage Progression LCS CSR]], [[Leeside Armor Damage Progression LCS CSR]]), repairs and the Peaks reliability limit states in `chess_csr_peaks.m` do not use the ANN ([[CHESS LCS]]).
 
@@ -136,11 +136,15 @@ Where it is computed:
 
 `storm_duration` and `compute_storm_duration` are forcing-build dependencies: changing either rebuilds the forcing on the next run ([[Hotstart Levels]]). The switch changes the Dn50 number of waves only. The forcing `dt` is not changed, so overtopping volumes (`Q_vol`, Timeseries only, [[EurOtop Overtopping Discharge Volume Q vol]]) still integrate `q·dt` over the hourly rows. In the GUI the switch is a check box in the Run tab Inputs table, right after Storm duration, shown for every PSE type ([[GUI Walkthrough]]).
 
+## Legacy switch
+
+`dn50_use_legacy_model` (rubble mound only, `0`/`1`, default `0`) replaces the ANN with the legacy empirical equations: seaside `Dn50` from [[Melby Seaside Armor Stone Stability Dn50]] and leeside `Dn50_Lee` from [[Van Gent Leeside Armor Stone Stability Dn50]], with the number of waves from the same per-storm `storm_duration`. The enable flags `compute_dn50_seaside` / `compute_dn50_leeside` still decide which of the two is computed. With the second switch `dn50_legacy_submerged_correction = 1`, [[Submerged Armor Stone Stability Dn50]] is applied where `Rc < 0` (known limitation: the correction uses the crest elevation as `hc`, giving `-Inf` on elevation datums). The legacy equations keep their own NaN rules, while the ANN gives 0 leeside without overtopping. See [[config_reference]].
+
 ## Notes
 
 - **Number of waves below the training range.** With `compute_storm_duration = 0` and the template `storm_duration` of 1 h, a storm gets about 360 to 1,200 waves for `Tm` of 3 to 10 s, often below the training minimum (698 seaside, 972 leeside). This extrapolation is accepted for now and is an open item for the team, as is whether the training ranges should be enforced.
 - **Design damage levels.** `seaside_design_S` and `leeside_design_S` (template default 2) are predictors; the training data were screened to `0.2 < S < 2·Smax`, so values outside that range are extrapolation.
-- **Low-crested breakwaters.** The former low-crested breakwater structure type (and its `Dn50_LCBW` / `FS_LCBW` outputs) was removed; low and submerged rubble mound crests are covered by this ANN. See [[Melby Low Crested Breakwater Stability]] for the retired equation.
+- **Low-crested breakwaters.** The former low-crested breakwater structure type (and its `Dn50_LCBW` / `FS_LCBW` outputs) was removed; low and submerged rubble mound crests are covered by this ANN. See [[Melby Low Crested Breakwater Stability]] for the retired equation (it stays retired).
 
 ## References
 

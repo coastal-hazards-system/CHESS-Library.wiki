@@ -37,7 +37,7 @@ For a storm `.mat` (`storm_data` input), the library (`call_input_parser.m`) and
 **Storm `.mat` validation.** Both the library and the wizard check the file before it is used (`storm_validation.m`, `prob_mass_validation.m`):
 
 - `storm` keeps only the supported fields, by exact name: storm types `XC`, `TC`; data types `Peaks`, `Timeseries` (plus `Nyrs_XC`, `Nstm_XC` and `removed_storms` for XC; `removed_storms` for TC); match types `Default`, `WLP`, `WHP` for Peaks and `Default` for Timeseries. Other fields are dropped, then the shapes are checked (N x 2 cell datasets, Peaks rows 1 x 5, Timeseries M x 6).
-- `prob_mass` (TC only) needs `TC_SRR` (exactly 1 x 4), `TC_Freq` (N x 1, N = the TC storms) and `TotalFreq` (scalar). `Param` is optional; when present it must have one row per `TC_Freq` value. `smpl1`, `smpl2` and `smpl3` (the storm IDs of the low, mid and high intensity bins) must be column vectors of TC storm IDs; a missing bin is added as an empty column. An empty bin whose `TC_SRR` rate is above zero gives a warning, because the sampler moves that share to the other bins; all three bins empty is an error.
+- `prob_mass` (TC only) needs `TC_SRR` (exactly 1 x 4), `TC_Freq` (N x 1, N = the TC storms); `TotalFreq` is optional and always set to `sum(TC_Freq)`. `Param` is optional; when present it must have one row per `TC_Freq` value. `smpl1`, `smpl2` and `smpl3` (the storm IDs of the low, mid and high intensity bins) must be column vectors of TC storm IDs; a missing bin is added as an empty column. An empty bin whose `TC_SRR` rate is above zero gives a warning, because the sampler moves that share to the other bins; all three bins empty is an error.
 
 ### CHS file rules
 

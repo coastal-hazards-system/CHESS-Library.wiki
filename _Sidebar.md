@@ -48,7 +48,7 @@
 
 **Armor Stability**
 - [Rubblemound Dn50 (ANN)](Rubblemound-Stability-ANN)
-- Retired (not called):
+- Legacy Dn50 option / retired:
   - [Seaside Dn50 (Melby)](Melby-Seaside-Armor-Stone-Stability-Dn50)
   - [Leeside Dn50 (Van Gent)](Van-Gent-Leeside-Armor-Stone-Stability-Dn50)
   - [Submerged Dn50](Submerged-Armor-Stone-Stability-Dn50)

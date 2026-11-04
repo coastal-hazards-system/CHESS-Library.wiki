@@ -1,10 +1,10 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference (the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]], still uses the same momentum-flux load).
+> **Legacy option.** By default (`dn50_use_legacy_model = 0`) rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]]. With `dn50_use_legacy_model = 1` CHESS computes the seaside `Dn50` with this equation instead (leeside: [[Van Gent Leeside Armor Stone Stability Dn50]]), with the coefficients `km1`/`km2` from `load_empirical_coefficients` and the number of waves from the per-storm `storm_duration` (never `dt`). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path). The same momentum-flux load is used by the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]].
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/melby_Dn50_seaside_stability.m` (formerly dispatched from `compute_structure_response.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Stability/melby_Dn50_seaside_stability.m` (called from `compute_structure_response.m` when `dn50_use_legacy_model = 1`).
 **Applied to:** `struc_type = 3` (Rubblemound).
-**Enable flag:** formerly `config.compute_dn50_seaside` (that switch now runs the seaside ANN)
+**Enable flag:** `config.compute_dn50_seaside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the seaside ANN). NaN rules are those of the equation: `Hs <= 0.1`, `h < 0` or `Rc/Dn50 < 1` give NaN.
 
 ## What it models
 
@@ -85,7 +85,7 @@ When it was called, with the (now removed) `config.compute_dn50_submerged = 1`, 
 
 ## Notes
 
-- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is retired; for the ANN, see [[Rubblemound Stability ANN]].
+- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is the legacy option (`dn50_use_legacy_model = 1`); for the default ANN, see [[Rubblemound Stability ANN]].
 
 - A commented-out "Low Crested" block (Burcharth et al. 2006, Eq. 5, valid for `-3 ≤ Rc/Dn50 < 2`) is present in the file but inactive; the separate LCBW path, [[Melby Low Crested Breakwater Stability]], was removed with the low-crested breakwater type.
 

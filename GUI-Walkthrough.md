@@ -506,9 +506,12 @@ The table also lists response parameters (template rows that extend a response, 
 - **Call CHESS: CSR-DPA** (`csr_call_dpa`, default off) is always shown. The DPA runs only when it is checked.
 - **Structure Repair** (`csr_apply_structure_repair`), **Apply Cutoff Correction** (`csr_apply_cutoff_correction`) and **Cutoff Elevation Delta** (`csr_cutoff_offset`) are shown only while `csr_call_dpa` is checked. Checking or clearing it redraws the table.
 
+- **Dn50 From Legacy Empirical Equations** (`dn50_use_legacy_model`, check box, default off) is shown for a Rubble Mound PSE only while a Dn50 response (seaside or leeside) is checked. Checked, the run uses the Melby seaside and Van Gent leeside equations instead of the ANN ([[Rubblemound Stability ANN]]).
+- **Submerged Crest Correction For The Legacy Dn50 Equations** (`dn50_legacy_submerged_correction`, check box, default off) is shown only while the legacy row is also checked. Checking or clearing the legacy row redraws the table.
+
 Hidden rows keep their values and are still saved in the run's configuration.
 
-**Switches as check boxes.** Rows whose template description marks them as 0/1 switches (`(0/1)` or `(0 - Off / 1 - On)`), currently `compute_storm_duration`, `csr_call_dpa` and `csr_apply_cutoff_correction`, show a check box in the Value column. The configuration stores them as `0`/`1`.
+**Switches as check boxes.** Rows whose template description marks them as 0/1 switches (`(0/1)` or `(0 - Off / 1 - On)`), currently `compute_storm_duration`, `csr_call_dpa`, `csr_apply_cutoff_correction`, `dn50_use_legacy_model` and `dn50_legacy_submerged_correction`, show a check box in the Value column. The configuration stores them as `0`/`1`.
 
 **Structure Repair validation.** `csr_apply_structure_repair` accepts only `0` (None), `1` (Above SLS), `2` (Above ULS) or `3` (Above SLS Or ULS). Any other entry reverts to the previous value and shows an **Inputs: Invalid Value** warning.
 

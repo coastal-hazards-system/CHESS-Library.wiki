@@ -43,10 +43,10 @@ Forces on and behind vertical walls.
 Stone size needed for a design damage level.
 - [[Rubblemound Stability ANN]]: seaside and leeside `Dn50` from component-stability neural networks, in every workflow (emergent, low and submerged crests).
 
-Retired equations, kept in `Structure_Responses/Equations/Retired/` (off the MATLAB path, no longer called; reference only):
-- [[Melby Seaside Armor Stone Stability Dn50]]: seaside armor (momentum flux). Its load model is still used by the LCS seaside damage progression.
-- [[Van Gent Leeside Armor Stone Stability Dn50]]: rear-side armor under overtopping. Its load model is still used by the LCS leeside damage progression.
-- [[Submerged Armor Stone Stability Dn50]]: correction when the crest is submerged.
+Legacy equations in `Structure_Responses/Equations/Stability/`, used instead of the ANN only when the rubble mound switch `dn50_use_legacy_model` is `1` (default `0`):
+- [[Melby Seaside Armor Stone Stability Dn50]]: seaside armor (momentum flux). Its load model is also used by the LCS seaside damage progression.
+- [[Van Gent Leeside Armor Stone Stability Dn50]]: rear-side armor under overtopping. Its load model is also used by the LCS leeside damage progression.
+- [[Submerged Armor Stone Stability Dn50]]: correction when the crest is submerged, applied only with `dn50_legacy_submerged_correction = 1`.
 - [[Melby Low Crested Breakwater Stability]]: the removed low-crested breakwater type.
 
 ### Damage progression (LCS)

@@ -1,10 +1,10 @@
 # Van Gent Leeside (Rear-Side) Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference (the LCS leeside damage progression, [[Leeside Armor Damage Progression LCS CSR]], still uses the same rear-side load).
+> **Legacy option.** By default (`dn50_use_legacy_model = 0`) rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]]. With `dn50_use_legacy_model = 1` CHESS computes the leeside `Dn50_Lee` with this equation instead (seaside: [[Melby Seaside Armor Stone Stability Dn50]]), with the coefficients `k_ls1`/`k_ls2` from `load_empirical_coefficients` and the number of waves from the per-storm `storm_duration` (never `dt`). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path). The LCS leeside damage progression, [[Leeside Armor Damage Progression LCS CSR]], uses the same rear-side load.
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/van_gent_Dn50_leeside_stability.m` (formerly dispatched from `compute_structure_response.m`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Stability/van_gent_Dn50_leeside_stability.m` (called from `compute_structure_response.m` when `dn50_use_legacy_model = 1`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applied to:** `struc_type = 3` (Rubblemound).
-**Enable flag:** formerly `config.compute_dn50_leeside` (that switch now runs the leeside ANN)
+**Enable flag:** `config.compute_dn50_leeside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the leeside ANN, which gives 0 where there is no overtopping). NaN rules are those of the equation: NaN when `z1p < Rc`, `u1p <= 0` or `Rc <= 0`.
 
 ## What it models
 
@@ -69,7 +69,7 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 
 ## Notes / limitations (from in-code comments)
 
-- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is retired; for the ANN, see [[Rubblemound Stability ANN]].
+- **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is the legacy option (`dn50_use_legacy_model = 1`); for the default ANN, see [[Rubblemound Stability ANN]].
 
 - Several validity-range checks are present in the source but commented out (not enforced): `Nz ≥ 4000`, `0.3 ≤ Rc/Hsig ≤ 6`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, and a relative run-up bound involving `γf`. Because these checks are inactive, `γf` is currently passed into the function but does not affect the computed `Dn50_Lee`.
 

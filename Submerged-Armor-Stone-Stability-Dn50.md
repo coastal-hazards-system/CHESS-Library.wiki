@@ -1,10 +1,12 @@
 # Submerged Armor Stone Stability (Dn50)
 
-> **Retired (2026-10-30).** CHESS no longer calls this equation: rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]] in every workflow. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference; the ANN covers submerged crests itself.
+> **Legacy option.** By default CHESS sizes rubble mound stone with the [[Rubblemound Stability ANN]], which covers submerged crests itself. With `dn50_use_legacy_model = 1` and `dn50_legacy_submerged_correction = 1` this correction is applied to the legacy [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] results where `Rc < 0` (`dn50_legacy_submerged_correction` is ignored when the legacy model is off). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path).
+>
+> **Known limitation (open team item).** The correction is called with the crest elevation as `hc`, as the earlier code did. On elevation datums (crest elevation not measured from the bed) this gives `-Inf`.
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/submerged_stone_armor_stability.m`, formerly dispatched from `compute_structure_response.m` as a correction step applied after [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]].
-**Applied to:** `struc_type = 3` (Rubblemound). Was called for both the seaside and leeside Dn50 responses whenever the crest is submerged.
-**Enable flag:** formerly `config.compute_dn50_submerged`, now removed (it applied the correction only where `Rc < 0` — the emergent-crest Dn50 from the Melby/Van Gent equations is left unchanged elsewhere).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Stability/submerged_stone_armor_stability.m`, called from `compute_structure_response.m` as a correction step applied after the legacy Melby and Van Gent Dn50 results when `dn50_legacy_submerged_correction = 1`.
+**Applied to:** `struc_type = 3` (Rubblemound). Called for both the seaside and leeside Dn50 responses where the crest is submerged.
+**Enable flag:** `config.dn50_legacy_submerged_correction = 1` (needs `config.dn50_use_legacy_model = 1`; it applies the correction only where `Rc < 0`, the emergent-crest Dn50 is left unchanged elsewhere). The former `compute_dn50_submerged` switch was removed.
 
 ## What it models
 
