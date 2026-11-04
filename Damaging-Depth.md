@@ -47,6 +47,8 @@ Hb   = 0.12 · Lo · (1 − exp(−1.5π · hb/Lo · (1 + 11·tanα^(4/3))))    
 Hc   = min( Hb , 1.6·Hm0 )
 ```
 
+The berm tests are made element by element: each storm (row) takes its own branch, with its own `5·Hm0` and, where the berm width varies by element, its own berm width.
+
 ## Parameters
 
 | Symbol | Meaning | Units | Source |

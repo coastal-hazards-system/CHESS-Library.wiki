@@ -260,7 +260,7 @@ Probabilistic Response Output System (PROS) settings. Only active when `workflow
 | Field | Type | Units | Default | Applicability | Description |
 |-------|------|-------|---------|---------------|-------------|
 | `pros_compute_forcing_HC` | integer | — | `1` | All (workflow=1,4) | Compute the four forcing hazard curves `SWL`, `Tp`, `Hm0_offshore` and `Hm0_toe` (`pros_forcing_curves.m` in `Common/`): `SWL`, `Tp` and `Hm0_offshore` from the z = 0 replicate, `Hm0_toe` from every replicate like a toe response ([[CHESS PROS]]): `1`=On, `0`=Off. Forced to `1` at runtime when workflow=4 or when nappe/P2P3 responses are requested. Forced to `0` for workflow=2 (DET computes P2/P3 and nappe directly from the equations) |
-| `pros_use_aep` | logical | — | `0` | All (workflow=1,4) | Hazard curve x-axis convention: `1`=Annual Exceedance Probability (AEP), `0`=Annual Exceedance Frequency (AEF) |
+| `pros_use_aep` | logical | — | `0` | All (workflow=1,4) | Hazard curve x-axis convention: `1`=Annual Exceedance Probability (AEP), `0`=Annual Exceedance Frequency (AEF). The curves are always computed in AEF; with `1` the x outputs are converted to AEP at the end (PST, JPM and PROS-FB alike) |
 
 PROS has no plot switches in `config`: hazard curves and overlays are drawn on request with `CHESSPlots` ([[Visualization]]). Hazard curve fitting reads `region`: on the Great Lakes (`CHS-GLM`, `CHS-GLH`) the elevation responses are fitted as surge ([[CHESS PROS]]).
 
@@ -328,7 +328,7 @@ These fields are **not present in the Excel input files**. They are computed and
 
 ### Storm database layout
 
-Each dataset (`storm.<TC|XC>.Peaks.<Default|WLP|WHP>`, `storm.<TC|XC>.Timeseries.Default`) is an N x 2 cell, `{storm ID, data}` per storm. Peaks data are one row, `[SWL Hm0 Tp wDir peak_datenum]` (1x5). Timeseries data are an M x 6 matrix, `[SWL Hm0 Tp wDir datenum dt]` (`dt` is the row time step). The database holds no `storm_duration`: the forcing builders attach it (see [`storm_duration`](#2-chs-forcing-data) and `compute_storm_duration`). `storm_validation.m` requires 1x5 Peaks rows and 6-column Timeseries; a database in the older layout (Peaks with a sixth, duration column) must be rebuilt.
+Each dataset (`storm.<TC|XC>.Peaks.<Default|WLP|WHP>`, `storm.<TC|XC>.Timeseries.Default`) is an N x 2 cell, `{storm ID, data}` per storm. Peaks data are one row, `[SWL Hm0 Tp wDir peak_datenum]` (1x5). Timeseries data are an M x 6 matrix, `[SWL Hm0 Tp wDir datenum dt]` (`dt` is the row time step). The database holds no `storm_duration`: the forcing builders attach it (see [`storm_duration`](#2-chs-forcing-data) and `compute_storm_duration`). Dataset order is by numeric storm ID, and every dataset of a storm type holds the same IDs in the same order (checked at the end of the build). `storm_validation.m` requires 1x5 Peaks rows and 6-column Timeseries; a database in the older layout (Peaks with a sixth, duration column) must be rebuilt.
 
 ### Storm database details (`db_info`)
 

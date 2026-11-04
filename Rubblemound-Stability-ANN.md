@@ -124,6 +124,9 @@ With `compute_storm_duration = 1`, the duration is computed by `estimate_storm_d
 2. **Crossings.** The crossings of `Z_th` are found by linear interpolation between samples. The start `t1` is the nearest up-crossing before the peak; the end `t2` is the nearest down-crossing after it. A side with no crossing uses the record start or end.
 3. **Threshold shift.** When the record starts or ends above `Z_th`, the threshold is raised for that storm to just above the lowest SWL on that side of the peak, so the crossings bracket the peak instead of running to the record edge. A peak on the first or last sample keeps the record edge on that side.
 4. **Minimum.** `duration = max(t2 − t1, 1 h)`.
+5. **Flat record.** A storm whose SWL is constant has no crossing: both record edges are used and the storm is flagged `flat_signal`.
+
+**Flag report.** With `compute_storm_duration = 1`, each forcing build prints the count of flagged storms and, for each flag with storms, the storm IDs: `edge_start`, `edge_end`, `threshold_shifted`, `min_applied` and `flat_signal` (once per storm type; the report header names the type, e.g. `TC storm durations (...)`). The `estimate_storm_durations` output table carries one logical column per flag, including `flat_signal`.
 
 Where it is computed:
 

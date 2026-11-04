@@ -34,6 +34,11 @@ The storm database `<db>.mat` holds `storm` (every storm, by storm type, data ty
 
 For a storm `.mat` (`storm_data` input), the library (`call_input_parser.m`) and the GUI storm database wizard read the savepoint and region from the file name with one shared rule (`storm_mat_name_parts.m`). The name, without folders and extension, is split at `_`: the savepoint ID is the first part that is exactly `SP` followed by digits (e.g. `SP05572`), and the region is the first part that starts with `CHS-`. A name without such a part gives no value; the library then uses savepoint ID 1 and region `Custom_Modeling`, and the wizard leaves the savepoint blank and presets `Custom_Modeling`.
 
+**Storm `.mat` validation.** Both the library and the wizard check the file before it is used (`storm_validation.m`, `prob_mass_validation.m`):
+
+- `storm` keeps only the supported fields, by exact name: storm types `XC`, `TC`; data types `Peaks`, `Timeseries` (plus `Nyrs_XC`, `Nstm_XC` and `removed_storms` for XC; `removed_storms` for TC); match types `Default`, `WLP`, `WHP` for Peaks and `Default` for Timeseries. Other fields are dropped, then the shapes are checked (N x 2 cell datasets, Peaks rows 1 x 5, Timeseries M x 6).
+- `prob_mass` (TC only) needs `TC_SRR` (exactly 1 x 4), `TC_Freq` (N x 1, N = the TC storms) and `TotalFreq` (scalar). `Param` is optional; when present it must have one row per `TC_Freq` value. `smpl1`, `smpl2` and `smpl3` (the storm IDs of the low, mid and high intensity bins) must be column vectors of TC storm IDs; a missing bin is added as an empty column. An empty bin whose `TC_SRR` rate is above zero gives a warning, because the sampler moves that share to the other bins; all three bins empty is an error.
+
 ### CHS file rules
 
 Checked by file name before anything is unzipped or converted (`chs_storm_file_names.m`, `chs_study_identity.m` (in `CHS/IO_Validation/private/`), `chs_storm_file_slots.m`):
@@ -55,6 +60,15 @@ File names follow `<region>_<storm type>_<simulation>_<post type>_SP<id>_<model>
 | Timeseries `Default` | The full hourly hydrograph of each storm |
 
 Each Peaks storm is one row, `[SWL Hm0 Tp wDir peak date]`; each Timeseries storm is a matrix with the columns `[SWL Hm0 Tp wDir date dt]`. The database holds no storm duration: every run attaches `storm_duration` when the forcing is built ([[config_reference]]). The library and the GUI wizard build the database with the same code (`build_storm_database.m`).
+
+**Storm quality rules (CHS input).** The build screens each storm type and removes bad storms from the database only (never from a project forcing):
+
+- Storm IDs are sorted numerically (`9` before `10`) in every dataset. At the end of the build every dataset of a storm type must hold the same IDs in the same order (and, for TC, `prob_mass.Param` column 1 and `TC_Freq` must match), else the build stops with `build_storm_database:stormIdMismatch`.
+- **Peaks:** a storm with NaN or flagged values (a 0 peak included) is removed.
+- **Timeseries wave flags:** the raw wave records are filled before they are interpolated to the hourly step. Hm0 that is NaN or at most 0 (flags and exactly 0 included) becomes 0.01 m. Tp that is NaN or at most 0 becomes the nearest valid Tp of the same storm, whatever Hm0 is. The wave direction is not checked and passes through unchanged. A storm with no valid Tp is removed.
+- **Timeseries water levels:** steps with an SWL flag or NaN are dropped. Dropped steps at the start or end of the record are trimmed; a dropped step inside the record (an interior gap) removes the storm, as does a storm with a single water level value or no common ADCIRC/wave time range.
+- **WLP and WHP:** the same fill rules apply, and storms without a match are removed.
+
 
 ### Storm types
 

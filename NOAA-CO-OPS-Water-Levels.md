@@ -139,7 +139,7 @@ predictions = download_noaa_tide_predictions(station_id, datum, first, last, int
 |---|---|
 | `idList` | Station ids |
 | `StationList` | From `noaa_station_list` |
-| `requested_datum` | Preferred data API datum (`'MSL'`, `'NAVD'`, ...) |
+| `requested_datum` | Data API datum (`'MSL'`, `'NAVD'`, ...); stations that do not offer it are skipped ([Datum rules](#datum-rules)) |
 | `products` | Product names ([below](#products-and-request-limits)) |
 | `opMode` | `1` = whole inventory of the product; `2` = `[dBeg, dEnd]`, the same window for every station |
 | `dBeg`, `dEnd` | Window (UTC) for `opMode = 2`: datetime, datenum or date text |
@@ -194,7 +194,7 @@ See [Tide file](#tide-file).
 | `WL` | Table `DateTime` (UTC), `WaterLevel` [m] (plus `Type` for `high_low`) |
 | `TP` | Table `DateTime` (UTC), `Prediction` [m] (plus `Type` for `hilo`) |
 | `Beg`, `End` | First and last `WL` time stamp (`NaT` when empty) |
-| `status` | `ok`, `product not offered`, `no inventory in the requested window`, `no data returned`, or `download failed: <NOAA message>`. `; tide predictions failed: <message>` is appended when only the predictions failed |
+| `status` | `ok`, `product not offered`, `no inventory in the requested window`, `datum not offered (offers: ...)`, `no data returned`, or `download failed: <NOAA message>`. `; tide predictions failed: <message>` is appended when only the predictions failed |
 
 For 6-minute and hourly data, `WL` and `TP` are outer-joined on `DateTime`: both tables have the same time column, with NaN where one has no value. For `high_low`, observed and predicted highs and lows occur at different times, so `WL` and `TP` keep their own time stamps.
 
@@ -215,9 +215,10 @@ The limits are NOAA's request-size limits as found by testing (NOAA does not doc
 ## Datum rules
 
 - All values are in meters.
-- `WL_datum` is the requested datum when the station offers it (NAVD88 is read as NAVD, GL_LWD as LWD).
-- Otherwise the first offered of `NAVD`, `MSL`, `MLLW` when the request contains NAVD, or of `MSL`, `MLLW`, `NAVD` for any other request. If none is offered the datum is `STND`.
-- Great Lakes stations use `IGLD`, or `LWD` when LWD is requested. NOAA lists Great Lakes datum values relative to IGLD, so `noaa_station_details` adds an `IGLD` row (value 0) when NOAA does not list one.
+- One rule for every station, Great Lakes included: `WL_datum` is the requested datum when the station offers it (NAVD88 is read as NAVD, GL_LWD as LWD).
+- A station that does not offer the requested datum is skipped before any download. Its `Sdata` element has the status `datum not offered (offers: A, B, ...)` (`offers: none` for a station without datums). There is no fallback datum.
+- `download_noaa_water_levels`, `download_noaa_tide_predictions` and `create_tide_file` also map datum names with `noaa_datum_code`.
+- NOAA lists Great Lakes datum values relative to IGLD, so `noaa_station_details` adds an `IGLD` row (value 0) when NOAA does not list one.
 
 ## Predictions and record length
 
@@ -237,7 +238,7 @@ data = create_tide_file('8423898', 'MSL', '20260101', 'chess_tidal_file.csv');
 - **Layout.** A csv with columns `Date`, `Prediction` [m on the datum]. One row per hour from `start_date` 00:00 through `start_date` + 1 year - 1 day, 23:00 (UTC): 8760 rows, 8784 over a leap day.
 - **Request.** One hourly request through `download_noaa_tide_predictions`. The hourly values are the on-the-hour points of the 6-minute series.
 - **Stations.** Harmonic (`R`) stations only.
-- **Harmonic check.** The optional `options.harmonic_predictions` tells the function the station is harmonic (the app passes `true`, because it lists harmonic stations only). When it is absent, the station is looked up in the `tidepredictions` list of `noaa_station_catalog` (one extra request; a station not in the list counts as not harmonic). A station that is not harmonic raises `noaa:notHarmonic` before any predictions request.
+- **Harmonic check.** The optional `options.harmonic_predictions` tells the function the station is harmonic (the app passes `true`, because it lists harmonic stations only). When it is absent or empty, the station is looked up in the `tidepredictions` list of `noaa_station_catalog` (one extra request; a station not in the list counts as not harmonic). A station that is not harmonic raises `noaa:notHarmonic` before any predictions request.
 - **Datum.** `'NAVD88'` is accepted for `'NAVD'` and `'GL_LWD'` for `'LWD'` (`noaa_datum_code`). The tide is added directly to the storm water levels, so use the datum of the storm (CHS) data.
 - **Errors.** NOAA rejections and connection problems stop the function with NOAA's message. A reply that misses any hour of the year raises `create_tide_file:missingHours` and no file is written, because a short file would shorten the tide record CHESS samples from.
 - **Progress.** The optional `progress_fcn(fraction, message)` is called with a fraction from 0 to 1 and a status text.

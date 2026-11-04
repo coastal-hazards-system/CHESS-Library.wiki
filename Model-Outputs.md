@@ -16,7 +16,7 @@ Every output folder and file name comes from one function, `Setup/chess_paths.m`
         <db>_<wflow>_project_forcing.mat      project forcing (cache for hotstart)
         <db>_<wflow>_project_responses.mat    responses (Resp)
         <db>_<wflow>_sampling_seed.mat        LCS only: sampled life cycles
-        RB1_<dataset>/  RB3/  FB1_<dataset>/  FB3/  LCS_DPA/     plots and per-dataset outputs
+        RB1_<dataset>/  RB3/  FB1_<dataset>/  FB3/            plots and per-dataset outputs
 ```
 
 | Level | Meaning |

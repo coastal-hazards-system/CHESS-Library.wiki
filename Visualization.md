@@ -43,7 +43,7 @@ sp = CHESSPlots(config, Resp, storm, project_forcing, dsw, structure, base_fnt, 
 | `dsw` | Storm probability masses (TC) | Storm DB `.mat` (`prob_mass`) |
 | `structure` | PSE geometry and properties | `<db>_<workflow>_config_file.mat` (`structure`) |
 | `base_fnt` | Base font size (titles are `base_fnt + 2`, ticks `base_fnt − 2`) | e.g. `12` |
-| `unit_system` | `'SI'` or `'Imperial'` (axis unit symbols) | |
+| `unit_system` | Accepted but unused: axis labels are always SI (symbols from `Common/chess_units.m`) | |
 
 File locations are listed in [[Model Outputs]]. Pass `[]` for any input a plot does not use. For example, the Storm DB tab builds a `CHESSPlotsBase` with only `config` and `storm`.
 
@@ -448,7 +448,6 @@ Static methods, called as `aux_methods.<name>(...)`.
 | `display_no_data(ax, base_fnt, msg)` | Red "No data available" box (or `msg`) in the centre of the axes |
 | `pad_limits(ax, 'X'/'Y', data, frac)` | Sets the axis limits to the data range plus a margin (5 % per side by default; decades on log axes) |
 | `tern(cond, a, b)` | Returns `a` if `cond`, else `b` |
-| `build_unit_library(unit_system)` | Unit symbols and conversion factors for `'SI'` or `'Imperial'` |
 
 ## Related pages
 

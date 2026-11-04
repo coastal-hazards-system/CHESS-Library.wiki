@@ -169,7 +169,7 @@ switches = response_registry('output', 'switches', 'structure_type', 2);
 | `name`, `kind` | Field name in `project_forcing` / `Resp`; `forcing`, `response` or `armor_damage` |
 | `compute_switch` | The `config` switch that computes it (empty for forcing and armor damage; damage is gated by `csr_call_dpa`) |
 | `display_name`, `axis_label` | LaTeX legend and axis labels; `{datum}` in the axis label is replaced by `config.project_datum` |
-| `unit_label`, `unit_kind` | SI unit text and its dimension (`length`, `time`, `pressure`, `discharge_per_length`, `volume_per_length`, `angle`, `velocity`, `force_per_length`, `dimensionless`), which pairs with the unit conversion libraries |
+| `unit_label`, `unit_kind` | SI unit text and its dimension (`length`, `time`, `pressure`, `discharge_per_length`, `volume_per_length`, `angle`, `velocity`, `force_per_length`, `dimensionless`), taken from `Common/chess_units.m`, the single source of SI symbols per unit kind (`mass`, `density` and `force` kinds also exist there) |
 | `log_scale` | `1` for a log axis |
 | `structure_types`, `data_types` | Structure types (1 to 3) and data types the variable is computed for |
 | `datum_elevation` | The value is an elevation relative to the datum |
