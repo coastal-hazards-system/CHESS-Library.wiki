@@ -1,21 +1,108 @@
 # Goda Vertical Wall Pressures (P1, P2, P3) and Uplift (Pu)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Vertical_Wall/goda_forces_on_vertical_p1.m` (P1), `goda_forces_on_vertical_p2p3.m` (P2, P3, Pu) and `goda_Hmax.m` (design wave height). Called from `compute_structure_response.m` (PROS, DET, LCS); in PROS-FB, P2/P3/Pu come from the P1 hazard curve (`chess_pros_frequency_base.m`).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Vertical_Wall/goda_vertical_wall_pressure_distribution.m` (one entry point for P1, P2, P3 and Pu) and `goda_Hmax.m` (breaker-limited design wave height). Called from `compute_structure_response.m` (PROS, DET, LCS, PROS-FB) and, in given-p1 mode, from `chess_pros_frequency_base.m` (PROS-RB, EB1). The earlier `goda_forces_on_vertical_p1.m` and `goda_forces_on_vertical_p2p3.m` were moved to `Structure_Responses/Equations/Vertical_Wall/Retired/` (off the MATLAB path) and are no longer called.
 **Applies to:** `struc_type = 2` (Floodwall) only.
 **Enable flags:** `config.compute_p1` (P1) and `config.compute_p2_p3` (P2, P3, Pu; forces `compute_p1 = 1`, since P2/P3 scale P1).
 
 ## What it models
 
-Goda's method gives the wave pressure distribution on the seaward face of a vertical wall under irregular, non-breaking or near-breaking waves. Both function headers cite *"methods from Table VI-5-53 and Table VI-5-55 in the CEM"*. The pressure diagram has four control points: `P1` at SWL, `P2` at the top of the wall, `P3` at the base of the wall, and the uplift `Pu` at the seaward heel.
+Goda's method gives the wave pressure distribution on the seaward face of a vertical wall under irregular, non-breaking or near-breaking waves (CEM Tables VI-5-53 and VI-5-55, full-height wall, irregular waves). The pressure diagram has four control points: `P1` at SWL, `P2` at the top of the wall, `P3` at the base of the wall, and the uplift `Pu` at the seaward heel.
 
-### Conceptual model
+## Calling the function
 
-- **The wall.** Floodwalls are modelled as a full-height vertical wall from `wall_bottom_elevation` to `crest_elevation`. Toe berms are hidden for floodwalls (`finalize_structure_config.m`), so the toe is the wall bottom and the berm depth equals the toe depth (`d = hs`).
-- **Wave height.** `Hm0` is the **offshore** wave height, `Hm0_offshore`: forcing uncertainty applied, but no depth limitation at the toe ([[Model Conventions]]). This holds in every workflow (PROS, PROS-FB, DET, LCS); the Goda breaker limit below is the only depth limitation applied to it.
-- **Design wave.** P1 uses `H_design = min(Hb, 1.8·Hm0)`: 1.8·Hm0 approximates the highest wave, capped by the depth-limited breaker height `Hb` evaluated `5·Hm0` seaward of the wall on the offshore slope (`goda_Hmax.m`, see [[Damaging Depth]] for the breaker equations).
-- **Dry toe.** Depths are clipped at 0. When the toe is dry (`h < 0`) the forcing sets `Hm0_toe = 0`, but Goda reads `Hm0_offshore`, which is not zeroed; the clipped zero depth makes `α1` undefined, so P1 is NaN; then P2, P3 and Pu are set to NaN wherever P1 is NaN (undefined, not zero).
-- **Wave angle.** Perpendicular attack: `β = 0` at the call site.
-- **Units.** Inputs are converted to feet and pounds inside the functions (as in the CEM tables) and the outputs are converted back to Pa.
+```matlab
+P = goda_vertical_wall_pressure_distribution(Hm0, Ts, hs, d, hc, wall, units)
+P = goda_vertical_wall_pressure_distribution(..., p1 = p1)
+P = goda_vertical_wall_pressure_distribution(..., distribution = false)
+```
+
+`Hm0`, `Ts`, `hs`, `d`, `hc` (and `p1` when given) have the same size; one call handles every forcing element of one array.
+
+### Caller mapping
+
+The function uses the CEM variable names internally. Callers pass the CHESS forcing variables as follows.
+
+| Function input | CEM meaning | CHESS forcing variable |
+|---|---|---|
+| `Hm0` | Wave height paired with the wall | `Hm0_offshore` |
+| `Ts` | Significant wave period | `Tp` |
+| `hs` | Water depth at the toe, SWL − toe elevation | `h` |
+| `d` | Water depth over the toe berm crest (`= hs` without a berm) | `hb` |
+| `hc` | Crest freeboard, crest elevation − SWL | `Rc` |
+
+`hc` here is the crest freeboard (CHESS `Rc`). It is not the CHESS `hc` (crest minus toe elevation) used by the ANN and Dn50 equations. The function's own `hb` is the depth at the breaker point returned by `goda_Hmax`, not the forcing `hb`.
+
+### The `wall` struct
+
+| Field | Meaning | CHESS value |
+|---|---|---|
+| `hw` | Wall height, crest − wall bottom elevation | `structure.crest_elevation − structure.wall_bottom_elevation` |
+| `Bm` | Toe berm crest width (0 = no berm) | `0` (berms hidden) |
+| `berm_slope_tana` | Seaward slope of the toe berm, tan α | structure berm slope |
+| `offshore_slope_tana` | Offshore (seabed) slope, tan β | `1/structure.offshore_slope` |
+| `rho_w`, `g` | Water density, gravitational acceleration | `config.water_density`, `config.gravity_constant` |
+| `design_scale` | Ratio of the design wave height to `Hm0` | `1.8` |
+| `beta` | Wave obliquity (rad) | `0` |
+
+A missing field raises `goda_vertical_wall_pressure_distribution:missingWallField`.
+
+### Options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `p1` | `[]` (compute it) | Given `p1` (pressure, same unit system as the inputs), used instead of the computed value. The design wave, `hb`, `k`, the alphas and `η*` still come from the forcing inputs. PROS-RB uses this in EB1: the secondary pressures are computed from the `p1` hazard curve with `Hm0_offshore` |
+| `distribution` | `true` | `true` returns every pressure; `false` returns `p1` only (used when only `compute_p1` is on) |
+
+### Output
+
+`P` is a 1×1 struct whose fields are arrays the size of `Hm0`, named like the response registry rows and in the unit system of `units`. The compute pipeline uses SI (Pa).
+
+| Field | Meaning |
+|---|---|
+| `p1` | Dynamic pressure at SWL (the given `p1`, with the NaN rules below, in given-p1 mode) |
+| `p2dyn`, `p2sta`, `p2total` | Dynamic, static and total pressure at the top of the wall |
+| `p3dyn`, `p3sta`, `p3total` | Dynamic, static and total pressure at the base of the wall |
+| `pu` | Uplift pressure at the seaward heel |
+
+With `distribution = false` only `p1` is returned.
+
+## Unit path
+
+1. The inputs come in the project unit system (`units = chess_units('system', 'SI' | 'Imperial')`; see "Unit systems" below) and are converted to SI.
+2. `goda_Hmax` runs in SI and returns the **breaker-limited design wave** `H_design` and the breaker-point depth `hb`. This breaker-limited `H_design` drives every wave term (`p1`, `η*`, `p2dyn`, `pu`).
+3. The Goda core runs in a fixed imperial system (ft, s, lbf/ft³) because its empirical coefficients were fitted in imperial units.
+4. The pressures (psf) are converted back to the unit system of the caller (Pa for SI).
+
+`γw` comes from force as a fundamental: `γw [lbf/ft³] = ρw·g [N/m³]` divided by the lbf/ft³-to-N/m³ factor. There is no lbm-to-lbf `32.174` factor.
+
+## Conceptual model and assumptions
+
+1. **Landside is always dry.** The still-water (water weight) load acts on the seaward face only. `P3_static = γw·hs` at the wall bottom whenever the seaward toe is wet. `P2_static = γw·max(−hc, 0)`: nonzero only when SWL is above the crest (`hc < 0`). With water on both sides at the same level (the CEM caisson case) these terms would cancel; CHESS does not model landside water or overflow ponding.
+2. **Wave and water-weight loads are separate.** The wave (dynamic) loading is Goda's method: `P1`, `P2_dyn`, `P3_dyn` and `Pu` are wave terms. `P2_static` and `P3_static` are still-water terms only; they use neither `η*` nor `H_design`. `P2_total` and `P3_total` are the sums of the two. The uplift `Pu` is wave-only; there is no still-water uplift.
+3. **The mound is ignored.** The CEM Goda figure is a caisson on a rubble-mound breakwater (`h' < d < hs`, berm width `Bm`). CHESS ignores the mound for now: the wall stands on the seabed, the toe is the wall bottom, and toe berms are hidden (`finalize_structure_config` sets `add_toe_berm = 0`). Hence `h' = d = hs`, and `P3` acts at the seabed. The wave number is computed at depth `d`, as before.
+4. **`hs` is the depth at the wall toe**, `SWL − toe elevation`, not the save-point depth where the wave conditions are defined. Caveat: the wave paired with this depth is not a toe wave. Goda uses the project forcing `Hm0_offshore`, never `Hm0_toe`. In a single-line run that is the save-point Hm0 (with uncertainty), and `apply_depth_limitation` does not change it. In a multi-line stage 2 it is the wave transmitted past stage 1, computed from stage 1's `Hm0_toe`, so it is depth-limited or not depending on the user's `apply_depth_limitation`. In both cases `goda_Hmax` applies its own breaker limit at `5·Hm0` seaward of the wall.
+5. **Head-on waves.** `β = 0` at the call sites; `λ1 = λ2 = λ3 = 1` (vertical wall).
+6. **Period.** `Ts = Tp` in every path (compute pipeline and PROS-RB EB1): the narrow-spectrum assumption. See the open items below.
+
+### Model rules
+
+No depth clipping is applied. The rules, in order of effect:
+
+| Condition | Wave terms (`p1`, `p2dyn`, `p3dyn`, `pu`) | Static terms (`p2sta`, `p3sta`) | Totals (`p2total`, `p3total`) |
+|---|---|---|---|
+| Dry toe (`hs ≤ 0`) | NaN | NaN | NaN |
+| Submerged crest (`hc < 0`) | NaN | Computed | NaN |
+| `hc ≥ 0`, wet toe | Computed | Computed | Computed |
+
+- **Submergence restriction.** Goda applies to an emergent crest, with `hc = 0` as the limit. When SWL is above the crest the wave terms are NaN rather than extrapolated; the static terms stay.
+- The wave number `k` is computed only where `hs > 0`, `d > 0` and `Ts > 0`; elsewhere the wave terms are NaN.
+- A NaN `p1` (undefined) gives NaN `p2dyn`, `p3dyn`, `pu` and totals. In given-p1 mode the same NaN rules are applied to the given `p1`.
+- `P2_dyn = 0` when `η* ≤ hc` (crest above the reach of the wave pressure).
+
+### Known issues (open team items)
+
+- **Period.** Goda's method and the breaker height expect the significant wave period Ts (about T1/3, `0.93·Tp` for JONSWAP with γ = 3.3). All paths pass `Ts = Tp`.
+- **Submerged events in PROS-RB.** Events with `hc < 0` have NaN `p1`, so they drop out of the PROS-RB `p1` fit.
 
 ## Conceptual diagram
 
@@ -23,36 +110,38 @@ Goda's method gives the wave pressure distribution on the seaward face of a vert
 
 ## The equations
 
-**Design wave height (P1, `goda_Hmax.m`):**
+CEM variable names (`hs`, `d`, `hc`, `hw`); all lengths in the Goda core are in feet.
+
+**Design wave height (`goda_Hmax.m`):**
 
 ```
 Lo = g·Ts² / (2π)                                     Ts = Tp (narrow spectrum)
-hb_5H = depth 5·Hm0 seaward of the wall (on the offshore slope; on the berm if one exists)
-Hb = 0.12·Lo·(1 − exp(−1.5π·hb_5H/Lo·(1 + 11·tanα^(4/3))))     Goda breaker index
-H_design = min(Hb , 1.8·Hm0)
+hb = depth 5·Hm0 seaward of the wall (on the offshore slope; on the berm if one exists)
+Hb = 0.12·Lo·(1 − exp(−1.5π·hb/Lo·(1 + 11·tanα^(4/3))))     Goda breaker index
+H_design = min(Hb , design_scale·Hm0)                 design_scale = 1.8
 ```
 
 **Wave number and α coefficients:**
 
 ```
-kp = wave number from linear dispersion at depth d (wavnum1_VG)
-α1 = 0.6 + 0.5·[ 2·kp·hs / sinh(2·kp·hs) ]²
-α* = α2 = min[ (hb_5H − d)/(3·hb_5H)·(H_design/d)² , 2·d/H_design ]
-α3 = 1 − [(hw − Rc)/hs]·(1 − 1/cosh(kp·hs))
+k  = wave number from linear dispersion at depth d (wavnum1_VG)
+α1 = 0.6 + 0.5·[ 2·k·hs / sinh(2·k·hs) ]²
+α2 = min[ (hb − d)/(3·hb)·(H_design/d)² , 2·d/H_design ]
+α3 = 1 − [h'/hs]·(1 − 1/cosh(k·hs)),   h' = hw − hc
 ```
 
 **P1, dynamic pressure at SWL:**
 
 ```
-P1 = 0.5·(1 + cos β)·(λ1·α1 + λ2·α*·cos²β)·γw·H_design
+P1 = 0.5·(1 + cos β)·(λ1·α1 + λ2·α2·cos²β)·γw·H_design
 ```
 
 **P2, top of wall:**
 
 ```
 η*        = 0.75·(1 + cos β)·λ1·H_design
-P2_dyn    = (1 − Rc/η*)·P1        if η* > Rc, else 0
-P2_static = max( γw·(d − hw) , 0 )
+P2_dyn    = (1 − hc/η*)·P1        if η* > hc, else 0
+P2_static = γw·max(−hc, 0)
 P2_total  = P2_dyn + P2_static
 ```
 
@@ -60,7 +149,7 @@ P2_total  = P2_dyn + P2_static
 
 ```
 P3_dyn    = α3·P1
-P3_static = max( γw·d , 0 )
+P3_static = γw·hs
 P3_total  = P3_dyn + P3_static
 ```
 
@@ -70,44 +159,43 @@ P3_total  = P3_dyn + P3_static
 Pu = 0.5·(1 + cos β)·λ3·α1·α3·γw·H_design
 ```
 
-`λ1 = λ2 = λ3 = 1` (vertical wall; "More cases will be added in the future").
-
 ## Parameters
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
 | `Hm0` | Significant wave height offshore, before depth limitation | m | Project forcing `Hm0_offshore` |
 | `Ts` | Wave period, `Ts = Tp` | s | Project forcing |
-| `β` | Wave obliquity | deg | `0` (call site) |
-| `hs` | Water depth at the toe, `SWL − toe_elevation` (= wall bottom) | m | Forcing, `structure.wall_bottom_elevation` |
-| `d` | Water depth on the berm crest (`= hs`, berms hidden) | m | Forcing, `structure.berm_crest_elevation` |
-| `Rc` | Freeboard, `crest_elevation − SWL` | m | `structure.crest_elevation`, forcing |
+| `β` | Wave obliquity | rad | `0` (call site) |
+| `hs` | Water depth at the toe, `SWL − toe_elevation` (= wall bottom) | m | Forcing `h` |
+| `d` | Water depth on the berm crest (`= hs`, berms hidden) | m | Forcing `hb` |
+| `hc` | Freeboard, `crest_elevation − SWL` | m | Forcing `Rc` |
 | `hw` | Wall height, `crest_elevation − wall_bottom_elevation` | m | `structure.crest_elevation`, `structure.wall_bottom_elevation` |
 | `Bm` | Berm crest width (0, berms hidden) | m | `structure.berm_crest_width` |
 | `tanα` | Offshore slope `1/offshore_slope` (berm slope when the breaker point is on a berm) | — | `structure.offshore_slope` |
 | `γw` | Specific weight of water, `ρw·g` | N/m³ | `config.water_density`, `config.gravity_constant` |
-| design factor | Multiplier on Hm0 | — | `1.8` (call site) |
+| `design_scale` | Multiplier on Hm0 | — | `1.8` (call site) |
 
-## Outputs
+## Unit systems (`chess_units('system', ...)`)
 
-| Field | Meaning | Units |
-|---|---|---|
-| `p1` | Dynamic pressure at SWL | Pa |
-| `p2dyn`, `p2sta`, `p2total` | Dynamic, hydrostatic and total pressure at the top of the wall | Pa |
-| `p3dyn`, `p3sta`, `p3total` | Dynamic, hydrostatic and total pressure at the base of the wall | Pa |
-| `pu` | Uplift pressure at the seaward heel | Pa |
+`chess_units('system', name)` returns the unit system the function works in, for `name` = `'SI'` or `'Imperial'` (other names raise `chess_units:unknownSystem`). The returned struct has:
+
+| Field | Content |
+|---|---|
+| `name` | `'SI'` or `'Imperial'` |
+| `symbol` | One symbol per unit kind (length, mass, density, force, pressure, time, angle, velocity, discharge_per_length, volume_per_length, force_per_length, dimensionless, plus acceleration) |
+| `to_SI` | One factor per unit kind; a value in the unit system times `to_SI.<kind>` is the SI value (all SI factors are 1) |
+
+Imperial fundamentals are exact: length ft = 0.3048 m, mass lbm = 0.45359237 kg, time s = 1 s, force lbf = 4.4482216152605 N (imperial force is lbf, not lbm·ft/s²), pressure psf = 47.880258980335 Pa. Derived kinds follow from these (density lbm/ft³ = mass/length³, velocity = length/time, acceleration ft/s² = length/time², force_per_length lbf/ft = force/length). The no-argument and single-kind forms of `chess_units` still return the SI symbols.
 
 ## Notes / limitations
 
-- **P2/P3 design wave differs from P1.** `goda_forces_on_vertical_p2p3.m` uses `H_design = 1.8·Hm0` with no depth limitation (for η* and Pu), while P1 uses the depth-limited `min(Hb, 1.8·Hm0)`.
 - `p1` is the dynamic component only; no hydrostatic term is added at SWL.
 - Assumes a full-height wall under irregular waves; only depth-induced breaking is represented.
-- Hydrostatic pressure on the seaward face only (no water behind the wall).
-- Uplift assumes the wall sits on a permeable (gravel) base; the developer comments flag this as unverified for pile-founded I-walls and T-walls.
-- The breaker index and the 1.8 design factor are hard-coded.
-- **Unit factor in P2/P3 (open item for the team).** In `goda_forces_on_vertical_p2p3.m` the unit weight `gamma_w` is built without the lbm-to-lbf factor that `goda_forces_on_vertical_p1.m` applies, which affects the hydrostatic terms (`p2sta`, `p3sta`, the hydrostatic part of the totals) and `pu`. Treat the Pa values of those outputs with caution until the team decides; see the Note in the function help (`help goda_forces_on_vertical_p2p3`).
+- Static pressure on the seaward face only (no water behind the wall).
+- Uplift assumes the wall sits on a permeable (gravel) base; this is unverified for pile-founded I-walls and T-walls.
+- The breaker index and the 1.8 design factor are hard-coded (the factor at the call site).
 
 ## References
 
-- U.S. Army Corps of Engineers. *Coastal Engineering Manual*, EM 1110-2-1100, Part VI, Chapter 5, Tables VI-5-53 and VI-5-55 (cited in both function headers; the edition is not stated).
+- U.S. Army Corps of Engineers. *Coastal Engineering Manual*, EM 1110-2-1100, Part VI, Chapter 5, Tables VI-5-53 and VI-5-55 (the edition is not stated in the source).
 - Goda, Y. Depth-limited breaker height, cited in-code as "Goda, 1995" in `goda_Hmax.m` (no title given in the source).

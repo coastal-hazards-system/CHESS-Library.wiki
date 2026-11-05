@@ -24,7 +24,7 @@ Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_
 | Forcing `storm_duration`, `dt` | **days** (datenum), converted to seconds by the response computation |
 | Overtopping rate `q` | m³/s per m of crest |
 | Overtopping volume `Q_vol` | m³ per m of crest |
-| Pressures (Goda) | Pa (computed internally in ft and lb, as in the CEM tables) |
+| Pressures (Goda) | Pa (the Goda core runs in ft, s and lbf, as in the CEM tables; see [[Goda Vertical Wall Pressures P1 P2 P3 Pu]]) |
 | Nappe force | N/m |
 | Nappe angles | degrees |
 

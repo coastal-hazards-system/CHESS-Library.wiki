@@ -26,6 +26,8 @@ The dispatcher reads two wave heights from the forcing: `Hm0_toe` (depth limited
 
 **Legacy Dn50 equations.** [[Melby Seaside Armor Stone Stability Dn50]], [[Van Gent Leeside Armor Stone Stability Dn50]] and [[Submerged Armor Stone Stability Dn50]] (files in `Structure_Responses/Equations/Stability/`, on the MATLAB path) are called by `compute_structure_response.m` only for rubble mounds with `dn50_use_legacy_model = 1` (default `0`: the ANN); the submerged correction also needs `dn50_legacy_submerged_correction = 1`.
 
+**Goda pressures.** One function, `goda_vertical_wall_pressure_distribution` (in `Equations/Vertical_Wall/`), replaces `goda_forces_on_vertical_p1` and `goda_forces_on_vertical_p2p3`, which are kept in `Equations/Vertical_Wall/Retired/` (off the MATLAB path).
+
 **Retired armor equation.** [[Melby Low Crested Breakwater Stability]] is no longer called (its file is kept in `Structure_Responses/Equations/Retired/`, which is off the MATLAB path). The switches `compute_dn50_submerged` (replaced by `dn50_legacy_submerged_correction`) and `compute_dn50_submerged` and `compute_dn50_lcbw`, the outputs `Dn50_LCBW` / `FS_LCBW` and the low-crested breakwater type (formerly 4) were removed. Their pages are kept as reference: the LCS damage progression below still uses the same seaside and leeside load models.
 
 ## LCS Coastal Structure Reliability — Damage Progression (`chess_csr_dpa.m`)
