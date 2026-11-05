@@ -1,8 +1,6 @@
 # Submerged Armor Stone Stability (Dn50)
 
 > **Legacy option.** By default CHESS sizes rubble mound stone with the [[Rubblemound Stability ANN]], which covers submerged crests itself. With `dn50_use_legacy_model = 1` and `dn50_legacy_submerged_correction = 1` this correction is applied to the legacy [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] results where `Rc < 0` (`dn50_legacy_submerged_correction` is ignored when the legacy model is off). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path).
->
-> **Known limitation (open team item).** The correction is called with the crest elevation as `hc`, as the earlier code did. On elevation datums (crest elevation not measured from the bed) this gives `-Inf`.
 
 **Source:** `CHESS_Library/Structure_Responses/Equations/Stability/submerged_stone_armor_stability.m`, called from `compute_structure_response.m` as a correction step applied after the legacy Melby and Van Gent Dn50 results when `dn50_legacy_submerged_correction = 1`.
 **Applied to:** `struc_type = 3` (Rubblemound). Called for both the seaside and leeside Dn50 responses where the crest is submerged.
@@ -53,7 +51,7 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 | `Hs` (Hm0) | Zero-moment significant wave height (values below 0.1 m are set to NaN to avoid errant spikes) | m | Project forcing |
 | `Tp` | Peak wave period | s | Project forcing |
 | `h` | Total water depth (used as `depth` in the call, i.e. water depth referenced to the structure toe) | m | Forcing SWL minus `structure.toe_elevation` |
-| `hc` | Structure crest height above the bed. The call site passes `structure.crest_elevation` (an elevation in the datum), which equals the crest height only when the toe is at datum zero — **under review** | m | `structure.crest_elevation` |
+| `hc` | Structure height above the toe (from the sea bottom), `crest_elevation − toe_elevation` | m | `structure.crest_elevation`, `structure.toe_elevation` |
 | `Rc` | Freeboard: `crest_elevation − SWL` — determines which entries get the submerged correction | m | `structure.crest_elevation`, forcing SWL |
 | `S` | Damage limit state (seaside `structure.seaside_design_S` or leeside `structure.leeside_design_S`, depending on which Dn50 is being corrected) | — | `config.seaside_design_S` / `config.leeside_design_S` |
 | `Δ` (`delta`) | Armor stone immersed relative density | — | `structure.armor_delta` |
@@ -62,11 +60,12 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 
 ## Notes / limitations (from in-code comments)
 
-- **Crest height input (under review).** `compute_structure_response.m` passes `crest_elev` as `hc`, while the function documents `hc` as the height from the bottom to the crest. With signed elevations in a datum such as IGLD85 (crest ≈ 178 m), `hc / h` exceeds 1, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite. `crest_elevation − toe_elevation` would match the documented meaning. The input is under review with the CHESS team; the code is unchanged until then.
+- **Crest height input.** `compute_structure_response.m` passes `hc = crest_elevation − toe_elevation`, the structure height above the toe (the same `hc` the [[Rubblemound Stability ANN]] uses), so the result does not depend on the datum.
+- **Capped ratio.** When `hc / h ≥ 2.1 + 0.1·S`, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite (`-Inf`).
 
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."
 - The 2/18/26 revision explicitly removed a previously-implemented CEM Table VI-5-24 low-crested formula due to a discontinuity artifact at SWL — flagged here as a recent, deliberate change to the stability approach for submerged/low-crested armor.
-- This function is the same one invoked from within the [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] response chains in `compute_structure_response.m` — it does not have its own standalone `config.compute_*` flag beyond `compute_dn50_submerged`, which gates both seaside and leeside submerged corrections.
+- This function is the same one invoked from within the [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] response chains in `compute_structure_response.m` — it does not have its own standalone `config.compute_*` flag beyond `dn50_legacy_submerged_correction`, which gates both seaside and leeside submerged corrections.
 
 ## References
 

@@ -138,7 +138,7 @@ Where it is computed:
 
 ## Legacy switch
 
-`dn50_use_legacy_model` (rubble mound only, `0`/`1`, default `0`) replaces the ANN with the legacy empirical equations: seaside `Dn50` from [[Melby Seaside Armor Stone Stability Dn50]] and leeside `Dn50_Lee` from [[Van Gent Leeside Armor Stone Stability Dn50]], with the number of waves from the same per-storm `storm_duration`. The enable flags `compute_dn50_seaside` / `compute_dn50_leeside` still decide which of the two is computed. With the second switch `dn50_legacy_submerged_correction = 1`, [[Submerged Armor Stone Stability Dn50]] is applied where `Rc < 0` (known limitation: the correction uses the crest elevation as `hc`, giving `-Inf` on elevation datums). The legacy equations keep their own NaN rules, while the ANN gives 0 leeside without overtopping. See [[config_reference]].
+`dn50_use_legacy_model` (rubble mound only, `0`/`1`, default `0`) replaces the ANN with the legacy empirical equations: seaside `Dn50` from [[Melby Seaside Armor Stone Stability Dn50]] and leeside `Dn50_Lee` from [[Van Gent Leeside Armor Stone Stability Dn50]], with the number of waves from the same per-storm `storm_duration`. The enable flags `compute_dn50_seaside` / `compute_dn50_leeside` still decide which of the two is computed. With the second switch `dn50_legacy_submerged_correction = 1`, [[Submerged Armor Stone Stability Dn50]] is applied where `Rc < 0`. The legacy equations keep their own NaN rules, while the ANN gives 0 leeside without overtopping. See [[config_reference]].
 
 ## Notes
 
