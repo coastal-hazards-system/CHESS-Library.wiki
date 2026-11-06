@@ -417,7 +417,7 @@ fig = sp.response_table(ds_query, sel, on_change)
 
 Opens a `uifigure` with a label row, the control row, a plot and a table. It is the tabular twin of the Storm Event Viewer: the same selection struct, the same in-figure controls (storm, z-score, life cycle and year, AEF/CL, **Swap to peaks view**) and the same workflows (PROS-RB, DET, LCS, PROS-FB), reading the saved results. `on_change` works as for the viewer.
 
-- **Peaks (or the peaks view):** one row per storm. Select two columns: the first click sets the x axis, the second the y axis. In the peaks view the storm dropdown is greyed out.
+- **Peaks (or the peaks view):** one row per storm. Select one column to plot it against the event table row, or two columns: the first click sets the x axis, the second the y axis. In the peaks view the storm dropdown is greyed out.
 - **Timeseries:** pick a storm in the **Storm ID** list (or pass `sel.storm_id`); for LCS the rows are those of the chosen life cycle and year. The table shows its hourly rows, and the selected columns are drawn as hydrographs. Datum elevations (`SWL`, `R2p_SWL`, `DamDepthElev`) and other fields are grouped by unit; at most two groups can be shown (left and right y axes). When only one group is selected, the right y axis is hidden.
 - **PROS-FB:** the table adds the hazard curve value of each response and CL at the chosen AEF/AEP as constant columns.
 
