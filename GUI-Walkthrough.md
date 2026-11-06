@@ -44,7 +44,7 @@ From an empty app to a hazard curve:
 4. **Import a storm database.** **Storm Database Management → Add Storm Database → Import CHS Study (HDF5)**. Pick the `CHS_Dependencies` folder, then the CHS `.zip`, name the database, press **Create Storm DB**, then **Import to Project** ([Importing a storm database](#importing-a-storm-database)).
 5. **Tides (optional).** **Project Management → Add Project Element → Tides** downloads a year of NOAA predictions ([Tides](#tides-noaa-predictions)).
 6. **Set up the run.** Select the alternative in the Project Tree and open the **CHESS Run** tab. Pick the storm database, storm type, workflow, responses and data types ([CHESS Run tab](#chess-run-tab)).
-7. **Run.** Press **Run Simulation**. When it finishes, the app switches to the Results Viewer ([Running](#running)).
+7. **Run.** Press **Run Simulation**. When it finishes, the results load into the Results Viewer; the app stays on the CHESS Run tab ([Running](#running)).
 8. **Results.** Pick a plot type and a field ([Results Viewer tab](#results-viewer-tab)).
 
 ## Launching the app
@@ -69,7 +69,7 @@ The app opens empty. Load a project with **Create New Project** or **Import Proj
 | **CHESS Run** | Forcing, workflow, responses and data types for the active alternative, and the **Run Simulation** button ([CHESS Run tab](#chess-run-tab)) |
 | **Results Viewer** | Plots and tables of the loaded run ([Results Viewer tab](#results-viewer-tab)) |
 
-Every tab follows the active project, PSE and alternative. Changing the selection refreshes the project panel, then the PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs in that order.
+Every tab follows the active project, PSE and alternative. Changing the selection refreshes the project panel, then the PSE Viewer, Storm DB Viewer, CHESS Run and Results Viewer tabs in that order. While they redraw after a change of project, PSE, alternative or simulation, an **Updating view...** dialog blocks the window, so clicks made meanwhile are not queued up behind the redraw. Edits on the CHESS Run tab redraw without it.
 
 ## Menus
 
@@ -103,7 +103,7 @@ There is no menu item to close or unload a project.
 
 ### Project Tree
 
-The tree lists every loaded project, with its PSEs under it, each PSE's alternatives under the PSE, and each alternative's saved simulations under the alternative. A simulation node reads `<storm DB> | <workflow>` (for example `Juneway_XC | PROS-RB`), one per row of the project's simulation registry: a storm database and workflow whose responses file exists in the alternative's folder ([Simulation registry and sync](#simulation-registry-and-sync)). The tree does not scan folders: drawing it costs one file check per simulation. A multi-line stage 2 simulation whose stage 1 run is gone or has changed since it was built is marked `<storm DB> | <workflow>  [stale]`; its results stay viewable. The active item is highlighted. The tree is rebuilt only when its content changes: a run added or removed, a rename, a PSE, alternative or project added or removed, or a `[stale]` marker change; so a new simulation still shows up after a run. Otherwise the tree keeps your scroll position and the nodes you expanded or collapsed, and only the highlight moves. After a rebuild everything is expanded and the active item is scrolled into view. Alternatives of a multi-line PSE carry a stage marker, for example `Jetty_stage_1  [multi-line stage 1]` ([Multi-line transects](#multi-line-transects)); the marker is not part of the name.
+The tree lists every loaded project, with its PSEs under it, each PSE's alternatives under the PSE, and each alternative's saved simulations under the alternative. Projects, PSEs and alternatives are listed alphabetically (case-insensitive); simulations in registry order. The sorting is for display only: the project file keeps the creation order. A simulation node reads `<storm DB> | <workflow>` (for example `Juneway_XC | PROS-RB`), one per row of the project's simulation registry: a storm database and workflow whose responses file exists in the alternative's folder ([Simulation registry and sync](#simulation-registry-and-sync)). The tree does not scan folders: drawing it costs one file check per simulation. A multi-line stage 2 simulation whose stage 1 run is gone or has changed since it was built is marked `<storm DB> | <workflow>  [stale]`; its results stay viewable. The active item is highlighted. The tree is rebuilt only when its content changes: a run added or removed, a rename, a PSE, alternative or project added or removed, or a `[stale]` marker change; so a new simulation still shows up after a run. Otherwise the tree keeps your scroll position and the nodes you expanded or collapsed, and only the highlight moves. A rebuild keeps the nodes you had open open and the others closed, and opens the active item too, so a new simulation under it shows; only the first drawing of the tree expands everything. The active item is scrolled into view. Alternatives of a multi-line PSE carry a stage marker, for example `Jetty_stage_1  [multi-line stage 1]` ([Multi-line transects](#multi-line-transects)); the marker is not part of the name.
 
 Clicking a node makes it active:
 
@@ -118,8 +118,8 @@ Right-click a node for its menu:
 
 | Node | Right-click menu |
 |---|---|
-| Project | **Rename...** ([Renaming](#renaming)); **Rebuild simulations from disk** ([Simulation registry and sync](#simulation-registry-and-sync)); **Expand all**; **Collapse to projects**, **Collapse to PSEs**, **Collapse to alternatives** (the whole tree is shown down to that level) |
-| PSE | **Rename...**; **Expand all** and the **Collapse** items |
+| Project | **Rename...** ([Renaming](#renaming)); **Rebuild simulations from disk** ([Simulation registry and sync](#simulation-registry-and-sync)); **Expand all**; **Collapse to projects**, **Collapse to PSEs** (the whole tree is shown down to that level); **Focus PSE** (collapsed to PSEs, then the active PSE opened to its alternatives) |
+| PSE | **Rename...**; **Expand all**, the **Collapse** items and **Focus PSE** |
 | Alternative | **Rename...**; **Remove simulations...** (the [Remove Alternative Simulation](#removing-simulations) dialog, starting on that alternative) |
 | Simulation | **Remove simulation...** (that simulation, after a confirmation) |
 
@@ -129,7 +129,7 @@ A simulation node click always loads that simulation. For a project, PSE or alte
 
 ### Project Navigation
 
-The **Project**, **PSE** and **Alternative** dropdowns show the active selection and follow the tree. Picking a project selects its first PSE and alternative; picking a PSE selects its first alternative. **Project Path** shows the folder that holds the project folder (read only).
+The **Project**, **PSE** and **Alternative** dropdowns show the active selection and follow the tree. Their items are alphabetical (case-insensitive), as in the tree. Picking a project selects its first PSE and alternative; picking a PSE selects its first alternative. **Project Path** shows the folder that holds the project folder (read only).
 
 ### Constants
 
@@ -576,7 +576,7 @@ Pressing **Run Simulation**:
 5. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
 6. **Progress.** A progress bar over the CHESS window follows the steps of the library's single boundary-condition call (`call_chess_boundary_conditions`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
 7. **Result.**
-   - **Success.** The backups are deleted, the simulation's registry row is added or replaced and the project saved, the results load and the app switches to the **Results Viewer**. The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
+   - **Success.** The backups are deleted, the simulation's registry row is added or replaced and the project saved, the results load into the **Results Viewer** (the app stays on the CHESS Run tab). The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
    - **Failure.** See [Run failures](#run-failures).
 
 ![Run tab after the run: the status bar reads "Coldstart: forcing regenerated."](images/gui/09_run_done.png)
