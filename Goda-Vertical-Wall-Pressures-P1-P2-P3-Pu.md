@@ -11,9 +11,9 @@ Goda's method gives the wave pressure distribution on the seaward face of a vert
 ## Calling the function
 
 ```matlab
-P = goda_vertical_wall_pressure_distribution(Hm0, Ts, hs, d, hc, wall, units)
-P = goda_vertical_wall_pressure_distribution(..., p1 = p1)
-P = goda_vertical_wall_pressure_distribution(..., distribution = false)
+[P, eta_star] = goda_vertical_wall_pressure_distribution(Hm0, Ts, hs, d, hc, wall, units)
+[P, eta_star] = goda_vertical_wall_pressure_distribution(..., p1 = p1)
+[P, eta_star] = goda_vertical_wall_pressure_distribution(..., distribution = false)
 ```
 
 `Hm0`, `Ts`, `hs`, `d`, `hc` (and `p1` when given) have the same size; one call handles every forcing element of one array.
@@ -53,7 +53,7 @@ A missing field raises `goda_vertical_wall_pressure_distribution:missingWallFiel
 | `p1` | `[]` (compute it) | Given `p1` (pressure, same unit system as the inputs), used instead of the computed value. The design wave, `hb`, `k`, the alphas and `η*` still come from the forcing inputs. PROS-RB uses this in EB1: the secondary pressures are computed from the `p1` hazard curve with `Hm0_offshore` |
 | `distribution` | `true` | `true` returns every pressure; `false` returns `p1` only (used when only `compute_p1` is on) |
 
-### Output
+### Outputs
 
 `P` is a 1×1 struct whose fields are arrays the size of `Hm0`, named like the response registry rows and in the unit system of `units`. The compute pipeline uses SI (Pa).
 
@@ -64,7 +64,13 @@ A missing field raises `goda_vertical_wall_pressure_distribution:missingWallFiel
 | `p3dyn`, `p3sta`, `p3total` | Dynamic, static and total pressure at the base of the wall |
 | `pu` | Uplift pressure at the seaward heel |
 
-With `distribution = false` only `p1` is returned.
+With `distribution = false` only `p1` is returned in `P`.
+
+The second output is the wave run-up height:
+
+| Output | Meaning |
+|---|---|
+| `eta_star` | Wave run-up height `η* = 0.75·(1 + cos β)·λ1·H_design`, in the project length unit, same size as `Hm0`. NaN wherever `p1` is NaN. Returned also with `distribution = false` and in given-p1 mode (always from the breaker-limited `H_design`) |
 
 ## Unit path
 
@@ -77,7 +83,7 @@ With `distribution = false` only `p1` is returned.
 
 ## Conceptual model and assumptions
 
-1. **Landside is always dry.** The still-water (water weight) load acts on the seaward face only. `P3_static = γw·hs` at the wall bottom whenever the seaward toe is wet. `P2_static = γw·max(−hc, 0)`: nonzero only when SWL is above the crest (`hc < 0`). With water on both sides at the same level (the CEM caisson case) these terms would cancel; CHESS does not model landside water or overflow ponding.
+1. **Landside is always dry; the protected area filling is not modelled.** The still-water (water weight) load acts on the seaward face only. `P3_static = γw·hs` at the wall bottom whenever the seaward toe is wet, and `P2_static = γw·max(−hc, 0) = 0` for `hc ≥ 0`. Once SWL is above the crest (`hc < 0`) the wall overflows and the protected area (landside) would fill; CHESS does not model that, so no pressure of any kind is computed for `hc < 0` (every output is NaN). With water on both sides at the same level (the CEM caisson case) the still-water terms would cancel; CHESS does not model landside water or overflow ponding.
 2. **Wave and water-weight loads are separate.** The wave (dynamic) loading is Goda's method: `P1`, `P2_dyn`, `P3_dyn` and `Pu` are wave terms. `P2_static` and `P3_static` are still-water terms only; they use neither `η*` nor `H_design`. `P2_total` and `P3_total` are the sums of the two. The uplift `Pu` is wave-only; there is no still-water uplift.
 3. **The mound is ignored.** The CEM Goda figure is a caisson on a rubble-mound breakwater (`h' < d < hs`, berm width `Bm`). CHESS ignores the mound for now: the wall stands on the seabed, the toe is the wall bottom, and toe berms are hidden (`finalize_structure_config` sets `add_toe_berm = 0`). Hence `h' = d = hs`, and `P3` acts at the seabed. The wave number is computed at depth `d`, as before.
 4. **`hs` is the depth at the wall toe**, `SWL − toe elevation`, not the save-point depth where the wave conditions are defined. Caveat: the wave paired with this depth is not a toe wave. Goda uses the project forcing `Hm0_offshore`, never `Hm0_toe`. In a single-line run that is the save-point Hm0 (with uncertainty), and `apply_depth_limitation` does not change it. In a multi-line stage 2 it is the wave transmitted past stage 1, computed from stage 1's `Hm0_toe`, so it is depth-limited or not depending on the user's `apply_depth_limitation`. In both cases `goda_Hmax` applies its own breaker limit at `5·Hm0` seaward of the wall.
@@ -88,21 +94,23 @@ With `distribution = false` only `p1` is returned.
 
 No depth clipping is applied. The rules, in order of effect:
 
-| Condition | Wave terms (`p1`, `p2dyn`, `p3dyn`, `pu`) | Static terms (`p2sta`, `p3sta`) | Totals (`p2total`, `p3total`) |
-|---|---|---|---|
-| Dry toe (`hs ≤ 0`) | NaN | NaN | NaN |
-| Submerged crest (`hc < 0`) | NaN | Computed | NaN |
-| `hc ≥ 0`, wet toe | Computed | Computed | Computed |
+| Condition | `p1`, `p3dyn`, `pu`, `eta_star` | `p2dyn` | `p2sta` | `p3sta` | `p2total` | `p3total` |
+|---|---|---|---|---|---|---|
+| Dry toe (`hs ≤ 0`) | NaN | NaN | NaN | NaN | NaN | NaN |
+| Submerged crest (`hc < 0`), wet toe | NaN | NaN | NaN | NaN | NaN | NaN |
+| SWL at the crest (`hc = 0`), wet toe | Computed | NaN | 0 | `γw·hs` | NaN | Computed |
+| Emergent crest (`hc > 0`), wet toe | Computed | Computed | 0 | `γw·hs` | Computed | Computed |
 
-- **Submergence restriction.** Goda applies to an emergent crest, with `hc = 0` as the limit. When SWL is above the crest the wave terms are NaN rather than extrapolated; the static terms stay.
+- **Overflow restriction.** `p1`, `p3dyn` and `pu` are computed up to and including `hc = 0` (SWL at the crest) and are NaN for `hc < 0`: the conceptual model does not model the filling of the protected area (landside) once the wall overflows. For `hc < 0` every output is NaN: `p1`, `p2dyn`, `p2sta`, `p2total`, `p3dyn`, `p3sta`, `p3total`, `pu` and `eta_star`. The still-water terms are not computed above the crest.
+- **Top of the wall.** `p2dyn` is NaN for `hc ≤ 0` (the pressure at the top of the wall is not defined at or below SWL), so `p2total` is NaN for `hc ≤ 0`; at `hc = 0` it is not `p1`. At `hc = 0`, `p2sta = 0`.
 - The wave number `k` is computed only where `hs > 0`, `d > 0` and `Ts > 0`; elsewhere the wave terms are NaN.
-- A NaN `p1` (undefined) gives NaN `p2dyn`, `p3dyn`, `pu` and totals. In given-p1 mode the same NaN rules are applied to the given `p1`.
-- `P2_dyn = 0` when `η* ≤ hc` (crest above the reach of the wave pressure).
+- A NaN `p1` (undefined) gives NaN `p2dyn`, `p3dyn`, `pu`, `eta_star` and totals. In given-p1 mode the same NaN rules are applied to the given `p1`.
+- `P2_dyn = 0` when `η* ≤ hc` (crest above the reach of the wave pressure), for `hc > 0`.
 
 ### Known issues (open team items)
 
 - **Period.** Goda's method and the breaker height expect the significant wave period Ts (about T1/3, `0.93·Tp` for JONSWAP with γ = 3.3). All paths pass `Ts = Tp`.
-- **Submerged events in PROS-RB.** Events with `hc < 0` have NaN `p1`, so they drop out of the PROS-RB `p1` fit.
+- **Submerged events in PROS-RB.** Events with `hc < 0` (SWL above the crest) have NaN `p1`, so they drop out of the PROS-RB `p1` fit.
 
 ## Conceptual diagram
 
@@ -140,7 +148,7 @@ P1 = 0.5·(1 + cos β)·(λ1·α1 + λ2·α2·cos²β)·γw·H_design
 
 ```
 η*        = 0.75·(1 + cos β)·λ1·H_design
-P2_dyn    = (1 − hc/η*)·P1        if η* > hc, else 0
+P2_dyn    = (1 − hc/η*)·P1        if η* > hc > 0, 0 if η* ≤ hc; NaN for hc ≤ 0
 P2_static = γw·max(−hc, 0)
 P2_total  = P2_dyn + P2_static
 ```

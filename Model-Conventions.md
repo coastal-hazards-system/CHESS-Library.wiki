@@ -69,7 +69,7 @@ In both cases the storm is **kept**:
 
 - **Wave-driven responses** (run-up, overtopping, pressures, armor stability, nappe) are **NaN**. The exception is wave transmission: `Kt = 0` and `Hm0t = 0`.
 - **Surge-only responses are still computed**: for example `DamDepthElev = SWL` when the database records no waves. With a dry toe the damaging depth reads `Hm0_offshore`, which is not zeroed, so its wave crest term is set by the Goda breaker limit `5·Hm0` seaward of the toe.
-- Floodwall P2, P3 and Pu are NaN wherever P1 is NaN; nappe outputs are NaN wherever `q` is NaN.
+- Floodwall Goda pressures: every output (including the still-water terms) is NaN for a dry toe and for `Rc < 0` (SWL above the crest; the protected area filling is not modelled); P2dyn and P2total are also NaN at `Rc = 0`; see [[Goda Vertical Wall Pressures P1 P2 P3 Pu]]; nappe outputs are NaN wherever `q` is NaN.
 
 ## Forcing uncertainty
 
