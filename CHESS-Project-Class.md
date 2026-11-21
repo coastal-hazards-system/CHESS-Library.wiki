@@ -73,7 +73,7 @@ All properties are public.
 | `path` | char | Folder that holds the project folder |
 | `vdatum` | char | Vertical datum label (e.g. `NAVD88`) |
 | `CLs` | double (1×4) | Confidence levels (%) for hazard curves; 0 = unused |
-| `unitsys` | char | `SI` or `Imperial` |
+| `unitsys` | char | `SI` or `Imperial`; the project creation wizard offers `SI` only (v2.1.0) |
 
 **PSEs and alternatives.** These are cell arrays indexed by PSE. The per-alternative fields hold one cell array per PSE, indexed by alternative.
 

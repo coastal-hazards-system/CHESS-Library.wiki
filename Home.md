@@ -1,4 +1,4 @@
-NOTE TO ALL: CHESS (Coastal Hazards, Engineering and Structures System) is in active development. Current release: **v2.0.0**. Make sure to check for version updates.
+NOTE TO ALL: CHESS (Coastal Hazards, Engineering and Structures System) is in active development. Current release: **v2.1.0** ([[Release v2.1.0]]). Make sure to check for version updates.
 
 
 ![CHESS logo](images/CHESS_logo_NOAA.png)
@@ -20,6 +20,7 @@ Thank you for your interest in CHG's probabilistic tool suite, the Coastal Hazar
 - [[Model Inputs]] and [[Model Outputs]]: input files, storm databases, tide files, and the project folder layout.
 - [[PSE Hydraulic Responses]]: which responses apply to which structure, and the equations behind them.
 - [[config_reference]]: every input field.
+- [[Release v2.1.0]]: what changed in the current release, and how to upgrade existing projects.
 - [[NOAA CO-OPS Water Levels]]: the NOAA station catalog, measured water levels and harmonic tide predictions (also makes the tide file).
 
 ## CHESS External Dependencies 

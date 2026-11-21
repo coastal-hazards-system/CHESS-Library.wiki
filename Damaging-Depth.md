@@ -15,6 +15,7 @@ Damaging depth is the height of the water column from the offshore bed up to the
 - **Controlling wave.** `Hc` is the mean of the highest 1% of waves, taken as `1.6·Hm0` (Rayleigh) and capped by the depth-limited breaker height. The breaker height is evaluated `5·Hm0` seaward of the structure, on the toe berm or on the offshore slope (see [Breaker height](#breaker-height-goda_hmaxm)).
 - **Wave crest.** 70% of `Hc` lies above SWL, reduced by the sheltering coefficient `Ks` when rows of buildings shield the site.
 - **Reference bed.** The depth is measured from the **offshore elevation** (positive up, study datum). It comes from the storm database's CHS study grid point nearest the savepoint, or, when the database has none, from the PSE's `offshore_elevation` row. Every run checks that one of them exists (`check_offshore_elevation.m`).
+- **Dry toe.** When the toe is dry (`hs = SWL − toe_elevation ≤ 0`) both outputs are NaN.
 - **No water column.** When the crest elevation is below the offshore elevation (for example an offshore elevation above datum and a low storm), `DamDepth` is clipped to 0. NaN is kept.
 
 ## Conceptual diagram
@@ -69,8 +70,8 @@ The berm tests are made element by element: each storm (row) takes its own branc
 
 | Field | Meaning | Units |
 |---|---|---|
-| `DamDepthElev` | Elevation of the controlling wave crest | m, datum |
-| `DamDepth` | Water column from the offshore bed to the wave crest (≥ 0) | m |
+| `DamDepthElev` | Elevation of the controlling wave crest (NaN for a dry toe) | m, datum |
+| `DamDepth` | Water column from the offshore bed to the wave crest (≥ 0; NaN for a dry toe) | m |
 
 ## Notes / limitations
 

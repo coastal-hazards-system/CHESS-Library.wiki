@@ -16,7 +16,7 @@ The seaside (Melby) and leeside (Van Gent) armor stability formulas are only val
 - **Relative crest height decides.** The key ratio is `hc / h`, the crest height over the water depth. A crest just below the surface (`hc / h` near 1) is hit hardest and needs the largest stones; a deeply submerged crest (`hc / h` small) is sheltered by the water above it.
 - **Wave steepness.** Steep local waves (`sp`, from the local wavelength at `Tp`) need smaller stones than long, low waves of the same height.
 - **Replaces, does not add.** Where `Rc < 0` this size replaces the seaside or leeside `Dn50`; where `Rc ≥ 0` the emergent result is kept. `Dn50_tag` marks the replaced values.
-- **Small waves.** `Hm0 < 0.1 m` gives NaN, to avoid spikes from very small waves.
+- **Small waves and dry toe.** `Hm0 ≤ 0.1 m` or a dry toe (`h ≤ 0`) gives NaN, to avoid spikes from very small waves.
 
 ## Conceptual diagram
 
@@ -48,7 +48,7 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Hs` (Hm0) | Zero-moment significant wave height (values below 0.1 m are set to NaN to avoid errant spikes) | m | Project forcing |
+| `Hs` (Hm0) | Zero-moment significant wave height (values of 0.1 m or less are set to NaN to avoid errant spikes) | m | Project forcing |
 | `Tp` | Peak wave period | s | Project forcing |
 | `h` | Total water depth (used as `depth` in the call, i.e. water depth referenced to the structure toe) | m | Forcing SWL minus `structure.toe_elevation` |
 | `hc` | Structure height above the toe (from the sea bottom), `crest_elevation − toe_elevation` | m | `structure.crest_elevation`, `structure.toe_elevation` |
@@ -61,6 +61,7 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 ## Notes / limitations (from in-code comments)
 
 - **Crest height input.** `compute_structure_response.m` passes `hc = crest_elevation − toe_elevation`, the structure height above the toe (the same `hc` the [[Rubblemound Stability ANN]] uses), so the result does not depend on the datum.
+- **Validity rules.** After the correction, `stone_size_validity.m` is applied with the submerged correction on: rules 1 to 11 apply only where `Rc ≥ 0`, so the submerged size governs `Rc < 0` on both sides, while the dry toe and `Hs ≤ 0.1 m` rule (rule 0) applies everywhere ([[Rubblemound Stability ANN]]). Both sides are computed together by `compute_structure_response.m`.
 - **Capped ratio.** When `hc / h ≥ 2.1 + 0.1·S`, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite (`-Inf`).
 
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."

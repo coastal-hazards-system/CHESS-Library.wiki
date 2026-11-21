@@ -1,6 +1,6 @@
 # 1%-Exceedance Wave Run-up (z1%)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/z1p_calc.m`, called from `ann_rubblemound_stability.m` ([[Rubblemound Stability ANN]]: the leeside no-overtopping cut-off), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/z1p_calc.m`, called from `stone_size_validity.m` ([[Rubblemound Stability ANN]]: the leeside no-overtopping rule, for the ANN and the legacy equations), `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see that page's equation section for the distinction).
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not a response of its own in `compute_structure_response.m`. (`van_gent_Dn50_leeside_stability.m` also calls it when `dn50_use_legacy_model = 1`.)
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.compute_dn50_leeside` for the ANN leeside cut-off, or `config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 
@@ -10,7 +10,8 @@
 
 **All callers pass the seaside slope.** The function itself takes a single generic slope argument (`Sslp` in its own signature) and has no opinion on which physical slope that represents — it is the caller's responsibility to supply the right one, and all call sites in the codebase supply the **seaside** slope (`structure.seaside_slope`), consistent with the run-up physically occurring on the wave-facing side of the structure:
 
-- `ann_rubblemound_stability.m` passes the seaside slope (`seaside_slope`, with `Tm-1,0`); the leeside Dn50 is 0 where `z1% − Rc < 0`.
+- `stone_size_validity.m` (the Dn50 validity rules of the ANN and of the legacy equations, [[Rubblemound Stability ANN]]) passes the seaside slope (`seaside_slope`, with `Tm-1,0`); the leeside Dn50 is NaN where `z1% − Rc < 0`.
+- `chess_csr_peaks.m` (the LCS Peaks leeside limit state) passes the seaside slope; it no longer carries its own copy of the run-up.
 - `van_gent_Dn50_leeside_stability.m` (legacy Dn50 option, `dn50_use_legacy_model = 1`) passes the seaside slope.
 - `leeside_armor_stone_damage.m` passes the seaside slope (fixed in commit `c639475`, "Fixed missing seaward slope input for z1% & u1%" — an earlier version of this function passed the leeside slope here instead, which was inconsistent with the other two callers; see [[Leeside Armor Damage Progression LCS CSR]]).
 - `chess_csr_dpa.m`'s own separate, diagnostic-only pre-loop call passes the seaside slope.
@@ -69,6 +70,7 @@ z1% = γ · H · c0 · SSPm                  if SSPm ≤ pR
 
 ```
 z1% = 0   where Rc < 0.6
+z1% = NaN where H < 0           (set before the square root, so the output is always real)
 ```
 
 ## Parameters

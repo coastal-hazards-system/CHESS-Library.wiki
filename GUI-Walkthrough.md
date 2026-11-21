@@ -155,7 +155,7 @@ The table is read only. Storm database rows read `-` without a Run tab storm dat
 |---|---|---|
 | Project Name | `New_project` | Becomes the project folder name. It follows the same rules as **Rename** ([Renaming](#renaming)) and must differ from the loaded projects' names |
 | Project Path | empty | The folder the project is created in. Pick it with the folder button, which is enabled while the name is valid. It must be picked before **Create Project** is enabled |
-| Unit System | `SI` | `SI` or `Imperial` |
+| Unit System | `SI` | `SI` only. The library does not convert Imperial inputs, so a project is always created in SI |
 | Vertical Datum | `NAVD88` | A label for plots and tables. A blank entry goes back to `NAVD88` |
 | Project CLs (%) | `100 0 84 0` | Up to four confidence levels for hazard curves, whole numbers from 0 to 100. Leave unused boxes at 0 |
 
@@ -188,7 +188,7 @@ Press **Create Project**. The app creates `<Project Path>\<Project Name>\` and s
 3. **Add Berm** adds the template's `berm_*` rows (and removes them when cleared). It is hidden for floodwalls.
 4. Press **Create PSE**. It is enabled only while both names are valid, and the names are checked again when you press it.
 
-For an Imperial project, template lengths (`[m]`) and masses (`[kg]`) are converted to feet and pounds when the wizard opens.
+Templates are always in SI (lengths in m, masses in kg). The rubble mound template has a `nearshore_slope` row next to `offshore_slope`; the template descriptions say what each seabed slope is used for ([[Model Inputs]]).
 
 Closing the wizard without **Create PSE** discards the PSE. A created PSE becomes the active selection and the project is saved.
 
@@ -348,7 +348,7 @@ The two buttons between the plot and the table open the table and the figure in 
 
 The wizard checks the file names (one ADCIRC and one wave file per storm type and data type) without unzipping, and reads the study datum and savepoint coordinates from the first ADCIRC file. **Preview Study Details** lists the CHS study, study vertical datum, savepoint latitude and longitude, and whether Peaks and Timeseries are included.
 
-**storm + prob_mass `.mat`.** The data are validated with the library rules, then a **Storm Database Details** dialog asks for what the file does not hold:
+**storm + prob_mass `.mat`.** The data are validated and curated with the library rules (Hm0 floor of 0.01 m with the Wilson period, `SWL ≤ -100 m` set to NaN, and storms without a water level removed with the `TC_Freq` rescaled; [[Model Inputs]]), then a **Storm Database Details** dialog asks for what the file does not hold:
 
 | Field | Content |
 |---|---|
@@ -560,8 +560,9 @@ Switching alternative sets the Run tab storm database as before: the storm datab
 Pressing **Run Simulation**:
 
 1. **Leftover backups.** If a previous run never finished (for example MATLAB was closed), its backups are put back first.
-2. **Offshore elevation check.** Every run needs an offshore elevation: the storm database's study grid value, else the PSE's `offshore_elevation`. If neither is available, the run stops with an error before anything is changed.
-3. **Existing simulation.** If this combination already has results, the **Existing Simulation** dialog opens. It says when the saved run was made and what a hotstart would do ([[Hotstart Levels]]):
+2. **Input check.** The run inputs are checked against the library rules (`validate_config`: the inputs of the workflow and of the structure, and combined checks such as the tide file existing when random tides are on and the crest being above the toe). If any is missing or invalid the run stops with one error message that lists every problem ("The run inputs have N problem(s)"), before any question and before anything is changed ([Input validation](config_reference#input-validation)).
+3. **Offshore elevation check.** Every run needs an offshore elevation: the storm database's study grid value, else the PSE's `offshore_elevation`. If neither is available, the run stops with an error before anything is changed.
+4. **Existing simulation.** If this combination already has results, the **Existing Simulation** dialog opens. It says when the saved run was made and what a hotstart would do ([[Hotstart Levels]]):
 
    ![Existing Simulation dialog: "Hotstart rebuilds the forcing because 'swl_slr' changed." with Hotstart, Coldstart, Load existing and Cancel](images/gui/11_existing_simulation.png)
 
@@ -572,10 +573,10 @@ Pressing **Run Simulation**:
    | **Load existing** | Shows the saved results without running |
    | **Cancel** | Does nothing |
 
-4. **LCS convergence.** For an LCS coldstart, the app checks whether `mcs_nLC` is enough for convergence. If not, the **LCS Convergence Check** dialog lists what each storm type needs and offers **Set mcs_nLC to `<n>` and run** (also writes it into the inputs table), **Run anyway** or **Cancel** ([[CHESS LCS]]).
-5. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
-6. **Progress.** A progress bar over the CHESS window follows the steps of the library's single boundary-condition call (`call_chess_boundary_conditions`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
-7. **Result.**
+5. **LCS convergence.** For an LCS coldstart, the app checks whether `mcs_nLC` is enough for convergence. If not, the **LCS Convergence Check** dialog lists what each storm type needs and offers **Set mcs_nLC to `<n>` and run** (also writes it into the inputs table), **Run anyway** or **Cancel** ([[CHESS LCS]]).
+6. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
+7. **Progress.** A progress bar over the CHESS window follows the steps of the library's single boundary-condition call (`call_chess_boundary_conditions`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
+8. **Result.**
    - **Success.** The backups are deleted, the simulation's registry row is added or replaced and the project saved, the results load into the **Results Viewer** (the app stays on the CHESS Run tab). The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
    - **Failure.** See [Run failures](#run-failures).
 

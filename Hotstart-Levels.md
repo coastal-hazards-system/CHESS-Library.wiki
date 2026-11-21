@@ -25,7 +25,8 @@ Only the run's own project forcing and LCS seed file are ever deleted, never fol
 
 ## Why these levels
 
-- **Responses are always recomputed.** Response inputs (crest, slopes, armor, switches) change only the responses step, which is cheap.
+- **Responses are always recomputed.** Response inputs (crest, slopes, armor, switches) change only the responses step, which is cheap. `nearshore_slope` and `offshore_slope` are response inputs, not hotstart dependencies.
+- **No version stamp.** The cache holds no library version, so a `project_forcing.mat` written by an earlier release passes as a `full` hit and its old forcing is reused. After upgrading to v2.1.0 delete the cached `project_forcing.mat` files, or run a coldstart ([[Release v2.1.0]]).
 - **`reuse_sampling` keeps alternatives comparable.** Two LCS alternatives that differ only in geometry or adjustments see the same storms in the same years, so differences in the results come from the design, not from sampling noise.
 - **`resample` protects against stale statistics.** A new life-cycle count, sampling mode or storm database invalidates the sampled population.
 

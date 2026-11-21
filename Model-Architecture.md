@@ -29,7 +29,7 @@ CHESS turns a population of coastal storms into the probabilistic response of on
                         │   per dataset (data type × match type × storm type):
                         │     step 2  uncertainty  boundary_conditions_uncertainty.m (PROS only)
                         │     step 3  adjust       boundary_conditions_adjust.m
-                        │                          sea level rise, random tides; Hm0_toe = depth limited Hm0_offshore (dry toe: 0)
+                        │                          sea level rise, random tides; Hm0_toe = depth limited Hm0_offshore (dry toe: NaN)
                         │   step 4  save     forcing_stamp + the only project_forcing save (-v7.3)
                         ▼
                      4. RESPONSES            call_project_response.m

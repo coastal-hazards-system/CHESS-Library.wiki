@@ -1,6 +1,6 @@
 # 1%-Exceedance Crest Overtopping Velocity (u1%)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/u1p_calc.m`, called from `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction). `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]) also calls it (legacy Dn50 option, `dn50_use_legacy_model = 1`); the [[Rubblemound Stability ANN]] does not use u1%.
+**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/u1p_calc.m`, called from `leeside_armor_stone_damage.m` ([[Leeside Armor Damage Progression LCS CSR]]), and directly from `chess_csr_dpa.m` (a separate, diagnostic-only pre-loop computation — see [[Leeside Armor Damage Progression LCS CSR]] for the distinction). `van_gent_Dn50_leeside_stability.m` ([[Van Gent Leeside Armor Stone Stability Dn50]]) also calls it (legacy Dn50 option, `dn50_use_legacy_model = 1`), as does `chess_csr_peaks.m` (LCS Peaks leeside limit state). `stone_size_validity.m` uses it for the leeside Dn50 validity rule `u1% ≤ 0`, for the [[Rubblemound Stability ANN]] and the legacy equations alike.
 **Applies to:** `struc_type = 3` (Rubblemound) only — this is a helper function used exclusively within the leeside/LCS-CSR family of equations, not dispatched from `compute_structure_response.m`.
 **Enable flag:** None of its own; it runs whenever its caller runs (`config.csr_call_dpa = 1` for the CSR-DPA path; it defaults to `0`, and the DPA runs only for LCS Rubble Mound Timeseries runs).
 
@@ -59,7 +59,10 @@ u1% = √(grav · H) · 1.7 · √(gam_crest) · u1pNum / u1pDenom
 ```
 u1% = 0   where (z1% − Rc) < 0            (no overtopping reaching the crest)
 u1% = 0   where Rc / H < 0.3              (JAM in-code comment: "from v&P paper" — see References)
+u1% = NaN where H < 0                     (applied after the zero rules)
 ```
+
+The square roots are taken after setting `z1% − Rc < 0` and `H < 0` to NaN, so the output is always real: those entries used to be complex before the zero rules overwrote them.
 
 ## Parameters
 

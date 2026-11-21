@@ -63,3 +63,4 @@
 
 ### Reference
 - [Config Reference](config_reference)
+- [Release v2.1.0](Release-v2.1.0)

@@ -76,10 +76,10 @@ The second output is the wave run-up height:
 
 1. The inputs come in the project unit system (`units = chess_units('system', 'SI' | 'Imperial')`; see "Unit systems" below) and are converted to SI.
 2. `goda_Hmax` runs in SI and returns the **breaker-limited design wave** `H_design` and the breaker-point depth `hb`. This breaker-limited `H_design` drives every wave term (`p1`, `η*`, `p2dyn`, `pu`).
-3. The Goda core runs in a fixed imperial system (ft, s, lbf/ft³) because its empirical coefficients were fitted in imperial units.
-4. The pressures (psf) are converted back to the unit system of the caller (Pa for SI).
+3. The Goda core runs in SI as well (m, s, Pa): its coefficients (the alphas, the lambdas, 0.75, 0.5) are dimensionless, so the result does not depend on the unit system the core runs in.
+4. The pressures and `η*` are converted back to the unit system of the caller (Pa for SI).
 
-`γw` comes from force as a fundamental: `γw [lbf/ft³] = ρw·g [N/m³]` divided by the lbf/ft³-to-N/m³ factor. There is no lbm-to-lbf `32.174` factor.
+`γw = ρw·g` [N/m³] in SI.
 
 ## Conceptual model and assumptions
 

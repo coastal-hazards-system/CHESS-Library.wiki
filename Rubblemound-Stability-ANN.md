@@ -10,7 +10,7 @@
 2. [Provenance](#provenance)
 3. [Predictors](#predictors)
 4. [Network architecture](#network-architecture)
-5. [Cut-offs](#cut-offs)
+5. [Validity rules](#validity-rules)
 6. [Training ranges (not enforced)](#training-ranges-not-enforced)
 7. [Storm duration (`compute_storm_duration`)](#storm-duration-compute_storm_duration)
 8. [Notes](#notes)
@@ -46,14 +46,14 @@ The order is the network input order and must not change. `Nwaves = duration / T
 |---|---|---|---|
 | `Hs` | Spectral wave height at the toe | m | `project_forcing.Hm0_toe` (depth limited; [[Model Conventions]]) |
 | `Tm` | Mean wave period, `Tp / 1.2` | s | Forcing `Tp` |
-| `Tm-1,0` | Spectral period, `Tp / 1.1` (leeside cut-off only) | s | Forcing `Tp` |
+| `Tm-1,0` | Spectral period, `Tp / 1.1` (run-up `z1%` and crest velocity `u1%` of the validity rules only) | s | Forcing `Tp` |
 | `d` | Water depth at the toe, `SWL − toe_elevation` | m | Forcing SWL, `structure.toe_elevation` |
 | `Rc` | Freeboard, `crest_elevation − SWL` (negative when submerged) | m | Forcing SWL, `structure.crest_elevation` |
 | `hc` | Crest height above the toe, `crest_elevation − toe_elevation` | m | `structure` |
 | `B` | Crest width | m | `structure.crest_width` |
 | `cot_a` | Seaside slope (cotangent) | — | `structure.seaside_slope` |
 | `cot_b` | Leeside slope (cotangent) | — | `structure.leeside_slope` |
-| `tan_m` | Offshore (approach) slope, `1 / offshore_slope` | — | `structure.offshore_slope` |
+| `tan_m` | Nearshore (approach) slope in front of the toe, `1 / nearshore_slope` | — | `structure.nearshore_slope` (the `offshore_slope` input no longer enters the ANN; it is used by the damaging depth and the floodwall Goda breaking height) |
 | `P` | Notional permeability | — | `structure.cem_P` (`config.cem_P`) |
 | `gamma_f` | Roughness influence factor | — | `gamma_f` from `call_eurotop_ifactors.m` |
 | `Nwaves` | Number of waves, `storm_duration / Tm` | — | `storm_duration` = forcing event length of the storm (days converted to s), repeated on every row of a Timeseries storm ([below](#storm-duration-compute_storm_duration)); never the row time step `dt` |
@@ -79,14 +79,22 @@ Both networks have the same layers:
 | Fully connected | 1 unit |
 | Softplus | `log(1 + exp(x))` = `Ns` (positive; no output denormalization) |
 
-## Cut-offs
+## Validity rules
 
-These are the only rules applied to the network output:
+The stone sizes are checked by `stone_size_validity.m`, the one place of these rules, shared by the ANN and the legacy equations ([below](#legacy-switch)). Every rule gives `NaN` for the stone size of that side. The rule numbers are those of the function (the Van Gent and Pozueta 2004 test ranges for the leeside):
 
-- **Small waves:** `Hs < 0.1 m` gives `NaN` on both sides (this includes a dry toe, where `Hm0_toe = 0`).
-- **No overtopping, no leeside stone:** `Dn50_Lee = 0` where `z1% − Rc < 0`, with z1% from [[Wave Runup Exceedance z1p]] (`Tm-1,0`, seaside slope). Because `z1p_calc` sets `z1% = 0` for `Rc < 0.6 m`, an emergent crest with `0 < Rc < 0.6 m` also gets a leeside value of 0; a submerged crest (`Rc < 0`) is never cut off.
+| Rule | Side | Condition for NaN |
+|---|---|---|
+| 0 | Both | `Hs ≤ 0.1 m`, or a dry toe (`d = SWL − toe_elevation ≤ 0`) |
+| 1 | Leeside | No overtopping: `z1% − Rc < 0`, with z1% from [[Wave Runup Exceedance z1p]] (`Tm-1,0`, seaside slope) |
+| 2 | Leeside | No crest velocity: `u1% ≤ 0`, with u1% from [[Crest Velocity Exceedance u1p]] |
+| 3 | Leeside | Crest not emergent: `Rc ≤ 0` |
+| 5 | Leeside | Relative freeboard `Rc/Hs` outside [0.3, 6] |
+| 11 | Seaside | Low freeboard: `Rc/Dn50 < 1` (also where `Rc < 0`: the ANN has no submerged correction) |
 
-There are no other limits: no relative freeboard (`Rc/Dn50`) limit, no extra submerged-crest or dry-toe rule, and the training ranges below are not applied.
+Because `z1p_calc` sets `z1% = 0` for `Rc < 0.6 m`, an emergent crest with `0 < Rc < 0.6 m` also gets no leeside stone size, and a submerged crest (`Rc < 0`) gets no leeside size either (rule 3). A leeside size is NaN, not 0, where there is no overtopping.
+
+The other test ranges of the leeside paper (number of waves, `Hs/(Δ·Dn50)`, `(z1% − Rc)/(γf·Hs)` (rule 7), `B/Hs`, the wave steepness and the leeside slope) are in the code but **not applied**; rule 7 is too restrictive for now. The training ranges below are not applied either.
 
 ## Training ranges (not enforced)
 
@@ -138,7 +146,7 @@ Where it is computed:
 
 ## Legacy switch
 
-`dn50_use_legacy_model` (rubble mound only, `0`/`1`, default `0`) replaces the ANN with the legacy empirical equations: seaside `Dn50` from [[Melby Seaside Armor Stone Stability Dn50]] and leeside `Dn50_Lee` from [[Van Gent Leeside Armor Stone Stability Dn50]], with the number of waves from the same per-storm `storm_duration`. The enable flags `compute_dn50_seaside` / `compute_dn50_leeside` still decide which of the two is computed. With the second switch `dn50_legacy_submerged_correction = 1`, [[Submerged Armor Stone Stability Dn50]] is applied where `Rc < 0`. The legacy equations keep their own NaN rules, while the ANN gives 0 leeside without overtopping. See [[config_reference]].
+`dn50_use_legacy_model` (rubble mound only, `0`/`1`, default `0`) replaces the ANN with the legacy empirical equations: seaside `Dn50` from [[Melby Seaside Armor Stone Stability Dn50]] and leeside `Dn50_Lee` from [[Van Gent Leeside Armor Stone Stability Dn50]], with the number of waves from the same per-storm `storm_duration`. The enable flags `compute_dn50_seaside` / `compute_dn50_leeside` still decide which of the two is computed. With the second switch `dn50_legacy_submerged_correction = 1`, [[Submerged Armor Stone Stability Dn50]] is applied where `Rc < 0`. The legacy results go through the same validity rules as the ANN (`stone_size_validity.m`, both sides computed, NaN outside the rules). With the submerged correction on, rules 1 to 11 apply only where `Rc ≥ 0`, because the submerged stone size governs `Rc < 0` on both sides; rule 0 applies everywhere. See [[config_reference]].
 
 ## Notes
 

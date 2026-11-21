@@ -15,7 +15,7 @@ The 2% run-up height (R2%) is the vertical distance, above the still water level
 - **Surface and geometry reduce run-up** through influence factors: roughness `γf` (grass, asphalt, rock), a berm `γb` (1 while toe berms are hidden), and wave obliquity `γβ` (1: perpendicular attack assumed).
 - **Rough, permeable slopes** (rubble mound) use `γf_surge`, which tends back to 1 for surging waves (1.8 < ξ < 10), because surging waves are less affected by roughness.
 - **Grass** (`roughness_ifactor = 2` in the input) is not a fixed factor: `γf = 1.15·√Hm0` for `Hm0 < 0.75 m`, else 1.
-- **No waves, no run-up.** With `Hm0 = 0` (dry toe or a storm without waves) R2% is NaN.
+- **No waves, no run-up.** With `Hm0 = 0`, NaN forcing or a dry toe (`h ≤ 0`) R2% is NaN.
 - **Outputs.** `R2p` is the height above SWL; `R2p_SWL = R2p + SWL` is the run-up elevation, to compare with the crest.
 
 ## Conceptual diagram
@@ -46,8 +46,8 @@ R2%     = min(R2%_a , R2%_max)         if R2%_max > 0
 **Levee / embankment, steep slopes (0.1 < cot α < 2)** — EurOtop Eq. 5.6:
 
 ```
-R2%_a = min( Hm0 · 0.80 / cot(α) + 1.6,  3 · Hm0 )
-R2%   = max( 0,  max(R2%_a , 1.8 · Hm0) )
+R2%/Hm0 = 0.80 · cot(α) + 1.6, limited to 1.8 ≤ R2%/Hm0 ≤ 3.0
+R2%     = Hm0 · min( max( 0.80 · cot(α) + 1.6 , 1.8 ) , 3.0 )
 ```
 
 **Rubblemound (`struc_type = 3`)** — EurOtop Eq. 6.1, using a roughness factor `γf_surge` adjusted for the surf-similarity range 1.8 < ξ_m-1,0 < 10:

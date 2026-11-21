@@ -15,7 +15,7 @@ The mean overtopping discharge rate per unit crest length (`q`) quantifies the a
 - **The face decides the formula.** Sloping faces (levee, rubble mound) use the run-up-based EurOtop slope formulas; floodwalls use the vertical wall formulas, choosing between deep water at the wall (`h/Hm0 > 4`, Eq. 7.1) and an influencing foreshore (Eq. 7.5), with `h = SWL − wall_bottom_elevation`.
 - **Rough, permeable mounds overtop less.** For rubble mounds the roughness factor in the overtopping formula is `γf_orBB`: 0.6 for a permeable core (`cem_P > 0.1`), 1 for an impermeable one, blended towards 1 for surging waves (5 < ξ < 10). The roughness input `roughness_ifactor` does not enter the rubble mound overtopping rate outside that ξ range.
 - **Very small rates are zero.** `q_wave < 10⁻⁶ m³/s per m` is set to 0.
-- **No waves.** With `Hm0 = 0`, `q` is NaN unless the crest is overflowing, where `q = q_overflow`.
+- **No waves.** With `Hm0 = 0`, `q` is NaN unless the crest is overflowing, where `q = q_overflow`. With a dry toe `q` is NaN.
 - **What `q` means.** A mean rate over the sea state: individual waves deliver far larger volumes in a few seconds.
 
 ## Conceptual diagram
@@ -69,7 +69,7 @@ q_wave = √(g·Hm0³) · 0.090 · exp( −(1.50 · Rc / (Hm0 · γf_orBB · γ�
 q = q_wave + q_overflow
 ```
 
-Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherever the forcing is invalid (`Hm0 ≤ 0`, `Tm-1,0 ≤ 0`, `SWL ≤ -100`, or NaN inputs), except where an overflow-only discharge still applies.
+Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherever the forcing is invalid (`Hm0 ≤ 0`, `Tm-1,0 ≤ 0`, or NaN inputs), except where an overflow-only discharge still applies. A storm without a water level carries `SWL = NaN` from the storm database curation (SWL ≤ -100 m, [[Model Inputs]]). A dry toe (`SWL − toe_elevation ≤ 0`, for a floodwall the wall toe) sets `q` and `q_wave_ot` to NaN.
 
 ## Parameters
 

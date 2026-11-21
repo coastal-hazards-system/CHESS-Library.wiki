@@ -4,7 +4,7 @@
 
 **Source:** `CHESS_Library/Structure_Responses/Equations/Stability/van_gent_Dn50_leeside_stability.m` (called from `compute_structure_response.m` when `dn50_use_legacy_model = 1`). Depends on [[Wave Runup Exceedance z1p]] and [[Crest Velocity Exceedance u1p]] (`z1p_calc.m` and `u1p_calc.m`).
 **Applied to:** `struc_type = 3` (Rubblemound).
-**Enable flag:** `config.compute_dn50_leeside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the leeside ANN, which gives 0 where there is no overtopping). NaN rules are those of the equation: NaN when `z1p < Rc`, `u1p <= 0` or `Rc <= 0`.
+**Enable flag:** `config.compute_dn50_leeside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the leeside ANN, which gives NaN where there is no overtopping). NaN rules are those of the equation (NaN when `z1p < Rc`, `u1p <= 0` or `Rc <= 0`), plus the shared validity rules of `stone_size_validity.m` that `compute_structure_response.m` applies to the legacy results: a dry toe (`h <= 0`, rule 0), `Hs <= 0.1 m` and `Rc/Hs` outside [0.3, 6] (rule 5). See [[Rubblemound Stability ANN]].
 
 ## What it models
 
@@ -47,7 +47,7 @@ term2 = (u1% · Tm-1,0) / (K_ls1 · √Δ)
 Dn50_Lee = a_ls · term1 · term2
 ```
 
-Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest), where `u1% ≤ 0`, or where `Rc ≤ 0` (submerged/zero-freeboard crest — outside this equation's validity, handled instead by [[Submerged Armor Stone Stability Dn50]] when `config.compute_dn50_submerged = 1`).
+Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest), where `u1% ≤ 0`, where `Rc/Hsig` is outside [0.3, 6] (applied through `stone_size_validity.m`), or where `Rc ≤ 0` (submerged/zero-freeboard crest — outside this equation's validity, handled instead by [[Submerged Armor Stone Stability Dn50]] when `config.compute_dn50_submerged = 1`).
 
 ## Parameters
 
@@ -71,7 +71,7 @@ Result is set to `NaN` where `z1% − Rc < 0` (no overtopping reaching the crest
 
 - **Storm duration, not time step.** The number of waves uses the event length `storm_duration`, never the Timeseries row time step `dt` ([Storm duration and time step](Model-Conventions#storm-duration-and-time-step)). This page's equation is the legacy option (`dn50_use_legacy_model = 1`); for the default ANN, see [[Rubblemound Stability ANN]].
 
-- Several validity-range checks are present in the source but commented out (not enforced): `Nz ≥ 4000`, `0.3 ≤ Rc/Hsig ≤ 6`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, and a relative run-up bound involving `γf`. Because these checks are inactive, `γf` is currently passed into the function but does not affect the computed `Dn50_Lee`.
+- Of the paper's test ranges, only `0.3 ≤ Rc/Hsig ≤ 6` is enforced (by `stone_size_validity.m`, outside the equation). The others are not applied: `Nz ≥ 4000`, `1.3 ≤ crest_width/Hsig ≤ 1.6`, a stability-number bound on `Hsig/(Δ·Dn50_Lee)`, a relative run-up bound involving `γf` (rule 7, too restrictive for now), the wave steepness and the leeside slope. The equation's own commented-out checks stay inactive, so `γf` is passed into the function but does not affect the computed `Dn50_Lee`.
 
 ## References
 

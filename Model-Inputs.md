@@ -12,6 +12,8 @@ One file describes the project, the PSE (structure transect) and the run setting
 | Floodwall | 2 | `PSE_Templates/floodwall_pse.csv` | `CHESS_floodwall_inputs.xlsx` |
 | Rubble mound | 3 | `PSE_Templates/rubble_mound_pse.csv` | `CHESS_rubble_mound_inputs.xlsx` |
 
+The rubble mound template has a required `nearshore_slope` row (cot α of the seabed in front of the toe, template value 50) next to `offshore_slope`. The `offshore_slope` row is labelled with its uses: the damaging depth (all structures) and, for the floodwall, the Goda breaking height. The inputs of every run are checked up front ([Input validation](config_reference#input-validation)).
+
 - **Format.** `.csv` or `.xlsx`. The `.csv` files need no Excel; the GUI reads them first and falls back to the `.xlsx` copy.
 - **`.xlsx` and `.csv` templates agree.** The three `.csv` templates and the six `.xlsx` copies (`*_pse.xlsx`, `CHESS_*_inputs.xlsx`) hold the same rows: `compute_storm_duration` ("CHESS Project Forcing Data" section, right after `storm_duration`) is in all of them, the `workflow` description lists all four workflows (`2 - CHESS: DET` included), and the removed `compute_dn50_submerged` / `csr_compute_S_submerged` rows are gone. The low-crested breakwater type (formerly 4) was removed; its templates are no longer used.
 - **Layout.** `read_chess_input.m` finds every section by its **"Model Variable Symbol"** header, in any column and any order, and reads each section to the next title. Only the symbol and the value matter; do not rename symbols.
@@ -68,6 +70,14 @@ Each Peaks storm is one row, `[SWL Hm0 Tp wDir peak date]`; each Timeseries stor
 - **Timeseries wave flags:** the raw wave records are filled before they are interpolated to the hourly step. Hm0 that is NaN or at most 0 (flags and exactly 0 included) becomes 0.01 m. Tp that is NaN or at most 0 becomes the nearest valid Tp of the same storm, whatever Hm0 is. A wave direction that is NaN or flagged becomes the nearest valid direction of the same storm; the direction never drops a step or removes a storm. A storm with no valid Tp is removed. Ice cover in the Great Lakes (GLM) flags Hm0, Tp and direction together, so an iced period is kept as small waves instead of opening a gap.
 - **Timeseries water levels:** steps with an SWL flag or NaN are dropped. Dropped steps at the start or end of the record are trimmed; a dropped step inside the record (an interior gap) removes the storm, as does a storm with a single water level value or no common ADCIRC/wave time range.
 - **WLP and WHP:** the same fill rules apply, and storms without a match are removed.
+
+**Forcing curation (every source).** The last step of the build (`build_storm_database.m`), and the first step of a storm `.mat` import (library `call_input_parser.m` and the GUI storm database wizard), curates every dataset (Peaks, Timeseries, WLP, WHP; `curate_storm_database.m`), row by row:
+
+- **Wave height floor:** `Hm0 ≤ 0.01 m` becomes 0.01 m, and `Tp` of those rows becomes the Wilson wind-sea period of that height, `1.1·3.3·Hm0^0.63` (about 0.2 s). The database holds no `Hm0 = 0`.
+- **Water level fill values:** `SWL ≤ -100 m` becomes NaN (no forcing). The equations no longer test for it themselves.
+- **Storm .mat import only:** every storm whose curated Peaks SWL is NaN is removed from every dataset of its storm type (Peaks and Timeseries) and, for TC, from the probability masses, with `TC_Freq` rescaled to `TotalFreq` (`remove_storms_without_water_level.m`). A warning lists the removed IDs; an error stops the import if a storm type keeps no storm. The removed IDs are added to `storm.<type>.removed_storms`.
+
+A storm database built before v2.1.0 is not curated: rebuild it ([[Release v2.1.0]]).
 
 
 ### Storm types

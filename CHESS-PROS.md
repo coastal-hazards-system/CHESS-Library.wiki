@@ -52,23 +52,28 @@ The text files sit in `Common/` and are read only through `discrete_standard_nor
 
 The z-scores are sorted, and **z = 0 sits in the middle column**. That column carries no uncertainty: it keeps the storm database values (after the forcing adjustments: tides, sea level rise, depth limitation). It serves two purposes:
 
-- **Deterministic values.** The z = 0 column replaces the former `SWL_no_rep`, `Hm0_no_rep` and `Tp_no_rep` fields, which no longer exist. The `SWL`, `Tp` and `Hm0_offshore` forcing hazard curves, the transmitted wave height `Hm0t` (z = 0 incident `Hm0_toe` × Kt of each replicate) and the Storm Values overlay ([[Visualization]]) read it.
+- **Deterministic values.** The z = 0 column replaces the former `SWL_no_rep`, `Hm0_no_rep` and `Tp_no_rep` fields, which no longer exist. The four forcing hazard curves (`SWL`, `Tp`, `Hm0_offshore`, `Hm0_toe`: [Forcing hazard curves](#forcing-hazard-curves)), the transmitted wave height `Hm0t` (z = 0 incident `Hm0_toe` × Kt of each replicate) and the Storm Values overlay ([[Visualization]]) read it.
 - **Excluded from all statistics.** Hazard curve fits (PST: `Nyrs = Nyrs_XC × 20`; JPM: each replicate weighted by DSW ÷ 444), JPM's internal discretization and the Run Sample overlay all drop the z = 0 column first.
 
 Two helpers in `Common/`, `replicate_z0_col.m` (index of the z = 0 column) and `drop_z0.m` (remove it), are the only places that know where it is. A column count that is not odd is an error: PROS runs saved with the older 20/444 columns must be re-run.
 
 ## Forcing hazard curves
 
-With `pros_compute_forcing_HC = 1`, `chess_pros.m` adds four forcing variables to the responses (`pros_forcing_curves.m`). `SWL`, `Tp` and `Hm0_offshore` are the per-storm maximum of the z = 0 replicate (one value per storm). `Hm0_toe` is treated like a toe response such as `Hm0t`: the per-storm maximum of every replicate of the replicated `Hm0_toe` field, so it carries the forcing uncertainty that the replicates already hold:
+With `pros_compute_forcing_HC = 1`, `chess_pros.m` adds four forcing variables to the responses (`pros_forcing_curves.m`), built from the **z = 0 replicate only** (no forcing uncertainty; tides, sea level rise and the Hm0 floor included):
+
+- **XC** (one column per storm): the per-storm maximum of `SWL`, `Hm0_offshore` and `Hm0_toe`, and the `Tp` at the `Hm0_offshore` peak.
+- **TC** (storms × 445 columns, z = 0 in the middle): the same values, with the **first uncertainty partition** carried by the replicates (`partitioned_replicates.m`: `value + z·(0.1 + 0.1·value)/2`, one z-score per column shared by `SWL`, `Hm0_offshore` and `Tp`; the SWL on surge, with the mean lake level removed and added back). `Hm0_toe` is the toe wave height of each partitioned replicate (depth limitation and dry toe rule of `adjust_project_forcing.m`, without tides and sea level rise), then the per-storm peak. A storm whose z = 0 value is NaN, Inf or ≤ 0 gets NaN replicates, because the JPM integration drops such storms.
+
+The hydraulic replicates are not used for these curves.
 
 | Curve | Built from | Uncertainty (`U_a` / `U_r`) | JPM treatment |
 |---|---|---|---|
 | `SWL` | adjusted SWL (tides and sea level rise included) | `chs_swl_u_a` / `chs_swl_u_r` | `'combined'` |
 | `Tp` | Tp at the peak of `Hm0_offshore` | 0 / `sqrt(1 + chs_hm0_u_r) − 1` | `'relative'` |
 | `Hm0_offshore` | wave height before depth limitation | `chs_hm0_u_a` / `chs_hm0_u_r` | `'combined'` |
-| `Hm0_toe` | wave height depth limited at the toe | 0 / `chs_hm0_u_r` | `'relative'` |
+| `Hm0_toe` | wave height depth limited at the toe | `chs_hm0_u_a` / `chs_hm0_u_r` | `'combined'` |
 
-PST fits the XC curves and JPM the TC curves. For `SWL`, `Tp` and `Hm0_offshore`, JPM applies the uncertainty itself (internal discretization, `integration_method = 2`). `Hm0_toe` goes through the same path as any response: the builder drops the z = 0 column, PST fits the pooled replicates (`Nyrs = Nyrs_XC × 20`), and JPM uses `integration_method = 1` (ATCS) with each TC replicate weighted by DSW ÷ 444; its `'relative'` `U_r = chs_hm0_u_r` is the assigned uncertainty used for the confidence limits. CC curves come from the combiner as for any response. Because the SWL already includes `swl_slr`, the builder passes no sea level change of its own (`SLC = 0`); earlier versions added `swl_slr` a second time to the SWL curve. Plot labels read "Hm0 (offshore)" and "Hm0 (at toe)".
+PST fits the XC curves and JPM the TC curves. **Every variable uses JPM `integration_method = 1`** (ATCS, plain discrete summation). The TC forcing curves already hold the first partition in their replicates, so their confidence limits use the uncertainty left after it (`uncertainty_after_partition.m`: `sqrt(U² − 0.1²)` for each term when `U² ≥ 0.1²`); with no tide application this equals applying the partition inside JPM (method 2) to the z = 0 values. The XC curves come in as one z = 0 column with the full uncertainty. `Hm0_toe` now takes the absolute term `chs_hm0_u_a` too (it was relative only), so `chs_hm0_u_a` feeds the `Hm0_toe` curves and the PROS-FB EB2 draws as well as `Hm0_offshore`. CC curves come from the combiner as for any response. Because the SWL already includes `swl_slr`, the builder passes no sea level change of its own (`SLC = 0`). Plot labels read "Hm0 (offshore)" and "Hm0 (at toe)".
 
 **Multi-line stage 2.** The forcing curves of a multi-line stage 2 are built the same way from its own forcing, so they describe the waves that reach stage 2: `Hm0_offshore` is the wave height transmitted over stage 1 (labelled "Hm0 (offshore, behind `<stage 1>`)") and `Hm0_toe` is that height depth limited at the stage 2 toe. `SWL` and `Tp` are stage 1's, and the open-sea curves stay with the stage 1 run ([Multi-line transects](Model-Conventions#multi-line-transects)).
 
@@ -83,6 +88,15 @@ The builder counts these values and reports them:
 - **Output fields:** each hazard curve entry carries `n_events` (values handed to PST/JPM), `n_dropped` (values they discard) and `lake_offset` (the level removed before fitting, `0` outside the Great Lakes).
 
 CC curves (`call_hazard_curve_combiner.m`) pair the XC and TC curves by response name, and keep only the responses present in both. Their `n_events` and `n_dropped` are two-element vectors `[XC, TC]`, and the title reads `| XC k/n, TC k/n not fitted` when either storm type dropped values. PROS-FB curves are not fitted, so they carry `n_dropped = 0` and `lake_offset = 0`.
+
+### Response grid and probability tables
+
+Every hazard curve is read on fixed grids, the same for XC and TC so that the combined (CC) curve reads both on them:
+
+- **Response grid** (`response_hazard_grid.m`, `tbl_rsp_y`): a fixed range and spacing per response, set by its registry row or by its unit kind. Examples: lengths 0 to 30 m in 0.01 m steps (surge space for the Great Lakes, the mean lake level is added afterwards); overtopping discharge `q` 1e-7 to 10 m³/s per m, 20 points per decade; volume `Q_vol` 1e-3 to 1e5 m³ per m; pressures 10 Pa to 1e6 Pa; forces 10 N/m to 1e7 N/m; angles 0 to 90°; other responses 0.01 to 20. Fitted curve values outside the range of the grid raise the warning `response_hazard_grid:outsideRange` (how many, and their minimum and maximum); the grid is not extended.
+- **Exceedance read at the grid** (`exceedance_at_response.m`): the response table (`tbl_rsp_x`) inverts the fitted curve at the grid levels, with extrapolation. No frequency cut is applied to the XC, TC or CC curves.
+- **Probability tables** (`hazard_table_probabilities.m`): one list for PST and JPM, down to 1e-6: AEF from 10 to 1e-6 (22 rows) or AEP from 1/2 to 1e-6 (18 rows). The plotted curves use one grid of 90 points per decade from 1e-6 to 10 (`hazard_plot_frequencies.m`), and the PST and JPM plots start at 1e-6.
+- **Combining:** a TC and XC pair of different response grids is an error (`call_hazard_curve_combiner:responseGridMismatch`). The stored return periods (`x_table_ARI`) keep the rows with AEF/AEP of 0.001 or more.
 
 ### Great Lakes: water levels are fitted as surge
 
@@ -120,9 +134,9 @@ The four forcing clouds are drawn as follows (`chess_pros_frequency_base.m`):
 | `SWL` | `chs_swl_u_a` + `chs_swl_u_r` (on surge for the Great Lakes) | every response |
 | `Tp` | relative, `sqrt(1 + chs_hm0_u_r) − 1`, from the same draw as Hm0 | every wave response |
 | `Hm0_offshore` | `chs_hm0_u_a` + `chs_hm0_u_r` | Goda pressures (P1, P2, P3, pu) and the damaging depth |
-| `Hm0_toe` | relative only, `chs_hm0_u_r` (`U_a = 0`), same draw as `Hm0_offshore` | run-up, overtopping, Dn50, Hm0t and the other toe responses |
+| `Hm0_toe` | `chs_hm0_u_a` + `chs_hm0_u_r`, same draw as `Hm0_offshore` | run-up, overtopping, Dn50, Hm0t and the other toe responses |
 
-The four curves come from the RB step of the same run, built as in PROS-RB (`Hm0_toe` from its replicates, the other three from the z = 0 column). Because `Hm0_toe` is read from its own, depth limited hazard curve, PROS-FB toe responses now include depth limitation (earlier versions ran them on the offshore Hm0). The `Hm0_toe` samples are **not capped** at the breaker limit after the uncertainty is applied, so a sample can exceed the depth limited height. In the EB1 branch (`workflow = 1`), Goda P2/P3 use the `Hm0_offshore` curve and the nappe flow uses `Hm0_toe`.
+The standard deviation of every draw is the combined one of `combined_uncertainty.m` (a zero uncertainty term means not given). After the draw, `Hm0 ≤ 0.01 m` is floored to 0.01 m (`floor_wave_height.m`; the Wilson `Tp` where `Hm0_offshore` is floored, a floored `Hm0_toe` keeps the sampled `Tp`; NaN, for example a dry toe, is kept). TC and CC forcing curves already hold the first uncertainty partition, so their draws take the uncertainty left (`uncertainty_after_partition.m`). The four curves come from the RB step of the same run, built as above. Because `Hm0_toe` is read from its own, depth limited hazard curve, PROS-FB toe responses now include depth limitation (earlier versions ran them on the offshore Hm0). The `Hm0_toe` samples are **not capped** at the breaker limit after the uncertainty is applied, so a sample can exceed the depth limited height. In the EB1 branch (`workflow = 1`), Goda P2/P3 use the `Hm0_offshore` curve and the nappe flow uses `Hm0_toe`.
 
 There is a further, verified connection worth noting: the CHS forcing hazard curves that both EB1 and EB2 start from already have an earlier layer of uncertainty baked into their construction using the same "444 replicates" discretization the paper describes for its own hazard-curve integration (a closed-form 0.15-uncertainty-proportion step in the paper's case study, applied before any Monte Carlo). In this codebase, `CHESS_Library/Forcing_Generation/boundary_conditions_uncertainty.m` (the uncertainty step of the boundary conditions) loads `discrete_norm_444.txt` for TC storms specifically when `config.workflow` is `1` or `4` (PROS/PROS-FB), and `CHESS_Library/Extreme_Value_Analysis/JPM/CHESS_JPM_integration.m` loads the same file for the JPM integration path — both replacing a brute-force Monte Carlo loop with a fixed set of 444 z-score replicates (the file also holds the excluded z = 0 entry, see [Replicates and the z = 0 column](#replicates-and-the-z--0-column)), matching the paper's description almost exactly (`CHESS_Library/Common/discrete_standard_normal_scores.m` describes the TC set as "444 covering the (-3, 3) range + z = 0"). The frequency-base module's own 10,000-draw Monte Carlo described above is a separate, later uncertainty step layered on top of that — consistent with the paper's EB2 applying a further, remaining uncertainty proportion (0.132, in the paper's own case study) after its initial hazard-curve integration is already done. This confirms CHESS's "444" figure is the same mechanism the paper describes, not a coincidence.
 

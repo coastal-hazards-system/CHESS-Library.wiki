@@ -5,14 +5,14 @@ Rules that apply across the whole library. Most "unexpected" results trace back 
 ## Elevations and datums
 
 - **Elevations are signed**, positive up, in the project datum: crest, toe, wall bottom, berm crest. A toe 1 m below datum zero is entered as `-1.0`, never as a depth of `1.0`. The code applies no `abs()`.
-- **Depths are derived**: toe depth `h = SWL − toe_elevation`, freeboard `Rc = crest_elevation − SWL`. `h < 0` is a dry toe; `Rc < 0` is a submerged crest.
+- **Depths are derived**: toe depth `h = SWL − toe_elevation`, freeboard `Rc = crest_elevation − SWL`. `h ≤ 0` is a dry toe; `Rc < 0` is a submerged crest.
 - **Floodwall toe.** Without a toe berm (the current case: berms are hidden for levees, floodwalls and rubble mounds), the floodwall toe is `wall_bottom_elevation`. Wall height is `hw = crest_elevation − wall_bottom_elevation`.
 - **Offshore elevation** (`offshore_elevation`) is the bed elevation offshore of the structure, positive up, in the CHS study datum. It comes from the CHS study grid point nearest the savepoint (stored in the storm database) or, when the database has none, from the PSE file. Every run stops early without one (`check_offshore_elevation.m`). It is used by [[Damaging Depth]] and shown on the PSE transect plot.
 - **Datum consistency.** Storm water levels, tide predictions, sea level rise and structure elevations must all be in the same datum; CHESS adds them directly.
 
 ## Slopes
 
-Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_slope`, `offshore_slope`, `berm_seaward_slope`. The equations use `tan(α) = 1/cot(α)`.
+Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_slope`, `offshore_slope`, `nearshore_slope` (rubble mound), `berm_seaward_slope`. The equations use `tan(α) = 1/cot(α)`. The two seabed slopes have separate roles: `offshore_slope` feeds the damaging depth and the Goda breaking height; `nearshore_slope` (the slope in front of the toe) is the approach slope `tan m` of the rubble mound stone size ANN.
 
 ## Units
 
@@ -24,7 +24,7 @@ Input slopes are **cot(α)** (horizontal / vertical): `seaside_slope`, `leeside_
 | Forcing `storm_duration`, `dt` | **days** (datenum), converted to seconds by the response computation |
 | Overtopping rate `q` | m³/s per m of crest |
 | Overtopping volume `Q_vol` | m³ per m of crest |
-| Pressures (Goda) | Pa (the Goda core runs in ft, s and lbf, as in the CEM tables; see [[Goda Vertical Wall Pressures P1 P2 P3 Pu]]) |
+| Pressures (Goda) | Pa (the whole Goda method runs in SI; see [[Goda Vertical Wall Pressures P1 P2 P3 Pu]]) |
 | Nappe force | N/m |
 | Nappe angles | degrees |
 
@@ -46,7 +46,7 @@ The adjustment step of the boundary conditions (`boundary_conditions_adjust.m`, 
 1. **Random tide** (`apply_random_tides`): each storm gets a random start hour in the hourly tide record, and the tide is added to its SWL. Peaks and Timeseries of the same storm get the same start hour.
 2. **Sea level rise** (`swl_slr`): added to every SWL.
 3. **Depth limitation** (`apply_depth_limitation`): at the toe depth `h` (from the SWL of steps 1 and 2), `Hm0_toe` is `Hm0_offshore` capped at `0.1·L·tanh(k·h)` (linear dispersion at `Tp`).
-4. **Dry toe**: where `h < 0`, `Hm0_toe = 0` in every workflow, whatever the depth limitation switch.
+4. **Dry toe**: where `h ≤ 0`, `Hm0_toe` is **NaN** (not 0) when depth limitation is on. With `apply_depth_limitation = 0` `Hm0_toe` is left as it is and the responses themselves return NaN for `h ≤ 0`, so the outcome is the same.
 
 `Hm0_offshore` itself is not changed by these steps. A multi-line stage 2 skips steps 1 and 2 (its forcing already holds stage 1's tides and sea level rise) and gets steps 3 and 4 at its own toe ([Multi-line transects](#multi-line-transects)).
 
@@ -59,16 +59,16 @@ Every workflow carries two wave heights in its project forcing:
 | `Hm0_offshore` | **No**: the storm database wave height, with forcing uncertainty applied | [[Goda Vertical Wall Pressures P1 P2 P3 Pu]] (P1, P2, P3, pu) and [[Damaging Depth]], which apply their own Goda breaker limit |
 | `Hm0_toe` | **Yes**, at the toe (steps 3 and 4 above) | Every other response: run-up, overtopping, armor stability (Dn50), wave transmission (`Kt`, `Hm0t`), z1%/u1%, nappe flow, LCS damage progression |
 
-With `apply_depth_limitation = 0`, `Hm0_toe` equals `Hm0_offshore` except where the toe is dry. SWL and Tp keep a single field each, because depth limitation does not change them. In PROS, PROS-FB and DET the two heights are the fields `Hm0_offshore` and `Hm0_toe`; in LCS they are columns 7 and 6 of the life-cycle matrices ([[CHESS LCS]]).
+With `apply_depth_limitation = 0`, `Hm0_toe` equals `Hm0_offshore` (a dry toe is caught by the responses, rule 4 above). SWL and Tp keep a single field each, because depth limitation does not change them. In PROS, PROS-FB and DET the two heights are the fields `Hm0_offshore` and `Hm0_toe`; in LCS they are columns 7 and 6 of the life-cycle matrices ([[CHESS LCS]]).
 
 ## Storms without waves
 
-A storm has no waves at the toe either because its toe is dry (rule 4 above, `Hm0_toe = 0`) or because the database itself records `Hm0 = 0`. Database storms with `Hm0 = 0` are excluded from forcing uncertainty and stay at 0.
+A storm has no waves at the toe because its toe is dry (rule 4 above, `h ≤ 0`: `Hm0_toe` is NaN). The database itself never holds `Hm0 = 0`: the storm database curation floors every `Hm0 ≤ 0.01 m` to 0.01 m with the Wilson wind-sea period of that height (`Tp = 1.1·3.3·Hm0^0.63`, about 0.2 s), and the forcing uncertainty step applies the same floor after perturbing `Hm0_offshore` ([[Model Inputs]]).
 
 In both cases the storm is **kept**:
 
-- **Wave-driven responses** (run-up, overtopping, pressures, armor stability, nappe) are **NaN**. The exception is wave transmission: `Kt = 0` and `Hm0t = 0`.
-- **Surge-only responses are still computed**: for example `DamDepthElev = SWL` when the database records no waves. With a dry toe the damaging depth reads `Hm0_offshore`, which is not zeroed, so its wave crest term is set by the Goda breaker limit `5·Hm0` seaward of the toe.
+- **Wave-driven responses** (run-up, overtopping, pressures, armor stability, nappe, and the transmission `Kt` / `Hm0t` of a dry toe) are **NaN**. A dry toe is `h = SWL − toe_elevation ≤ 0`, applied by every equation that takes the depth or by `compute_structure_response.m`: `R2p`, `R2p_SWL`, `q`, `q_wave_ot` (so the nappe, and `Q_vol`, which adds nothing for those rows), `Kt`, the Goda pressures, the Dn50 sizes and the damaging depth. The one wave response that is 0 rather than NaN is `Kt` for a wet toe without waves (`Hm0 = 0`).
+- **Surge-only responses are still computed** for a wet toe, for example the SWL hazard curve and the forcing curves. The damaging depth is a wave-driven response (`DamDepthElev = SWL + 0.7·Ks·Hc`) and is NaN for a dry toe ([[Damaging Depth]]).
 - Floodwall Goda pressures: every output (including the still-water terms) is NaN for a dry toe and for `Rc < 0` (SWL above the crest; the protected area filling is not modelled); P2dyn and P2total are also NaN at `Rc = 0`; see [[Goda Vertical Wall Pressures P1 P2 P3 Pu]]; nappe outputs are NaN wherever `q` is NaN.
 
 ## Forcing uncertainty
@@ -76,6 +76,8 @@ In both cases the storm is **kept**:
 The uncertainty step of the boundary conditions (`boundary_conditions_uncertainty.m`, step 2 of `call_chess_boundary_conditions.m`), run per dataset before the adjustments. Only PROS (RB and FB) applies one, through `apply_uncertainty.m`.
 
 - SWL and `Hm0_offshore` get absolute (`_u_a`) and relative (`_u_r`) uncertainty from the storm database's `db_info` (from `CHS_Dependencies` or entered manually). Tp gets a relative uncertainty derived from Hm0's: `√(1 + Hm0_u_r) − 1`.
+- **Combined standard deviation.** The two terms are combined by `combined_uncertainty.m` (one function for the PROS replicates, the PROS-FB samples and the JPM confidence limits): with only the absolute term (`u_r = 0`) `σ = U_a`; with only the relative term (`u_a = 0`) `σ = |U_r·value|`; with both, `σ = 1/√(1/U_a² + 1/(U_r·value)²)`. A zero term means "not given": it does not collapse the band. The absolute term is `U_a` itself, not `U_a + value`, and `σ` is never negative.
+- **Hm0 floor.** After the perturbation `Hm0_offshore ≤ 0.01 m` is set to 0.01 m with the Wilson period of that height (`floor_wave_height.m`), the same floor the storm database curation applies. NaN stays NaN.
 - **Great Lakes (CHS-GLM, CHS-GLH):** the mean lake level (176.45 m, from `mean_lake_level.m` in `Common/`) is removed before SWL uncertainty is applied and restored afterwards, so the uncertainty applies to the **surge**, not to the total water level. This holds in `apply_uncertainty.m` and in the PROS-FB Monte Carlo. The same level is removed before PROS fits the SWL, `R2p_SWL` and `DamDepthElev` hazard curves ([[CHESS PROS]]).
 - `Hm0_toe` gets no uncertainty of its own in the per-storm forcing: it is derived afterwards from the perturbed `Hm0_offshore` by the forcing adjustments.
 - **DET** applies no uncertainty: it uses the forcing as recorded.
@@ -109,7 +111,7 @@ A **multi-line transect** is two structures in line on one profile: a **stage 1*
 | Stage 2 field | Value |
 |---|---|
 | `Hm0_offshore` | Stage 1 `Hm0_toe` × `Kt`, with `Kt` from the EurOtop transmission formula (eq. 4.7, [[EurOtop Wave Transmission Kt]]) and stage 1's saved geometry: `Rc` = stage 1 crest − SWL, `B` = stage 1 crest width, tan α = 1 / stage 1 seaside slope. This is stage 1's transmitted wave height `Hm0t`, computed for every replicate (z = 0 included), every life-cycle row and every time step from that replicate's own `Hm0_toe` |
-| `Hm0_toe` | Stage 2 `Hm0_offshore` after depth limitation at the stage 2 toe (`adjust_wave_height.m`; floodwall without a toe berm: the wall bottom), following stage 2's `apply_depth_limitation`; 0 where the stage 2 toe is dry |
+| `Hm0_toe` | Stage 2 `Hm0_offshore` after depth limitation at the stage 2 toe (`adjust_wave_height.m`; floodwall without a toe berm: the wall bottom), following stage 2's `apply_depth_limitation`; NaN where the stage 2 toe is dry |
 | `SWL`, `Tp`, `wDir`, `dt`, `storm_duration` | Stage 1's values, unchanged |
 | Storms, life cycles, replicates | Stage 1's, unchanged |
 
@@ -126,7 +128,7 @@ Stage 1's forcing already holds its forcing uncertainty, random tides and sea le
 - **No ponding or setup** between the stages: stage 2 sees stage 1's SWL.
 - **No distance** between the stages: the waves reach stage 2 as they leave stage 1. The gap in the GUI's in-line plot is for display only.
 - **Tp and wave direction are unchanged** by the transmission (open item for the team).
-- **`Hm0t = 0` is a valid result**: the waves are fully dissipated (for example `Kt = 0`, or a dry stage 1 toe). Stage 2 then gets `Hm0 = 0`: its wave-driven responses are NaN and its surge-only responses are still computed ([Storms without waves](#storms-without-waves)).
+- **`Hm0t = 0` is a valid result**: the waves are fully dissipated (`Kt = 0`). Stage 2 then gets `Hm0 = 0`: its wave-driven responses are NaN. A dry stage 1 toe gives `Kt = NaN`, so stage 2 `Hm0_offshore` and `Hm0_toe` are NaN on those rows ([Storms without waves](#storms-without-waves)).
 - No check that the stage 2 toe is deeper than the stage 1 toe.
 
 ### Running a multi-line stage 2 from scripts

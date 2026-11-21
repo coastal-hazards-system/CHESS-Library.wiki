@@ -4,7 +4,7 @@
 
 **Source:** `CHESS_Library/Structure_Responses/Equations/Stability/melby_Dn50_seaside_stability.m` (called from `compute_structure_response.m` when `dn50_use_legacy_model = 1`).
 **Applied to:** `struc_type = 3` (Rubblemound).
-**Enable flag:** `config.compute_dn50_seaside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the seaside ANN). NaN rules are those of the equation: `Hs <= 0.1`, `h < 0` or `Rc/Dn50 < 1` give NaN.
+**Enable flag:** `config.compute_dn50_seaside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the seaside ANN). NaN rules are those of the equation: `Hs <= 0.1`, a dry toe (`h <= 0`) or `Rc/Dn50 < 1` give NaN. `compute_structure_response.m` applies the same rules to the result through `stone_size_validity.m` ([[Rubblemound Stability ANN]]: seaside rules 0 and 11), also where the submerged correction is on.
 
 ## What it models
 
@@ -63,7 +63,7 @@ Nm   = √(Mf / Δ) · h / SDn                (used only as an intermediate in t
 Dn50 = √(Mf/Δ) · h · am · [ (ks·√Nz) / S ]^0.2         with  ks = 1  (hard-coded),  Nz = duration / Tm
 ```
 
-The result is set to `NaN` where `Hsig ≤ 0.1` or `h < 0` (invalid forcing), and where the relative freeboard `Rc/Dn50 < 1` (outside the equation's validity range — i.e., stone size larger than the available freeboard).
+The result is set to `NaN` where `Hsig ≤ 0.1` or `h ≤ 0` (dry toe: invalid forcing), and where the relative freeboard `Rc/Dn50 < 1` (outside the equation's validity range — i.e., stone size larger than the available freeboard).
 
 When it was called, with the (now removed) `config.compute_dn50_submerged = 1`, this Dn50 was subsequently overridden for timesteps with `Rc < 0` by the [[Submerged Armor Stone Stability Dn50]] equation.
 

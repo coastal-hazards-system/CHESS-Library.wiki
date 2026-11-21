@@ -46,7 +46,7 @@ Kt = 0.80   if Kt > 0.80
 Kt = 0.00   if Kt < 0
 ```
 
-With no waves (`Hm0 = 0`, so `s0p = 0`), ξ is left undefined (NaN) rather than divided by zero, and `Kt` is then set to **0** (nothing is transmitted), so `Hm0t = 0`. This is the one wave-driven response that is 0 rather than NaN for a storm without waves ([[Model Conventions]]).
+With no waves (`Hm0 = 0`, so `s0p = 0`), ξ is left undefined (NaN) rather than divided by zero, and `Kt` is then set to **0** (nothing is transmitted), so `Hm0t = 0`. This is the one wave-driven response that is 0 rather than NaN for a storm without waves ([[Model Conventions]]). With a **dry toe** (`h = SWL − toe_elevation ≤ 0`) `Kt` and `Hm0t` are NaN. In a multi-line transect a dry stage 1 toe gives `Kt = NaN` for stage 2, so stage 2 `Hm0_offshore` and `Hm0_toe` are NaN on those rows.
 
 **Transmitted wave height**, computed back in `compute_structure_response.m` after `Kt`:
 
