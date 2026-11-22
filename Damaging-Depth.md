@@ -1,6 +1,6 @@
 # Damaging Depth
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/damaging_depth.m` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `goda_Hmax.m`. Called from `compute_structure_response.m`.
+**Source:** `chess.Equations.damaging_depth` (header: "ALPHA VERSION — FOR INTERNAL TESTING ONLY"), with the depth-limited wave height from `chess.Equations.goda_Hmax`. Called by `chess.ProtectionSystem.damaging_depth` (from `chess.Model.compute_hydraulic_responses`).
 **Applies to:** All structure types.
 **Enable flag:** `config.compute_damaging_depth`
 
@@ -12,9 +12,9 @@ Damaging depth is the height of the water column from the offshore bed up to the
 
 - **Water level.** SWL is taken to include every storm water level component (surge, tide, wave setup).
 - **Wave height.** `Hm0` is the **offshore** wave height, `Hm0_offshore`: forcing uncertainty applied, but no depth limitation at the toe ([[Model Conventions]]). The breaker limit below is the only depth limitation, so the wave is not limited twice.
-- **Controlling wave.** `Hc` is the mean of the highest 1% of waves, taken as `1.6·Hm0` (Rayleigh) and capped by the depth-limited breaker height. The breaker height is evaluated `5·Hm0` seaward of the structure, on the toe berm or on the offshore slope (see [Breaker height](#breaker-height-goda_hmaxm)).
+- **Controlling wave.** `Hc` is the mean of the highest 1% of waves, taken as `1.6·Hm0` (Rayleigh) and capped by the depth-limited breaker height. The breaker height is evaluated `5·Hm0` seaward of the structure, on the toe berm or on the offshore slope (see [Breaker height](#breaker-height-chessequationsgoda_hmax)).
 - **Wave crest.** 70% of `Hc` lies above SWL, reduced by the sheltering coefficient `Ks` when rows of buildings shield the site.
-- **Reference bed.** The depth is measured from the **offshore elevation** (positive up, study datum). It comes from the storm database's CHS study grid point nearest the savepoint, or, when the database has none, from the PSE's `offshore_elevation` row. Every run checks that one of them exists (`check_offshore_elevation.m`).
+- **Reference bed.** The depth is measured from the **offshore elevation** (positive up, study datum). It comes from the storm database's CHS study grid point nearest the savepoint, or, when the database has none, from the PSE's `offshore_elevation` row. Every run checks that one of them exists (`chess.Model.check_offshore_elevation`).
 - **Dry toe.** When the toe is dry (`hs = SWL − toe_elevation ≤ 0`) both outputs are NaN.
 - **No water column.** When the crest elevation is below the offshore elevation (for example an offshore elevation above datum and a low storm), `DamDepth` is clipped to 0. NaN is kept.
 
@@ -25,12 +25,12 @@ Damaging depth is the height of the water column from the offshore bed up to the
 ## The equations
 
 ```
-Hc           = goda_Hmax(Hm0, Ts, 1.6, h, d, B, tanα_berm, tanα_offshore, g)   (Ts = Tp, narrow spectrum)
+Hc           = chess.Equations.goda_Hmax(Hm0, Ts, 1.6, h, d, B, tanα_berm, tanα_offshore, g)   (Ts = Tp, narrow spectrum)
 DamDepthElev = SWL + 0.7 · Ks · Hc
 DamDepth     = max( DamDepthElev − offshore_elevation , 0 )                  (NaN kept)
 ```
 
-### Breaker height (`goda_Hmax.m`)
+### Breaker height (`chess.Equations.goda_Hmax`)
 
 Shared with [[Goda Vertical Wall Pressures P1 P2 P3 Pu]], which uses a factor of 1.8 instead of 1.6.
 
@@ -76,11 +76,11 @@ The berm tests are made element by element: each storm (row) takes its own branc
 ## Notes / limitations
 
 - The file is labelled alpha / internal testing; treat results as provisional.
-- Toe berms are hidden for levees, floodwalls and rubble mounds (`finalize_structure_config.m`), so for those structures `hb = h` and the breaker depth is always on the offshore slope.
+- Toe berms are hidden for levees, floodwalls and rubble mounds (`chess.Config.apply_rules`), so for those structures `hb = h` and the breaker depth is always on the offshore slope.
 - Damaging depth uncertainty is left as is for now: the PROS hazard curves use `U_r = chs_swl_u_a` (relative treatment), while the CC combiner uses `chs_swl_u_r`. This mismatch is an open item for the CHESS team.
 - Elevations are signed (no `abs()`): a toe below datum zero is entered as a negative elevation, not as a positive depth.
 
 ## References
 
-- Goda, Y. Depth-limited breaker height, cited in-code as "Goda, 1995" in `goda_Hmax.m`. The source file gives no title or publisher.
+- Goda, Y. Depth-limited breaker height, cited in-code as "Goda, 1995" in `chess.Equations.goda_Hmax`. The source file gives no title or publisher.
 - Damaging depth formulation: Jeffrey A. Melby (JAM), per the file header.

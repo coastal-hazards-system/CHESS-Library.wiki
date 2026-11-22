@@ -1,6 +1,6 @@
 # Overtopping Discharge Volume (Q_vol)
 
-**Source:** computed inline in `CHESS_Library/Structure_Responses/compute_structure_response.m` (not a separate `Equations/` file) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
+**Source:** `chess.ProtectionSystem.overtopping_volume` (a method of the protection system, not a separate `chess.Equations` function; called from `chess.Model.compute_hydraulic_responses`) — it is the time-integral of [[EurOtop Overtopping Discharge q]].
 **Applies to:** all structure types, **Timeseries datasets only**. In every workflow (PROS `1`, DET `2`, LCS `3`) `Q_vol` is a running total of `q*dt` over the hourly Timeseries rows that restarts at 0 for each storm; a storm's volume is its last value. Peaks datasets (PROS-RB, DET, LCS) produce no `Q_vol` / `Q_vol_wave_ot` (they still get the rate `q`). `config.compute_q_vol` is forced to `0` when the run uses no Timeseries (`use_timeseries ~= 1`) and for PROS-FB (`4`), because a hazard curve cannot be integrated over time.
 **Enable flag:** `config.compute_q_vol`
 
@@ -42,9 +42,9 @@ where the running sum restarts at 0 at the first time step of each storm (a cumu
 ## Notes
 
 - `Q_vol` is the time integral of `q` (m³/s per m) over the storm time steps, so it is a volume per metre of crest, **m³/m**.
-- Produced for Timeseries datasets only. A run that also uses Peaks runs its Peaks datasets with `compute_q_vol = 0` (PROS and DET Peaks loops in `call_project_response.m`; LCS `chess_csr` for `'peaks'`); an LCS call with no Timeseries life cycle gets no `Q_vol` even if the switch arrives on. Peaks results therefore have no `Q_vol*` fields, hazard curves, plots or table columns, and the GUI results controls do not offer them for a Peaks dataset.
+- Produced for Timeseries datasets only. A run that also uses Peaks runs its Peaks datasets with `compute_q_vol = 0` (the Peaks datasets of `chess.Model.Pros`, `chess.Model.Deterministic` and `chess.Model.LifeCycle`); an LCS call with no Timeseries life cycle gets no `Q_vol` even if the switch arrives on. Peaks results therefore have no `Q_vol*` fields, hazard curves, plots or table columns, and the GUI results controls do not offer them for a Peaks dataset.
 - `dt` always comes from the Timeseries forcing (`project_forcing.dt` or LCS column 10, 1 h per row), never from `storm_duration`. Peaks forcing has no `dt`; a PROS/DET dataset without `dt` gets no volume.
 
 ## References
 
-`Q_vol` has no independent literature citation of its own — it is computed inline in `compute_structure_response.m` as a direct numerical time-integral of `q`, with no separate formula or reference cited at that computation site. Its governing physics is entirely inherited from the discharge formula it integrates; see the References section on [[EurOtop Overtopping Discharge q]] (EurOtop 2018 manual).
+`Q_vol` has no independent literature citation of its own — it is computed by `chess.ProtectionSystem.overtopping_volume` as a direct numerical time-integral of `q`, with no separate formula or reference cited at that computation site. Its governing physics is entirely inherited from the discharge formula it integrates; see the References section on [[EurOtop Overtopping Discharge q]] (EurOtop 2018 manual).

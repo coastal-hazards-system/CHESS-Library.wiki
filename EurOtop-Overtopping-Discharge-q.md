@@ -1,6 +1,6 @@
 # EurOtop Overtopping Discharge (q)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
+**Source:** `chess.Equations.Eurotop_r2p_q_Final` (called by `chess.ProtectionSystem.runup_and_overtopping`)
 **Applies to:** All structure types — `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), each with a different sub-formula.
 **Enable flag:** `config.compute_q` (forced to `1` at runtime whenever `config.compute_nappe = 1` or `config.compute_q_vol = 1`, since the nappe response and the volume both need a discharge rate to work with — see [[Floodwall Nappe Flow Response]])
 
@@ -79,19 +79,19 @@ Values below 10⁻⁶ or NaN are floored to 0; the response is set to NaN wherev
 | `Tm-1,0` | Spectral mean wave period (`Tp/1.1`) | s | Derived from `project_forcing.Tp` |
 | `Rc` | Freeboard: `crest_elevation − SWL`, the same for every structure type. For Type 2 the wall bottom enters only through the toe depth `SWL − wall_bottom_elevation` (choice between Eq. 7.1 and 7.5) | m | `structure.crest_elevation`, forcing SWL |
 | `cot(α)` | Cotangent of seaward slope (not used for Type 2) | — | `structure.seaside_slope` |
-| `γf`, `γβ`, `γb`, `γv`, `γ*` | EurOtop influence factors (roughness, obliquity, berm, wall-on-slope, wall-on-levee). `γv` and `γ*` enter only the levee branch (Eqs. 5.10 and 5.11), where they are ones; they do not affect floodwall results | — | `call_eurotop_ifactors.m`, seeded from `config.roughness_ifactor` and geometry |
+| `γf`, `γβ`, `γb`, `γv`, `γ*` | EurOtop influence factors (roughness, obliquity, berm, wall-on-slope, wall-on-levee). `γv` and `γ*` enter only the levee branch (Eqs. 5.10 and 5.11), where they are ones; they do not affect floodwall results | — | `chess.ProtectionSystem` influence factors (`chess.Equations.*_influence_factor`), seeded from `roughness_ifactor` and geometry |
 | `P` | Notional permeability coefficient (caps `γf_orBB` at 0.6 when `P > 0.1`) | — | `structure.cem_P` (from `config.cem_P`), Type 3 only |
 | `wall_bottom_elev` / `wall_toe` | Elevation of the floodwall base | m, datum | `structure.wall_bottom_elevation` (Type 2 only) |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Output units
 
-`q` is in **m³/s per m** of crest. The EurOtop formulas (`√(g·Hm0³)·coefficient`) give SI units directly and no conversion is applied anywhere downstream: the hazard curve labels use m³/s per m (`response_library_headers.m`, which reads the label and unit from the response registry, [[Model Architecture]]; the axis label reads `q [$m^3$/s per m]`), and [[Floodwall Nappe Flow Response]] uses `q` as m³/s per m. The `[cm./s./m]` in the `Eurotop_r2p_q_Final.m` header docstring is out of date.
+`q` is in **m³/s per m** of crest. The EurOtop formulas (`√(g·Hm0³)·coefficient`) give SI units directly and no conversion is applied anywhere downstream: the hazard curve labels use m³/s per m (`chess.Common.response_library_headers`, which reads the label and unit from the response registry, [[Model Architecture]]; the axis label reads `q [$m^3$/s per m]`), and [[Floodwall Nappe Flow Response]] uses `q` as m³/s per m.
 
 ## Stored outputs
 
-Only `q` (total) and `q_wave_ot` (wave overtopping only, `q_wave` above) are stored responses. `q_overflow` is an internal term of `Eurotop_r2p_q_Final.m` (`q = q_wave_ot + q_overflow`): it is not a response, has no label, hazard curve or plot, and `response_library_headers('q_overflow')` returns the `'nan'` defaults. The same holds for the volume overflow term, `Q_vol_overflow`: only `Q_vol` and `Q_vol_wave_ot` are stored ([[EurOtop Overtopping Discharge Volume Q vol]]).
+Only `q` (total) and `q_wave_ot` (wave overtopping only, `q_wave` above) are stored responses. `q_overflow` is an internal term of `chess.Equations.Eurotop_r2p_q_Final` (`q = q_wave_ot + q_overflow`): it is not a response, has no label, hazard curve or plot, and `chess.Common.response_library_headers('q_overflow')` returns the `'nan'` defaults. The same holds for the volume overflow term, `Q_vol_overflow`: only `Q_vol` and `Q_vol_wave_ot` are stored ([[EurOtop Overtopping Discharge Volume Q vol]]).
 
 ## References
 
-- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `Eurotop_r2p_q_Final.m`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)
+- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `chess.Equations.Eurotop_r2p_q_Final`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)

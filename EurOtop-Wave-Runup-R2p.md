@@ -1,7 +1,7 @@
 # EurOtop Wave Run-up (R2%)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_r2p_q_Final.m` (dispatched from `compute_structure_response.m`)
-**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound). Not computed for Type 2 (Floodwall) — `compute_r2p` is forced to `0` for floodwalls (registry structure-type rule applied in `compute_structure_response.m` and `finalize_config.m`).
+**Source:** `chess.Equations.Eurotop_r2p_q_Final` (called by `chess.ProtectionSystem.runup_and_overtopping`)
+**Applies to:** `struc_type` 1 (Levee), 3 (Rubblemound). Not computed for Type 2 (Floodwall) — `compute_r2p` is forced to `0` for floodwalls (the response registry lists `R2p` and `R2p_SWL` for structure types 1 and 3 only; `chess.Config.apply_rules`), and `chess.Equations.Eurotop_r2p_q_Final` returns NaN there.
 **Enable flag:** `config.compute_r2p`
 
 ## What it models
@@ -71,13 +71,13 @@ R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is refe
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
 | `Hm0` | Zero-moment significant wave height at the structure toe | m | Project forcing (`project_forcing.Hm0_toe`, or LCS forcing column 6) |
-| `Tm-1,0` (`T_m10`) | Spectral mean wave period, computed in `compute_structure_response.m` as `Tp / 1.1` | s | Derived from `project_forcing.Tp` |
+| `Tm-1,0` (`T_m10`) | Spectral mean wave period, computed by `chess.BoundaryConditions.waves.period_from_peak(Tp, 'spectral')` as `Tp / 1.1` | s | Derived from `project_forcing.Tp` |
 | `SWL` | Storm water level | m, datum | Project forcing (`project_forcing.SWL`, or LCS forcing column 5) |
 | `Rc` | Freeboard = `structure.crest_elevation − SWL` | m | `structure.crest_elevation` (from `config.crest_elevation`) minus forcing SWL |
 | `cot(α)` (`slope`) | Cotangent of the seaward structure slope | — | `structure.seaside_slope` (from `config.seaside_slope`) |
-| `γf` | Influence factor for surface roughness | — | `call_eurotop_ifactors.m`, seeded by `config.roughness_ifactor` |
-| `γβ` (`gamma_beta_r2p`) | Influence factor for oblique wave attack (run-up-specific) | — | `call_eurotop_ifactors.m` |
-| `γb` | Influence factor for a berm (EurOtop Eq. 5.40): `γb = 1 − rB·(1 − rdB)`, `rB = B/Lberm`, `Lberm = B + 2·Hm0/tan(α_berm)`, bounded to [0.6, 1] | — | `berm_influence_factor.m` via `call_eurotop_ifactors.m`, from `structure.berm_crest_width`, `berm_crest_elevation`, `berm_seaward_slope` (cot α, used as `tan α = 1/cot α`). `γb = 1` when `config.add_toe_berm = 0`, which `finalize_structure_config.m` forces for every structure type (levees, floodwalls and rubble mounds) while toe berms are hidden |
+| `γf` | Influence factor for surface roughness | — | `chess.Equations.surface_roughness_influence_factor`, seeded by `roughness_ifactor` |
+| `γβ` (`gamma_beta_r2p`) | Influence factor for oblique wave attack (run-up-specific) | — | `chess.Equations.oblique_waves_influence_factor` |
+| `γb` | Influence factor for a berm (EurOtop Eq. 5.40): `γb = 1 − rB·(1 − rdB)`, `rB = B/Lberm`, `Lberm = B + 2·Hm0/tan(α_berm)`, bounded to [0.6, 1] | — | `chess.Equations.berm_influence_factor` (from the berm crest width, crest elevation and seaward slope cot α, used as `tan α = 1/cot α`). `chess.ProtectionSystem` passes `γb = 1` (a ones array): `chess.Config.apply_rules` forces `add_toe_berm = 0` for every structure type (levees, floodwalls and rubble mounds) while toe berms are hidden, and the berm factor function is not called by the protection system classes |
 | `g` | Gravitational acceleration | m/s² | `config.gravity_constant` |
 
 ## Notes / limitations (from in-code documentation)
@@ -89,4 +89,4 @@ R2% is also reported as an elevation as, `R2p_SWL = R2% + SWL`, when SWL is refe
 
 ## References
 
-- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `Eurotop_r2p_q_Final.m`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)
+- EurOtop. 2018. *Wave Overtopping of Sea Defences and Related Structures: Assessment Manual.* www.overtopping-manual.com/eurotop.pdf — cited exactly by this title, date, and URL in the function header of `chess.Equations.Eurotop_r2p_q_Final`. (The manual's widely-known author team — Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J., Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., and Zanuttigh, B. — is not itself listed in the in-code citation; it is supplied here as commonly known bibliographic detail for the same document, not something transcribed from the source file.)

@@ -1,8 +1,8 @@
 # Wall Influence Factor (gamma_v, gamma_star)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_Influence_Factors/wall_influence_factor.m` (called by `call_eurotop_ifactors.m`)
+**Source:** `chess.Equations.wall_influence_factor` (called by the influence factor step of `chess.ProtectionSystem`, used by `runup_and_overtopping`)
 **Applies to:** computed for `struc_type` 2 (Floodwall); the factors are 1 for other structure types. In effect the factors have no influence on any result (see below)
-**Enable flag:** none of its own. It runs wherever `call_eurotop_ifactors.m` runs ([[EurOtop Overtopping Discharge q]])
+**Enable flag:** none of its own. It runs wherever the influence factor step of `chess.ProtectionSystem` runs ([[EurOtop Overtopping Discharge q]])
 
 ## What it models
 
@@ -29,15 +29,15 @@ Both outputs have the size of `Rc`. `h_wall` is a scalar and `Rc` varies per for
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
 | `crest_elevation` | Wall crest elevation, scalar | m, datum | `structure.crest_elevation` |
-| `toe_elevation` | Wall toe elevation, scalar. For floodwalls `call_eurotop_ifactors.m` passes the wall bottom elevation | m, datum | `structure.wall_bottom_elevation` (floodwall); `structure.toe_elevation` otherwise |
-| `Rc` | Freeboard, `crest_elevation - SWL`, per forcing row | m | Computed in `call_eurotop_ifactors.m` |
+| `toe_elevation` | Wall toe elevation, scalar. For floodwalls the influence factor step of `chess.ProtectionSystem` passes the wall bottom elevation | m, datum | `wall_bottom_elevation` (floodwall); `toe_elevation` otherwise (`chess.ProtectionSystem.Floodwall` supplies the wall bottom) |
+| `Rc` | Freeboard, `crest_elevation - SWL`, per forcing row | m | Computed in the influence factor step of `chess.ProtectionSystem` |
 | `strucType` | Structure type: 1 levee, 2 floodwall, 3 rubble mound | — | `config.struc_type` |
 | `gamma_v` (output) | Wall influence factor (Eq. 5.10) | — | Stored in `gammas.gamma_v` |
 | `gamma_star` (output) | Wall influence factor (Eq. 5.11) | — | Stored in `gammas.gamma_star` |
 
 ## How CHESS applies it
 
-`call_eurotop_ifactors.m` calls `wall_influence_factor(crest_ele, wall_bottom_elev, Rc, strucType)`, and `compute_structure_response.m` passes `gamma_v` and `gamma_star` to `Eurotop_r2p_q_Final.m`. That function uses them only in the levee branch (`struc_type` 1, 2 <= cot(alpha) <= 9.99), where the factors are ones. The floodwall branch (Eqs. 7.1 and 7.5) does not use `gamma_v`, `gamma_star` or any other gamma factor, and the rubble mound branch does not use them either. The floodwall values are therefore computed but have no influence on any result.
+The influence factor step of `chess.ProtectionSystem` calls `chess.Equations.wall_influence_factor(crest_ele, wall_bottom_elev, Rc, strucType)`, and `chess.ProtectionSystem.runup_and_overtopping` passes `gamma_v` and `gamma_star` to `chess.Equations.Eurotop_r2p_q_Final`. That function uses them only in the levee branch (`struc_type` 1, 2 <= cot(alpha) <= 9.99), where the factors are ones. The floodwall branch (Eqs. 7.1 and 7.5) does not use `gamma_v`, `gamma_star` or any other gamma factor, and the rubble mound branch does not use them either. The floodwall values are therefore computed but have no influence on any result.
 
 ## Notes / limitations
 

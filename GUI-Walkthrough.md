@@ -1,11 +1,11 @@
 # GUI Walkthrough
 
-**App:** `CHESS_Library/GUI/CHESS_UI_canvas.mlapp`
-**Wizards and helpers:** `ProjectCreationUI`, `PSECreationUI`, `CHSStormDBImportUI`, `NOAATidesPredictionsUI`, `auxUIFunctions`, `chessProject` (all in `CHESS_Library/GUI/`)
+**App:** started by `CHESS_UI_Call.m` (repository root), which opens `CHESS_Library/GUI/CHESS_UI_canvas_exported.m` (source: `CHESS_Library/GUI/CHESS_UI_canvas.mlapp`)
+**Wizards and helpers:** `ProjectCreationUI`, `PSECreationUI`, `CHSStormDBImportUI`, `NOAATidesPredictionsUI`, `auxUIFunctions`, `chessController`, `chessProjectView`, `chessRunPlanner`, `chessResults` (all in `CHESS_Library/GUI/`; the project record itself is the class `chess.Project`)
 
-The CHESS app builds a project (PSEs, alternatives, storm databases, tide files), runs the library workflows on it and plots the results. It calls the same library functions as `CHESS_Usage_Example.m` and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]]. For the project object behind the app, see [[CHESS Project Class]].
+The CHESS app builds a project (PSEs, alternatives, storm databases, tide files), runs the library workflows on it and plots the results. It calls the same `chess` classes as `CHESS_Usage_Example.m` (`chess.Project`, `chess.Model`, `chess.CoastalHazardSystem`, `chess.Visualization.CHESSPlots`) and writes the same output folders ([[Model Outputs]]). For requirements and CHS downloads, see [[Getting Started]]. For the project object behind the app, see [[CHESS Project Class]].
 
-The page starts with a short quick start, then covers each part of the app in the order you meet it. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater (crest +3 m, toe −3.5 m), taken with CHESS v2.0.0.
+The page starts with a short quick start, then covers each part of the app in the order you meet it. The screenshots come from the CHS-NA test savepoint that ships with the library (`CHESS_Library/GUI/test_CHS-NA_data.zip`, extratropical Peaks) and a sample rubble mound breakwater (crest +3 m, toe −3.5 m), taken with CHESS v2.0.0 (the window layout is unchanged in v3).
 
 ## Contents
 
@@ -38,7 +38,7 @@ The page starts with a short quick start, then covers each part of the app in th
 
 From an empty app to a hazard curve:
 
-1. **Open the app.** Run `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` ([Launching the app](#launching-the-app)).
+1. **Open the app.** Run `CHESS_UI_Call.m` from the repository root ([Launching the app](#launching-the-app)).
 2. **Create a project.** **Project Management → Create New Project**: name, folder, unit system, vertical datum and confidence levels ([Creating a project](#creating-a-project)).
 3. **Add a PSE.** **Project Management → Add Project Element → PSE →** structure type. Enter a PSE name and an alternative name, edit the values, press **Create PSE** ([Adding PSEs and alternatives](#adding-pses-and-alternatives)).
 4. **Import a storm database.** **Storm Database Management → Add Storm Database → Import CHS Study (HDF5)**. Pick the `CHS_Dependencies` folder, then the CHS `.zip`, name the database, press **Create Storm DB**, then **Import to Project** ([Importing a storm database](#importing-a-storm-database)).
@@ -49,9 +49,11 @@ From an empty app to a hazard curve:
 
 ## Launching the app
 
-Open `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` in MATLAB (App Designer) and press **Run**. The app must stay in `CHESS_Library/GUI`: at startup it adds its parent folder, `CHESS_Library`, to the MATLAB path with all subfolders. If it cannot find the library there, it shows "CHESS_Library not found. The app must be located in CHESS_Library\GUI."
+Run `CHESS_UI_Call.m` from the repository root: it puts the library on the path (`addpath('CHESS_Library'); chess_setup_path`) and starts the app (`ui = CHESS_UI_canvas_exported;`). The app source `CHESS_Library/GUI/CHESS_UI_canvas.mlapp` can also be opened in MATLAB (App Designer) and run from there. The app must stay in `CHESS_Library/GUI`: at startup it adds its parent folder, `CHESS_Library`, to the MATLAB path with `chess_setup_path`. If it cannot find the library there, it shows "CHESS_Library not found. The app must be located in CHESS_Library\GUI."
 
 The app opens empty. Load a project with **Create New Project** or **Import Project**; nothing is reloaded from the previous session.
+
+**Projects of v2.** A project file saved by the v2 GUI is refused (`chess:Project:oldProjectFormat`). Convert it once with `CHESS_Library/Tools/convert_v2_project` ([[Migrating from v2]]).
 
 **One window.** Only one CHESS window runs per MATLAB session: starting the app while one is open brings the open window to the front and closes the new one. A project is also open in only one CHESS session at a time ([One session per project](#one-session-per-project)).
 
@@ -136,7 +138,7 @@ The **Project**, **PSE** and **Alternative** dropdowns show the active selection
 | Row | Value |
 |---|---|
 | Water Density | The active alternative's `water_density` (PSE table value and units) |
-| Gravity Constant | 9.80665 m/s² (the library value). Passed to every run (`gravity_constant`) and to the storm database import |
+| Gravity Constant | 9.80665 m/s² (the library value, shown in ft/s² for an Imperial project). Passed to every run (`gravity_constant`) and to the storm database import |
 | Offshore Elevation (Storm DB / PSE) | Filled in once the active alternative has a storm database on the Run tab: the storm database's study grid value when it has one, else the PSE's own `offshore_elevation` value. For a multi-line stage 2 the row reads **Offshore Elevation (From Stage 1 Toe)** and shows the toe elevation of stage 1's saved run for the Run tab storm database and workflow; "Run stage 1 first" without that run, "No storm DB in project" without any storm database ([Stage 1 as seen from stage 2](#stage-1-as-seen-from-stage-2)) |
 | Multi-Line Transect | `-` for an ordinary alternative; `Stage 1 (<n> coupled)` for a multi-line stage 1 (`n` = its stage 2 alternatives); `Stage 2 of <pse>/<stage 1>` for a stage 2 |
 | Offshore Slope (From Stage 1) | Stage 2 only: the `offshore_slope` of the same stage 1 run, used as the stage 2 offshore slope. Same notes as the elevation row without that run |
@@ -155,7 +157,7 @@ The table is read only. Storm database rows read `-` without a Run tab storm dat
 |---|---|---|
 | Project Name | `New_project` | Becomes the project folder name. It follows the same rules as **Rename** ([Renaming](#renaming)) and must differ from the loaded projects' names |
 | Project Path | empty | The folder the project is created in. Pick it with the folder button, which is enabled while the name is valid. It must be picked before **Create Project** is enabled |
-| Unit System | `SI` | `SI` only. The library does not convert Imperial inputs, so a project is always created in SI |
+| Unit System | `SI` | `SI` or `Imperial`: the units the alternative inputs and run settings are entered in, and the units of displayed and exported results (`chess.Project.unit_system`). The library computes in SI and converts Imperial inputs (`chess.Config.to_SI`, [[config_reference]]). The setting is fixed when the project is created |
 | Vertical Datum | `NAVD88` | A label for plots and tables. A blank entry goes back to `NAVD88` |
 | Project CLs (%) | `100 0 84 0` | Up to four confidence levels for hazard curves, whole numbers from 0 to 100. Leave unused boxes at 0 |
 
@@ -188,7 +190,7 @@ Press **Create Project**. The app creates `<Project Path>\<Project Name>\` and s
 3. **Add Berm** adds the template's `berm_*` rows (and removes them when cleared). It is hidden for floodwalls.
 4. Press **Create PSE**. It is enabled only while both names are valid, and the names are checked again when you press it.
 
-Templates are always in SI (lengths in m, masses in kg). The rubble mound template has a `nearshore_slope` row next to `offshore_slope`; the template descriptions say what each seabed slope is used for ([[Model Inputs]]).
+The library templates are in SI (lengths in m, masses in kg); a new alternative of an Imperial project gets the template values converted to the project units. The rubble mound template has a `nearshore_slope` row next to `offshore_slope`; the template descriptions say what each seabed slope is used for ([[Model Inputs]]).
 
 Closing the wizard without **Create PSE** discards the PSE. A created PSE becomes the active selection and the project is saved.
 
@@ -353,7 +355,7 @@ The wizard checks the file names (one ADCIRC and one wave file per storm type an
 | Field | Content |
 |---|---|
 | Region | The regions of the `CHS_Dependencies` folder that have a study grid and both bias and uncertainty files, plus `Custom_Modeling`. Preset from a `CHS-…` part of the file name |
-| Savepoint ID | A positive integer. Preset from the first part of the file name that is exactly `SP<n>` (`storm_mat_name_parts.m`, the same rule as the library). For `Custom_Modeling`, blank means 1 |
+| Savepoint ID | A positive integer. Preset from the first part of the file name that is exactly `SP<n>` (`chess.CoastalHazardSystem.storm_mat_name_parts`, the same rule as the library). For `Custom_Modeling`, blank means 1 |
 | SWL / Hm0 absolute (Ua, m) and relative (Ur, –) uncertainty | `Custom_Modeling` only; non-negative numbers |
 
 A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Modeling` uses the values entered, with no model bias and no study grid. The WLP/WHP check boxes are disabled and show the datasets the file already contains. **Enter** presses **OK** and **Esc** cancels.
@@ -363,7 +365,7 @@ A CHS region takes its bias and uncertainty from `CHS_Dependencies`; `Custom_Mod
 3. **Optional Storm DB:** **Create WHP Storm DB** and **Create WLP Storm DB** (wave height or water level priority peaks). They are enabled only when the chosen CHS `.zip` or `CHS_Data` `.mat` has both Peaks and Timeseries files. Otherwise they are unticked and disabled, with the tooltip "Requires Peaks and Timeseries files". For a storm + prob_mass `.mat` they are disabled and show which datasets the file already holds. The default peaks always come from the Peaks files: no peaks dataset (default, WLP or WHP) can be built from Timeseries alone.
 4. **Storm DB Name.** Checked as you type, with a lamp and a one-line message; no dialog opens here. It follows the same rules as **Rename** ([Renaming](#renaming)) and must not end with `_raw_files` (it would collide with another database's `<name>_raw_files.mat`). Red is invalid. Yellow means the name is taken, by a storm database of the project or by `<name>.mat` / `<name>_raw_files.mat` files in `Event_Database` (ignoring case): you will be asked to overwrite it at import ([Name clashes](#name-clashes)). **Create Storm DB** and **Import to Project** stay disabled while the name is red.
 5. **Vertical offset** (`<study datum> To <project datum> Vertical Offset:`). **Disabled** and fixed at 0, with the tooltip "Not available yet: requires a project datum". No storm database gets a water level shift.
-6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. A tropical (TC) database needs the region's TC statistics files in `CHS_Dependencies`; without them an error dialog explains what is missing and no database is created. The database holds no storm duration: Peaks rows are `[SWL Hm0 Tp wDir peak date]`, and every run attaches its own `storm_duration` when the forcing is built ([[config_reference]]). The wizard and the library script build the database with the same code (`build_storm_database.m`), so the same input gives the same database.
+6. Press **Create Storm DB**. For a CHS `.zip`, the files are unzipped and converted, and the raw data are written to the raw file; a `CHS_Data` `.mat` is written there directly. The bias and uncertainty values and the offshore elevation are then looked up in `CHS_Dependencies` (the study grid point nearest the savepoint). The storm database is built and saved. Both files are written to a staging folder, `Event_Database\_import_staging\`, not under their final names, so an existing database is not touched yet. A tropical (TC) database needs the region's TC statistics files in `CHS_Dependencies`; without them an error dialog explains what is missing and no database is created. The database holds no storm duration: Peaks rows are `[SWL Hm0 Tp wDir peak date]`, and every run attaches its own `storm_duration` when the forcing is built ([[config_reference]]). The wizard and the library script build the database with the same code (`chess.CoastalHazardSystem.build_storm_database`), so the same input gives the same database.
 7. **Plot Controls** let you browse the new database: storm type, data type, match type, field to plot (water level, Hm0, peak period) and, for Timeseries, the storm ID. Peaks are plotted per event; a Timeseries storm is plotted against its time steps. The eye and table buttons open the plot and the table in their own windows.
 8. Press **Import to Project**. This is the only point where files under `Event_Database` change: the staged files are moved to `<name>.mat` and `<name>_raw_files.mat` (a storm + prob_mass `.mat` import has no raw file, and an old `<name>_raw_files.mat` is removed). If a move fails, everything is put back and the error is shown.
 
@@ -456,7 +458,7 @@ A storm database built with an older CHESS version has no database details (`db_
 
 ## Tides (NOAA predictions)
 
-**Project Management → Add Project Element → Tides** opens the **NOAA Tide Predictions** window, which downloads one year of hourly NOAA tidal predictions (`create_tide_file.m`, [[NOAA CO-OPS Water Levels]]). Use it when you want random tides added to the storm water levels.
+**Project Management → Add Project Element → Tides** opens the **NOAA Tide Predictions** window, which downloads one year of hourly NOAA tidal predictions (`chess.NOAA.create_tide_file`, [[NOAA CO-OPS Water Levels]]). Use it when you want random tides added to the storm water levels.
 
 ![NOAA tidal prediction window: Filter by (State / territory, NY - New York), station, vertical datum, one-year date range, output file and Get Data](images/gui/07_tides.png)
 
@@ -560,7 +562,7 @@ Switching alternative sets the Run tab storm database as before: the storm datab
 Pressing **Run Simulation**:
 
 1. **Leftover backups.** If a previous run never finished (for example MATLAB was closed), its backups are put back first.
-2. **Input check.** The run inputs are checked against the library rules (`validate_config`: the inputs of the workflow and of the structure, and combined checks such as the tide file existing when random tides are on and the crest being above the toe). If any is missing or invalid the run stops with one error message that lists every problem ("The run inputs have N problem(s)"), before any question and before anything is changed ([Input validation](config_reference#input-validation)).
+2. **Input check.** The run inputs are checked against the library rules (`chess.Config.validate`: the inputs of the workflow and of the structure, and combined checks such as the tide file existing when random tides are on and the crest being above the toe). If any is missing or invalid the run stops with one error message that lists every problem ("The run inputs have N problem(s)"), before any question and before anything is changed ([Input validation](config_reference#input-validation)).
 3. **Offshore elevation check.** Every run needs an offshore elevation: the storm database's study grid value, else the PSE's `offshore_elevation`. If neither is available, the run stops with an error before anything is changed.
 4. **Existing simulation.** If this combination already has results, the **Existing Simulation** dialog opens. It says when the saved run was made and what a hotstart would do ([[Hotstart Levels]]):
 
@@ -575,7 +577,7 @@ Pressing **Run Simulation**:
 
 5. **LCS convergence.** For an LCS coldstart, the app checks whether `mcs_nLC` is enough for convergence. If not, the **LCS Convergence Check** dialog lists what each storm type needs and offers **Set mcs_nLC to `<n>` and run** (also writes it into the inputs table), **Run anyway** or **Cancel** ([[CHESS LCS]]).
 6. **Backup.** The run's config, project forcing and LCS sampling seed files are backed up (`*_prev.mat`) before they are touched.
-7. **Progress.** A progress bar over the CHESS window follows the steps of the library's single boundary-condition call (`call_chess_boundary_conditions`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
+7. **Progress.** A progress bar over the CHESS window follows the steps of the library's single forcing build (`chess.Model.build_forcing`, [Boundary conditions](Model-Architecture#boundary-conditions-step-3)): "Loading Project Forcing" (a complete cached forcing is reused), creating replicates (PROS), formatting storms (Deterministic) or creating life cycles (LCS); applying uncertainty (none for Deterministic); adjusting project forcing; "Saving Project Forcing"; then computing project responses. The bar never moves back.
 8. **Result.**
    - **Success.** The backups are deleted, the simulation's registry row is added or replaced and the project saved, the results load into the **Results Viewer** (the app stays on the CHESS Run tab). The status bar says how the forcing was obtained: "Coldstart: forcing regenerated.", "Hotstart (full): reused cached forcing.", "Hotstart: forcing rebuilt (`<field>`)." or, for LCS, "Hotstart: same life cycles, forcing rebuilt (`<field>`)."
    - **Failure.** See [Run failures](#run-failures).
@@ -882,11 +884,11 @@ The app saves the project file after creating or importing a project, adding or 
 
 - **Placement.** Dialogs and sub-windows (wizards, confirmations, the tides window) open centred on the window they belong to and are kept on that window's monitor. Dialogs raised by a wizard centre on the wizard.
 - **Keys.** In the app's message, choice, confirmation, pick-from-list and rename dialogs, the last button is the default (bold): **Enter** presses it (when it is enabled), and **Esc** or the window's close button cancels. The Plot Options and Storm Database Details dialogs work the same way: **OK** is bold, **Enter** presses it while it is enabled, and **Esc** cancels.
-- **Progress.** The storm database import shows its progress inside the import wizard ([Progress and cancel](#progress-and-cancel)), and a run shows its progress over the CHESS window ([Running](#running)). For script users, the library converter takes the same hook: `convert_chs_zip(chs_zip, h5_names, print_progress, progress_fcn)` (which unzips to a temporary folder and converts each file with `chs_h5_converter.m` through its local function `convert_h5_files`) calls the optional `progress_fcn(jj, n, file_name)` before each file; without it, progress is printed to the command window. `build_storm_database(CHS_Data, options)` takes an optional `options.progress_fcn(fraction, message)` that the wizard uses for the second bar.
+- **Progress.** The storm database import shows its progress inside the import wizard ([Progress and cancel](#progress-and-cancel)), and a run shows its progress over the CHESS window ([Running](#running)). For script users, the library converter takes the same hook: `chess.CoastalHazardSystem.convert_zip(chs_zip, h5_names, print_progress, progress_fcn)` (which unzips to a temporary folder and converts each file with `chess.CoastalHazardSystem.convert_h5`) calls the optional `progress_fcn(jj, n, file_name)` before each file; without it, progress is printed to the command window. `chess.CoastalHazardSystem.build_storm_database(CHS_Data, options)` takes an optional `options.progress_fcn(fraction, message)` that the wizard uses for the second bar.
 
 ## Notes
 
 Behaviour found in the code that may surprise users:
 
 - The main window is titled "MATLAB App".
-- The Constants table's gravity row is the library value in SI units for every project ([Constants](#constants)).
+- The Constants table's gravity row is the library value (9.80665 m/s²) shown in the units of the project (m/s² for SI, ft/s² for Imperial) ([Constants](#constants)).

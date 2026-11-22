@@ -1,8 +1,8 @@
 # Submerged Armor Stone Stability (Dn50)
 
-> **Legacy option.** By default CHESS sizes rubble mound stone with the [[Rubblemound Stability ANN]], which covers submerged crests itself. With `dn50_use_legacy_model = 1` and `dn50_legacy_submerged_correction = 1` this correction is applied to the legacy [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] results where `Rc < 0` (`dn50_legacy_submerged_correction` is ignored when the legacy model is off). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path).
+> **Legacy option.** By default CHESS sizes rubble mound stone with the [[Rubblemound Stability ANN]], which covers submerged crests itself. With `dn50_use_legacy_model = 1` and `dn50_legacy_submerged_correction = 1` this correction is applied to the legacy [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] results where `Rc < 0` (`dn50_legacy_submerged_correction` is ignored when the legacy model is off). The function is `chess.Equations.submerged_stone_armor_stability`.
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Stability/submerged_stone_armor_stability.m`, called from `compute_structure_response.m` as a correction step applied after the legacy Melby and Van Gent Dn50 results when `dn50_legacy_submerged_correction = 1`.
+**Source:** `chess.Equations.submerged_stone_armor_stability`, called by `chess.Equations.legacy_rubblemound_stability` (from `chess.ProtectionSystem.RubbleMound.stone_sizes`) as a correction step applied after the legacy Melby and Van Gent Dn50 results when `dn50_legacy_submerged_correction = 1`.
 **Applied to:** `struc_type = 3` (Rubblemound). Called for both the seaside and leeside Dn50 responses where the crest is submerged.
 **Enable flag:** `config.dn50_legacy_submerged_correction = 1` (needs `config.dn50_use_legacy_model = 1`; it applies the correction only where `Rc < 0`, the emergent-crest Dn50 is left unchanged elsewhere). The former `compute_dn50_submerged` switch was removed.
 
@@ -26,7 +26,7 @@ The seaside (Melby) and leeside (Van Gent) armor stability formulas are only val
 
 Source: in-code comments state the routine "follows the vdM [van der Meer] and Daemen 1994 paper" for a "spatially continuous computational approach for leeside and low-crested-submerged armor," and that the submerged-armor sizing "comes from the so-called spectral stability number (Ahrens) ... CEM Table VI-5-25." A revision note (JAM, 2/18/26 and 4/9/26) records that an earlier low-crested formula from CEM Table VI-5-24 was deliberately removed because it produced a large discontinuity in stone size at SWL.
 
-**Local wave conditions (from linear dispersion relation, `wavnum1_VG`):**
+**Local wave conditions (from linear dispersion relation, `chess.BoundaryConditions.waves.wave_number`):**
 
 ```
 kp = wave number at Tp
@@ -60,15 +60,15 @@ The submerged value `Dn50_sub` replaces the emergent-crest `Dn50` (passed in fro
 
 ## Notes / limitations (from in-code comments)
 
-- **Crest height input.** `compute_structure_response.m` passes `hc = crest_elevation − toe_elevation`, the structure height above the toe (the same `hc` the [[Rubblemound Stability ANN]] uses), so the result does not depend on the datum.
-- **Validity rules.** After the correction, `stone_size_validity.m` is applied with the submerged correction on: rules 1 to 11 apply only where `Rc ≥ 0`, so the submerged size governs `Rc < 0` on both sides, while the dry toe and `Hs ≤ 0.1 m` rule (rule 0) applies everywhere ([[Rubblemound Stability ANN]]). Both sides are computed together by `compute_structure_response.m`.
+- **Crest height input.** `chess.ProtectionSystem.RubbleMound.stone_sizes` passes `hc = crest_elevation − toe_elevation`, the structure height above the toe (the same `hc` the [[Rubblemound Stability ANN]] uses), so the result does not depend on the datum.
+- **Validity rules.** After the correction, `chess.Equations.stone_size_validity` is applied with the submerged correction on: rules 1 to 11 apply only where `Rc ≥ 0`, so the submerged size governs `Rc < 0` on both sides, while the dry toe and `Hs ≤ 0.1 m` rule (rule 0) applies everywhere ([[Rubblemound Stability ANN]]). Both sides are computed together by `chess.Equations.legacy_rubblemound_stability`.
 - **Capped ratio.** When `hc / h ≥ 2.1 + 0.1·S`, `aux1` is capped at 1, `ln(aux1) = 0` and the submerged `Dn50` is not finite (`-Inf`).
 
 - An "emergent but low-crested" adjustment (Van der Meer & Daemen Eq. 8/10, reduction factor `fi`) is present in the file but commented out — "This didn't work well so it is not implemented."
 - The 2/18/26 revision explicitly removed a previously-implemented CEM Table VI-5-24 low-crested formula due to a discontinuity artifact at SWL — flagged here as a recent, deliberate change to the stability approach for submerged/low-crested armor.
-- This function is the same one invoked from within the [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] response chains in `compute_structure_response.m` — it does not have its own standalone `config.compute_*` flag beyond `dn50_legacy_submerged_correction`, which gates both seaside and leeside submerged corrections.
+- This function is the same one invoked from within the [[Melby Seaside Armor Stone Stability Dn50]] and [[Van Gent Leeside Armor Stone Stability Dn50]] response chains in `chess.Equations.legacy_rubblemound_stability` — it does not have its own standalone `config.compute_*` flag beyond `dn50_legacy_submerged_correction`, which gates both seaside and leeside submerged corrections.
 
 ## References
 
-- van der Meer, J. W., and I. F. R. Daemen. 1994. Cited in-code only as "the vdM and Daemen 1994 paper" (and, per-equation, "Equation 8/10/11 in v&D paper") — no title or journal is given anywhere in `submerged_stone_armor_stability.m`. The submerged-stone-size formula (`Dn50_sub`) is stated in-code to be a rearrangement of that paper's Equation 11. The commonly cited paper matching this description and date is "Stability and Wave Transmission at Low-Crested Rubble-Mound Structures," *Journal of Waterway, Port, Coastal, and Ocean Engineering* (ASCE) 120(1): 1–19 — supplied here from general literature knowledge, **not confirmed by the source file itself**, which gives only the author-abbreviation-plus-year shorthand.
+- van der Meer, J. W., and I. F. R. Daemen. 1994. Cited in-code only as "the vdM and Daemen 1994 paper" (and, per-equation, "Equation 8/10/11 in v&D paper") — no title or journal is given anywhere in `chess.Equations.submerged_stone_armor_stability`. The submerged-stone-size formula (`Dn50_sub`) is stated in-code to be a rearrangement of that paper's Equation 11. The commonly cited paper matching this description and date is "Stability and Wave Transmission at Low-Crested Rubble-Mound Structures," *Journal of Waterway, Port, Coastal, and Ocean Engineering* (ASCE) 120(1): 1–19 — supplied here from general literature knowledge, **not confirmed by the source file itself**, which gives only the author-abbreviation-plus-year shorthand.
 - U.S. Army Corps of Engineers (USACE). *Coastal Engineering Manual (CEM)*, EM 1110-2-1100. Washington, DC: USACE. In-code comments cite the active submerged-armor formula to "CEM Table VI-5-25" (spectral/Ahrens stability number) and note that a previously active **CEM Table VI-5-24** low-crested formula was deliberately removed (JAM revision, 2/18/26–4/9/26) due to a discontinuity artifact at SWL. No specific CEM publication date/part printing is stated in-file — see the same caveat on [[Goda Vertical Wall Pressures P1 P2 P3 Pu]].

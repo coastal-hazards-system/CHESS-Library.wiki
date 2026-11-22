@@ -1,9 +1,9 @@
-NOTE TO ALL: CHESS (Coastal Hazards, Engineering and Structures System) is in active development. Current release: **v2.1.0** ([[Release v2.1.0]]). Make sure to check for version updates.
+NOTE TO ALL: CHESS (Coastal Hazards, Engineering and Structures System) is in active development. Current release: **v3.0.0** ([[Release v3.0.0]]): the library is now object oriented (the `chess` package). Coming from v2? See [[Migrating from v2]]. Make sure to check for version updates.
 
 
 ![CHESS logo](images/CHESS_logo_NOAA.png)
 ## 👋 Welcome
-Thank you for your interest in CHG's probabilistic tool suite, the Coastal Hazards, Engineering and Structures System (CHESS) library (CHESS-Library), formerly StormSim. Version 2.0.0 is a major release: the library was renamed to CHESS and now ships with the CHESS GUI, a deterministic workflow, multi-line transects and a class-based plotting library. A few reminders:
+Thank you for your interest in CHG's probabilistic tool suite, the Coastal Hazards, Engineering and Structures System (CHESS) library (CHESS-Library), formerly StormSim. Version 3.0.0 is a major release: the whole library now lives in the `chess` package (classes such as `chess.Model`, `chess.ProtectionSystem`, `chess.CoastalHazardSystem` and `chess.Project`), a run is `chess.Model.create(...)` followed by `run()`, and the GUI calls the same classes. Version 2.0.0 renamed the library to CHESS and added the GUI, the deterministic workflow, multi-line transects and the class-based plotting library. A few reminders:
 
 🚀 Passion Project: The entire development of this tool suite has been without a direct source of funding. Your enthusiasm and engagement make it all worthwhile!
 
@@ -14,13 +14,16 @@ Thank you for your interest in CHG's probabilistic tool suite, the Coastal Hazar
 🤝 Your Input Matters: We value your feedback on various aspects—whether it's about the ease of use, missing physics or responses, data visualizations, or post-processing computations. Your insights help us shape this tool into something extraordinary.
 
 ## Start Here
-- [[Getting Started]]: requirements, running the library script or the GUI, choosing a workflow, reporting bugs.
+- [[Getting Started]]: requirements, `chess_setup_path`, running the library script (`chess.Model.create`) or the GUI, choosing a workflow, reporting bugs.
 - [[GUI Walkthrough]]: every part of the app, from an empty window to a hazard curve, with a short quick start.
-- [[Model Architecture]]: the four-step pipeline (including the boundary conditions) and what each workflow does with it.
+- [[Model Architecture]]: the class hierarchy, the four-step pipeline (including the boundary conditions), which class owns which step, and what each workflow does with the forcing.
+- [[Class Reference]]: every public class (properties, methods, outputs) and function package of the `chess` package.
 - [[Model Inputs]] and [[Model Outputs]]: input files, storm databases, tide files, and the project folder layout.
 - [[PSE Hydraulic Responses]]: which responses apply to which structure, and the equations behind them.
-- [[config_reference]]: every input field.
-- [[Release v2.1.0]]: what changed in the current release, and how to upgrade existing projects.
+- [[config_reference]]: every input field, and the class or function that reads it.
+- [[Release v3.0.0]]: what changed in the current release.
+- [[Migrating from v2]]: old function to new class and method, converting v2 projects, what is gone.
+- [[Release v2.1.0]]: the last function-based release.
 - [[NOAA CO-OPS Water Levels]]: the NOAA station catalog, measured water levels and harmonic tide predictions (also makes the tide file).
 
 ## CHESS External Dependencies 
@@ -36,7 +39,7 @@ The following figure summarizes the CHS data download process; 1) choose a regio
 </p>
 
 ### 2. Tidal prediction file
-Optional, for random tides. Created with `create_tide_file.m` ([[NOAA CO-OPS Water Levels]]) from the ID of a NOAA harmonic prediction station: an hourly two-column csv (`Date`, `Prediction`). Active stations: https://tidesandcurrents.noaa.gov/stations.html?type=Water+Levels. Details on [[Model Inputs]].
+Optional, for random tides. Created with `chess.NOAA.create_tide_file` ([[NOAA CO-OPS Water Levels]]) from the ID of a NOAA harmonic prediction station: an hourly two-column csv (`Date`, `Prediction`). Active stations: https://tidesandcurrents.noaa.gov/stations.html?type=Water+Levels. Details on [[Model Inputs]].
 
 ## Project Concepts
 Project conceptualization within the CHESS library is achived through 4 main components: 1) configuration file, 2) Protective System Elements (PSEs), 3) wave and water level storm forcing events, and 4) associated parameter aleatory and epistemic uncertainty. The configuration file holds project details, identifies directory paths to the other three components, and governs toolkit behavior. PSEs represent 1-D coastal structure transects. Storm forcing and associated uncertainties are downloaded from CHS as spatially distributed data containing peak and time series files.
@@ -44,7 +47,7 @@ Project conceptualization within the CHESS library is achived through 4 main com
 ![image](https://github.com/Coastal-Hazards-System/CHESS-Library/assets/51959561/09ff69a1-ba3b-4214-a6d3-4b63ab608b32)
 
 ### Available CHESS Modules
-The `CHESS_Usage_Example.m` script and the CHESS GUI run the following modules. Workflow pages: [[CHESS PROS]] (with [[CHESS PST]] and [[CHESS JPM]]), [[CHESS LCS]] and [[CHESS DET]].
+The `CHESS_Usage_Example.m` script (`chess.Model.create`, then `prepare_storm_database`, `build_forcing`, `compute_responses`) and the CHESS GUI (`CHESS_UI_Call.m`) run the following modules. Workflow pages: [[CHESS PROS]] (with [[CHESS PST]] and [[CHESS JPM]]), [[CHESS LCS]] and [[CHESS DET]].
 #### 1. CHESS: Probabilistic Responses  Of Structures (PROS)
 CHESS-PROS probabilistically estimates structure response hazards using response-based methods. Coastal structure responses include floodwall, levee, and rubble mound overtopping and volume discharge, levee and rubble mound runup, floodwall hydrodynamic and hydrostatic pressures, and rubble mound stone stability. CHESS is a component of the Coastal Hazards System (CHS https://chs.erdc.dren.mil/, Nadal-Caraballo et al. 2020) which is a national-scale initiative to quantify coastal storm hazards. Results from high-fidelity, physics-informed numerical modeling of coastal storm events spanning the practical probability space for the U.S. coastline are stored on an online database (CHS-DB). Synthetic TCs and XCs were modeled in a high-fidelity coupled hydrodynamic framework (Massey et al. 2012) for regional studies to produce coastal wave and water level responses. This was completed for multiple sea level rise conditions. Discrete storm weights (DSW) define TC storm probability and are used to estimate hazards. Both peak and timeseries values are available. CHESS can evaluate responses over entire timeseries within a probabilistic framework with relatively small computational costs. Tides can be either randomly sampled, applied as uncertainty, or applied as a skew tide to account for nonlinearities. Structure responses are computed for hundreds of thousands of storm realizations following the CHESS-JPM and CHESS-PST workflows. Exceedance probabilities of the structure responses themselves are estimated. CHESS-PROS maintains the high fidelity multivariate statistical and physical interdependencies between storm forcing parameters without assuming identical probabilities of forcing parameters and structure responses (Stehno and Melby, in review). Epistemic uncertainties associated with storm response and empirical equations are applied as confidence limits to the BE response hazards. Results from CHESS-PROS are used for coastal structure designs when designs require non-exceedance of a structure response hazard at a given probability.
 #### 2. CHESS: Life Cycle Simulation (LCS)

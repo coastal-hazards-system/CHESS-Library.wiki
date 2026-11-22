@@ -1,12 +1,12 @@
 # EurOtop Wave Transmission (Kt)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/eurotop_wave_transmission.m`, dispatched from `compute_structure_response.m`.
+**Source:** `chess.Equations.eurotop_wave_transmission`, called by `chess.ProtectionSystem.transmitted_wave_height`.
 **Applies to:** all structure types. The seaward slope `tan α` is `1/seaside_slope` for levees and rubble mounds; floodwalls have no mound slope, so the hidden-berm value `tan α = 1` is used.
 **Enable flag:** `config.compute_wave_transmission`
 
 ## What it models
 
-The wave transmission coefficient `Kt` is the ratio of the transmitted wave height (behind/over the structure) to the incident wave height in front of the structure, capturing energy that passes over/through the crest via overtopping (rather than reflecting or breaking on the seaward face). It is most physically meaningful for low-crested or submerged structures where significant wave energy transmits across the crest, but as implemented it is evaluated generally for any structure type with `compute_wave_transmission = 1`.
+The wave transmission coefficient `Kt` is the ratio of the transmitted wave height (behind/over the structure) to the incident wave height in front of the structure, capturing energy that passes over/through the crest via overtopping (rather than reflecting or breaking on the seaward face). It is most physically meaningful for low-crested or submerged structures where significant wave energy transmits across the crest, with `compute_wave_transmission = 1` it is evaluated for levees and rubble mounds; the response registry (`structure_types [1 3]`) switches it off for floodwalls.
 
 ### Conceptual model
 
@@ -48,7 +48,7 @@ Kt = 0.00   if Kt < 0
 
 With no waves (`Hm0 = 0`, so `s0p = 0`), ξ is left undefined (NaN) rather than divided by zero, and `Kt` is then set to **0** (nothing is transmitted), so `Hm0t = 0`. This is the one wave-driven response that is 0 rather than NaN for a storm without waves ([[Model Conventions]]). With a **dry toe** (`h = SWL − toe_elevation ≤ 0`) `Kt` and `Hm0t` are NaN. In a multi-line transect a dry stage 1 toe gives `Kt = NaN` for stage 2, so stage 2 `Hm0_offshore` and `Hm0_toe` are NaN on those rows.
 
-**Transmitted wave height**, computed back in `compute_structure_response.m` after `Kt`:
+**Transmitted wave height**, computed by `chess.ProtectionSystem.transmitted_wave_height` (`Hm0_toe.*Kt`; `chess.Model.compute_hydraulic_responses` applies the PROS-RB rule below):
 
 ```
 Hm0t = Hm0_toe(z = 0) · Kt    (PROS-RB, workflow 1: the no-uncertainty replicate's incident height, times Kt of each replicate)
@@ -59,7 +59,7 @@ Hm0t = Hm0_toe · Kt            (DET, LCS, PROS-FB: workflows 2, 3, 4; Hm0_toe i
 
 `compute_wave_transmission = 1` works on its own: a PSE with wave transmission as its only response returns `Kt`/`Hm0t` (earlier versions returned no responses in that case).
 
-**Multi-line transects.** The same formula couples a multi-line transect: the waves reaching a stage 2 structure are `Hm0_toe × Kt` of the stage 1 rubble mound, computed with stage 1's geometry for every replicate, life-cycle row and time step (`apply_stage1_transmission.m`). The stage 1 alternative always computes `Kt`/`Hm0t`. See [Multi-line transects](Model-Conventions#multi-line-transects).
+**Multi-line transects.** The same formula couples a multi-line transect: the waves reaching a stage 2 structure are `Hm0_toe × Kt` of the stage 1 rubble mound, computed with stage 1's geometry for every replicate, life-cycle row and time step (the stage 1 forcing of `chess.Model`, built with the stage 1 `transmitted_wave_height`; `chess.Model.couple_to_stage1` links the two runs). The stage 1 alternative always computes `Kt`/`Hm0t`. See [Multi-line transects](Model-Conventions#multi-line-transects).
 
 ## Parameters
 

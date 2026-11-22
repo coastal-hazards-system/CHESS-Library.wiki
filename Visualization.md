@@ -1,7 +1,7 @@
 # Visualization (CHESSPlots)
 
-**Folder:** `CHESS_Library/Visualization/`
-**Entry point:** `CHESSPlots.m`, a factory that returns the plotting object for the run's workflow.
+**Package:** `chess.Visualization` (`CHESS_Library/+chess/+Visualization/`, [Class Reference](Class-Reference#chessvisualization))
+**Entry point:** `chess.Visualization.CHESSPlots`, a factory function that returns the plotting object for the run's workflow.
 
 The plotting classes draw CHESS inputs and results: the PSE profile, storm database contents, hazard curves, life-cycle damage and deterministic storm-by-storm results. The GUI Results, PSE and Storm DB tabs call these same methods, so a plot made from a script looks like the plot in the app.
 
@@ -9,15 +9,15 @@ All example images on this page come from the code as it stands. They use the Ch
 
 ## Class layout
 
-| File | Class | Use |
+| Name | Kind | Use |
 |---|---|---|
-| `CHESSPlots.m` | factory function | Returns the object for `config.workflow` |
-| `CHESSPlotsBase.m` | `CHESSPlotsBase` | Shared properties and the input-screening plots (PSE, storms, single events). Every workflow class inherits these |
-| `pros_methods.m` | `pros_methods < CHESSPlotsBase` | PROS hazard curves (`workflow = 1` or `4`) |
-| `lcs_methods.m` | `lcs_methods < CHESSPlotsBase` | Life-cycle plots and dashboards (`workflow = 3`) |
-| `det_methods.m` | `det_methods < CHESSPlotsBase` | Deterministic storm-by-storm plots (`workflow = 2`) |
-| `aux_methods.m` | `aux_methods` (static only) | Data access, axes set-up, LaTeX escaping, unit symbols |
-| `chess_colormap.m` | function | `chess_colormap(target)` (in `Visualization/private/`, an internal helper of the plot classes) applies the CHESS colormap (magenta-blue transition into jet) to a figure or axes. Used by the LCS annual distribution plots and the DET response vs forcing scatter |
+| `chess.Visualization.CHESSPlots` | factory function | Returns the object for `config.workflow` |
+| `chess.Visualization.CHESSPlotsBase` | class | Shared properties and the input-screening plots (PSE, storms, single events). Every workflow class inherits these |
+| `chess.Visualization.pros_methods` | `< CHESSPlotsBase` | PROS hazard curves (`workflow = 1` or `4`) |
+| `chess.Visualization.lcs_methods` | `< CHESSPlotsBase` | Life-cycle plots and dashboards (`workflow = 3`) |
+| `chess.Visualization.det_methods` | `< CHESSPlotsBase` | Deterministic storm-by-storm plots (`workflow = 2`) |
+| `chess.Visualization.aux_methods` | class (static only) | Data access, axes set-up, LaTeX escaping |
+| `chess_colormap` | private function | `chess_colormap(target)` (in `+chess/+Visualization/private/`, an internal helper of the plot classes) applies the CHESS colormap (magenta-blue transition into jet) to a figure or axes. Used by the LCS annual distribution plots and the DET response vs forcing scatter |
 
 `CHESSPlots` picks the class:
 
@@ -26,12 +26,12 @@ All example images on this page come from the code as it stands. They use the Ch
 | `1` (PROS), `4` (PROS-FB) | `pros_methods` |
 | `2` (DET) | `det_methods` |
 | `3` (LCS) | `lcs_methods` |
-| anything else | error `CHESSPlots:unsupportedWorkflow` |
+| anything else | error `chess:Visualization:CHESSPlots:unsupportedWorkflow` |
 
 ## Creating a plotting object
 
 ```matlab
-sp = CHESSPlots(config, Resp, storm, project_forcing, dsw, structure, base_fnt, unit_system);
+sp = chess.Visualization.CHESSPlots(config, Resp, storm, project_forcing, dsw, structure, base_fnt, unit_system);
 ```
 
 | Input | Content | Where it comes from |
@@ -43,9 +43,9 @@ sp = CHESSPlots(config, Resp, storm, project_forcing, dsw, structure, base_fnt, 
 | `dsw` | Storm probability masses (TC) | Storm DB `.mat` (`prob_mass`) |
 | `structure` | PSE geometry and properties | `<db>_<workflow>_config_file.mat` (`structure`) |
 | `base_fnt` | Base font size (titles are `base_fnt + 2`, ticks `base_fnt − 2`) | e.g. `12` |
-| `unit_system` | Accepted but unused: axis labels are always SI (symbols from `Common/chess_units.m`) | |
+| `unit_system` | `'SI'` or `'Imperial'`: the unit system of the plots, tables and labels (symbols from `chess.Common.chess_units`). The other inputs are SI and are shown through display copies (config and structure through `chess.Config.from_SI`, results, forcing and storm data scaled by unit kind); the SI inputs are kept for the computations (PROS-RB replicate responses, frequency-based curves). Any other value raises `chess:Visualization:CHESSPlotsBase:unknownUnitSystem` | e.g. `config.unit_system` of the run |
 
-File locations are listed in [[Model Outputs]]. Pass `[]` for any input a plot does not use. For example, the Storm DB tab builds a `CHESSPlotsBase` with only `config` and `storm`.
+File locations are listed in [[Model Outputs]]. Pass `[]` for any input a plot does not use. For example, the Storm DB tab builds a `chess.Visualization.CHESSPlotsBase` with only `config` and `storm`. The model object (`chess.Model`) does not hold a plot object: build it from the saved files, as the GUI does.
 
 Most methods also take a **dataset query**:
 
@@ -73,7 +73,7 @@ sp.hc_plot(ax, ds_query, 'R2p', 0);
 exportgraphics(f, 'hc_r2p.png', 'Resolution', 150);
 ```
 
-Titles and axis labels use the LaTeX interpreter. Labels, units and log scaling for each field come from `response_library_headers.m` (in `Common/`). That function reads them from the response registry (`Common/response_registry.m`, [[Model Architecture]]), which is also the source of the response lists the plots accept: the per-event responses of the Storm Event Viewer and Annual Response Distribution, the forcing fields of the deterministic plots, the datum elevation fields and the armor damage fields. Unit brackets read `[unit]` with no space after the bracket (`SWL [m, IGLD85]`, `$P_1$ [Pa]`), and the three Goda P3 components are labelled `$P_3$ (Dynamic)`, `(Static)` and `(Total)`. Response dropdowns follow the registry order.
+Titles and axis labels use the LaTeX interpreter. Labels, units and log scaling for each field come from `chess.Common.response_library_headers`. That function reads them from the response registry (`chess.Common.response_registry`, [[Model Architecture]]), which is also the source of the response lists the plots accept: the per-event responses of the Storm Event Viewer and Annual Response Distribution, the forcing fields of the deterministic plots, the datum elevation fields and the armor damage fields. Unit brackets read `[unit]` with no space after the bracket (`SWL [m, IGLD85]`, `$P_1$ [Pa]`), and the three Goda P3 components are labelled `$P_3$ (Dynamic)`, `(Static)` and `(Total)`. Response dropdowns follow the registry order.
 
 ---
 
@@ -107,7 +107,7 @@ Scatter of storm peaks from the storm database: `var_left` (y axis) against `var
 ax = sp.event_hydrograph_plot(ax, ds_query, event_id, field_to_plot, chs_data)
 ```
 
-One storm's hydrograph from the storm database (red, interpolated to the CHESS time step). `field_to_plot` is `"SWL"`, `"Hm0"` or `"Tp"`. `data_type` is forced to Timeseries. When `chs_data` is given (the `CHS_Data` variable of the storm database `_raw_files.mat`), the raw CHS signal is drawn in black over the same window: ADCIRC for SWL, the wave model for Hm0 and Tp. For TC storms with `tc_bias_corrected = 1`, the raw SWL is bias-corrected the same way as in `call_chs_storm_quality_check`, and the legend says so. The x axis is elapsed hours.
+One storm's hydrograph from the storm database (red, interpolated to the CHESS time step). `field_to_plot` is `"SWL"`, `"Hm0"` or `"Tp"`. `data_type` is forced to Timeseries. When `chs_data` is given (the `CHS_Data` variable of the storm database `_raw_files.mat`), the raw CHS signal is drawn in black over the same window: ADCIRC for SWL, the wave model for Hm0 and Tp. For TC storms with `tc_bias_corrected = 1`, the raw SWL is bias-corrected the same way as in the storm database build (`chess.CoastalHazardSystem.swl_bias_correction`), and the legend says so. The x axis is elapsed hours.
 
 ![Event hydrograph of XC storm 4282: SWL over about 240 hours, flat near 177.1 m and then a surge peak of 177.76 m around hour 158, with the interpolated storm signal in red over the raw CHS data in black](images/visualization/base_event_hydrograph.png)
 
@@ -126,7 +126,7 @@ Two-panel view of a workflow's **saved** results: forcing on top, one response b
 | Workflow | Controls | What is drawn |
 |---|---|---|
 | DET | Storm ID, **Swap to peaks view** | Timeseries view: the storm's saved `project_forcing` and `Resp` rows. Peaks view: the saved `Max` |
-| PROS-RB | Storm ID, z-score slider (snaps to the discrete z of the replicates; label shows z and the replicate number), **Swap to peaks view** | The saved forcing column of the chosen replicate (default z = 0); responses recomputed from that column only with `compute_structure_response` (the forcing adjustments are not re-run) |
+| PROS-RB | Storm ID, z-score slider (snaps to the discrete z of the replicates; label shows z and the replicate number), **Swap to peaks view** | The saved forcing column of the chosen replicate (default z = 0); responses recomputed from that column only with `chess.Model.compute_hydraulic_responses` (the forcing adjustments are not re-run) |
 | LCS | Life cycle, year (`All` or a year with storms), **Swap to peaks view** | One year: x = storm hours, one colour per storm. `All`: one style, thin vertical lines at each storm start and end, x ticks labelled with the year. Armor damage series `S_*` only when they are in the saved results |
 | PROS-FB | Storm ID, AEF (or AEP) dropdown from the run's hazard curve table, CL (`All` or one) | The storm's saved forcing, and the response axis shows the hazard curve values at the chosen AEF/AEP as horizontal lines per confidence level. No peaks view |
 
@@ -142,7 +142,11 @@ With `data_type = 'Peaks'` (or the peaks view), the x axis is the storm number a
 
 ![Storm event viewer in Peaks mode with datum_offset = 176 (y axis Elevation [m, IGLD85 - 176]): top panel shows the forcing peak values of all 232 storms, bottom panel shows overtopping discharge q on a log axis, one marker per storm, values between 1e-6 and 4e-3 m3/s per m](images/visualization/base_storm_event_viewer_peaks.png)
 
-*Screenshot note: the two viewer images above predate Step 30. They were made by the old recomputing viewer and show neither the in-figure control row nor the saved-results data; the layout of the axes is otherwise as described.*
+*Screenshot note: the two viewer images above show the older viewer that recomputed its data. They show neither the in-figure control row nor the saved-results data; the layout of the axes is otherwise as described.*
+
+### Event selection helpers
+
+The Storm Event Viewer and the Response Table share one selection struct `sel` and are fed by per-workflow methods that `pros_methods`, `det_methods` and `lcs_methods` each implement: `event_choices(ds_query)` (what the selectors offer), `refine_selection(sel, choices)` (workflow-specific defaults such as the replicate, the AEF/AEP and CL, or the life cycle and year), `event_controls(parent, row, sel, choices, emit)` (the in-figure control row), `event_series(ds_query, response_to_view, sel)` (the series of the viewer) and `event_table(ds_query, sel)` (the rows of the table). `chess.Visualization.CHESSPlotsBase` supplies `event_selection(sel, choices)` (defaults from the data) and the static `display_hazard_curves(hazard_curves, unit_system, config)` (PROS hazard curve entries in a unit system).
 
 ### `subplot_manager`
 
@@ -156,7 +160,7 @@ Helper used by the multi-panel plots. With a classic figure or an axes it builds
 
 ## PROS plots (`pros_methods`)
 
-PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`, plus the fit counts `n_events`, `n_dropped` and `lake_offset`). The forcing curves are `SWL`, `Hm0` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
+PROS `Resp` holds, per dataset and storm type, a struct array with one element per hazard curve (`var` = field name, `x_plot`/`y_plot` for drawing, `x_table`/`y_table` for tables, `CL`, `title`, `y_label`, `y_log_scale`, plus the fit counts `n_events`, `n_dropped` and `lake_offset`, and `x_grid` / `y_grid` for the response grid; the fields are listed on [[CHESS PROS]]). The forcing curves are `SWL`, `Hm0_offshore`, `Hm0_toe` and `Tp` when `pros_compute_forcing_HC = 1` ([[CHESS PROS]]).
 
 ### `hc_plot`
 
@@ -164,11 +168,11 @@ PROS `Resp` holds, per dataset and storm type, a struct array with one element p
 ax = sp.hc_plot(ax, ds_query, field_to_plot, add_events)
 ```
 
-The hazard curve of `field_to_plot`: best estimate (solid black) and up to four confidence levels from `project_CLs` (dashed). The x axis is AEF (`10^0` to `10^-4`) or AEP (`10^0` to `10^-3`) as set by `pros_use_aep`, drawn in reverse. The y axis is log when the field's `y_log_scale = 1` (e.g. `q`). A field that is not in `Resp` gives an empty axes with the "No data available" note.
+The hazard curve of `field_to_plot`: best estimate (solid black) and up to four confidence levels from `project_CLs` (dashed). The x axis is AEF (`10^1` to `10^-3`) or AEP (`10^0` to `10^-3`) as set by `pros_use_aep`, drawn in reverse. The y axis is log when the field's `y_log_scale = 1` (e.g. `q`). A field that is not in `Resp` gives an empty axes with the "No data available" note.
 
 ![PROS hazard curve of R2% for the example rubble mound (XC Peaks, title ending in 4 of 4640 events not fitted): best estimate from 2.2 m at AEF 1 to 4.3 m at AEF 0.001, with 16 % and 84 % confidence levels spreading apart toward rare events](images/visualization/pros_hc_r2p.png)
 
-The first title line names the workflow as `CHESS: PROS-RB | <case> | <PSE>` (or `PROS-FB`); the forcing curves of a PROS-FB run are built with the RB step and read `PROS-RB`. When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title says so: `k of n events not fitted`, or `XC k/n, TC k/n not fitted` for CC curves. On Great Lakes regions (`CHS-GLM`, `CHS-GLH`), `SWL`, `R2p_SWL` and `DamDepthElev` are fitted as surge: the mean lake level (176.45 m, `mean_lake_level.m`) is removed before the fit and added back to the curve, so events below the mean lake level are not fitted ([[CHESS PROS]]).
+The first title line names the workflow as `CHESS: PROS-RB | <case> | <PSE>` (or `PROS-FB`); the forcing curves of a PROS-FB run are built with the RB step and read `PROS-RB`. When values were left out of the fit (NaN, Inf or `<= 0`), the curve's title says so: `k of n events not fitted`, or `XC k/n, TC k/n not fitted` for CC curves. On Great Lakes regions (`CHS-GLM`, `CHS-GLH`), `SWL`, `R2p_SWL` and `DamDepthElev` are fitted as surge: the mean lake level (176.45 m, `chess.Common.mean_lake_level`) is removed before the fit and added back to the curve, so events below the mean lake level are not fitted ([[CHESS PROS]]).
 
 **`add_events`** picks an overlay of green markers (`'o'`, size 5, black edge), drawn over the confidence-level curves. The legend lists the curves first, then the overlay.
 
@@ -178,10 +182,10 @@ The first title line names the workflow as `CHESS: PROS-RB | <case> | <PSE>` (or
 | `1` | **Run Sample**: the POT sample the curve was fitted from (`Resp` `POT`, all replicates except z = 0 pooled), at its empirical AEF. XC: `rank/(n+1) · n/(Nyrs_XC · nReps)`. TC: running sum of `TC_Freq/nReps`, largest value first. Only finite values `> 0` are drawn | `Run sample (n=.., k not fitted)` |
 | `2` | **Storm Values**: one deterministic value per storm, the z = 0 replicate of the run, placed on the best estimate with `get_aef`. Values outside the curve's response range are dropped and counted | `CHESS: DET (n=.., k outside curve)` |
 
-Both overlays read the stored `POT` of the curve; nothing is recomputed. The POT keeps all replicate columns (21 XC, 445 TC), including the z = 0 column that the fit excludes ([[CHESS PROS]]):
+Both overlays read the stored `POT` of the curve; nothing is recomputed. The POT of a response keeps all replicate columns (21 XC, 445 TC), including the z = 0 column that the fit excludes ([[CHESS PROS]]):
 
-- **Run Sample** drops the z = 0 column (`drop_z0`) and pools the rest (20 XC, 444 TC replicates, `nReps` above).
-- **Storm Values** take only the z = 0 column (`replicate_z0_col`): each storm's response with no forcing uncertainty, after the forcing adjustments of the run (tides, sea level rise, depth limitation per `apply_depth_limitation`). The `SWL`, `Tp` and `Hm0_offshore` forcing curves are fitted from the z = 0 column alone, so their single column is used for both overlays. The `Hm0_toe` forcing curve keeps every replicate, like a response, so its overlays behave as for any response.
+- **Run Sample** drops the z = 0 column (`chess.Common.drop_z0`) and pools the rest (20 XC, 444 TC replicates, `nReps` above).
+- **Storm Values** take only the z = 0 column (`chess.Common.replicate_z0_col`): each storm's response with no forcing uncertainty, after the forcing adjustments of the run (tides, sea level rise, depth limitation per `apply_depth_limitation`). The XC forcing curves (`SWL`, `Tp`, `Hm0_offshore`, `Hm0_toe`) are fitted from the z = 0 column alone, so their single column is used for both overlays. The TC forcing curves keep the 445 columns (the z = 0 values and the replicates of the first uncertainty partition): Run Sample pools the 444 partition replicates, Storm Values take the z = 0 column.
 
 Run Sample on TC needs `dsw` (`TC_Freq`). CC curves take no overlay (`add_events` is treated as `0`). Responses computed by PROS-FB have no stored POT sample, so no overlay applies to them. In a PROS-FB run, the curves built in its RB step (the four forcing curves) keep their sample and take both overlays.
 
@@ -201,11 +205,11 @@ In the GUI Results tab, the hazard curve's **Add Events** dropdown offers `Off`,
 ax = sp.frequency_based_comparison_plot(ax, ds_query, response_name, fb_curve)
 ```
 
-Draws the response-based (RB) hazard curve with `hc_plot` and overlays the frequency-based (FB) curve of the same response as dotted lines, one colour per confidence level, with the best estimate. The legend has an RB row and an FB row. `fb_curve` is the output of `frequency_based_hazard_curve` (`Structure_Responses/PROS/`); when it is omitted the method computes it, and an empty `fb_curve` gives the RB curve with a note "Frequency-based (FB) curve not available". The y limits are widened to fit both curves. The method returns the axes and writes no files.
+Draws the response-based (RB) hazard curve with `hc_plot` and overlays the frequency-based (FB) curve of the same response as dotted lines, one colour per confidence level, with the best estimate. The legend has an RB row and an FB row. `fb_curve` is the output of `chess.Model.Pros.frequency_based_hazard_curves`; when it is omitted the method computes it, and an empty `fb_curve` gives the RB curve with a note "Frequency-based (FB) curve not available". The y limits are widened to fit both curves. The method returns the axes and writes no files.
 
-`frequency_based_hazard_curve(config, structure, hazard_curves, storm_type, response_name)` does not refit anything. It takes the forcing hazard curves already saved in the run (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), pairs their best estimates at equal AEP/AEF and runs the PROS-FB Monte Carlo (`chess_pros_frequency_base`, [[CHESS PROS]]) for the one requested response, with the run's own uncertainties ([[CHESS PROS]] describes the sampling). The draws are not seeded, so repeated calls differ slightly. It stops with `frequency_based_hazard_curve:missingForcingCurves` when any of the four forcing curves is absent (the run needs `pros_compute_forcing_HC = 1`) and with `frequency_based_hazard_curve:notEligible` for responses without an FB curve: those not fitted by PROS-RB for this structure type, and the overtopping volumes `Q_vol` and `Q_vol_wave_ot`.
+`model.frequency_based_hazard_curves(hazard_curves, storm_type, response_name)` (`chess.Model.Pros`, on a model made with `chess.Model.for_workflow(config, structure)`) does not refit anything. It takes the forcing hazard curves already saved in the run (`SWL`, `Hm0_offshore`, `Hm0_toe`, `Tp`), pairs their best estimates at equal AEP/AEF and runs the PROS-FB Monte Carlo ([[CHESS PROS]] describes the sampling) for the one requested response, with the run's own uncertainties. The draws are not seeded, so repeated calls differ slightly. It stops with `chess:Model:Pros:missingForcingCurves` when any of the four forcing curves is absent (the run needs `pros_compute_forcing_HC = 1`) and with `chess:Model:Pros:notEligible` for responses without an FB curve: those not fitted by PROS-RB for this structure type, and the overtopping volumes `Q_vol` and `Q_vol_wave_ot`.
 
-FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The GUI offers this plot as "Hazard Curve: RB vs Frequency-Based" ([[GUI Walkthrough]]). The former `frequency_base_comparison_plot` (which ran PROS-FB for every enabled response) and `pse_and_response_overlay_plot` no longer exist.
+FB assumes the water level and wave height of a given frequency happen together, so it is usually above RB, as here. The GUI offers this plot as "Hazard Curve: RB vs Frequency-Based" ([[GUI Walkthrough]]). The plot draws one response; there is no method that runs PROS-FB for every enabled response.
 
 ![RB vs FB comparison for R2%: RB best estimate and confidence levels as solid and dashed lines; FB best estimate (dotted black) from 3.1 to 4.5 m sits well above RB; FB 16 % (dotted blue, 2.4 to 3.6 m) crosses RB near AEF 0.1; FB 84 % (dotted red, 3.7 to 5.5 m) is the top curve, and the y axis extends to 5.5 m so every curve stays in view](images/visualization/pros_fb_comparison_r2p.png)
 
@@ -226,7 +230,7 @@ Gives each storm response an AEF. The Storm Values overlay calls it with `dsw` e
 
 ## LCS plots (`lcs_methods`)
 
-LCS `project_forcing` holds one array per life cycle; LCS `Resp` holds one response series per life cycle, plus `S` (damage progression, rubble mounds only) for Timeseries runs with `csr_call_dpa = 1` ([[CHESS LCS]]). The armor damage plots need `structure.struc_type = 3` and a Timeseries run with seaside or leeside Dn50 switched on.
+LCS `project_forcing` holds one array per life cycle; LCS `Resp` holds one response series per life cycle, plus `S` (damage progression, `chess.Model.LifeCycle.damage_progression`, rubble mounds only) for Timeseries runs with `csr_call_dpa = 1` ([[CHESS LCS]]). The armor damage plots need `structure.struc_type = 3` and a Timeseries run with seaside or leeside Dn50 switched on.
 
 The example run is XC only, 300 life cycles of 50 years, full Poisson sampling.
 
@@ -362,9 +366,9 @@ Six panels that check the LCS storm sampling for one storm type:
 3. **Event type mix** (`event_sampling_distribution`).
 4. **Mean storms by simulation year**, against λ. Shows whether storms are spread evenly through the life cycle.
 5. **Storm selection**: share of samples for each storm against the expected share. XC storms are drawn evenly from the screened storm database, so the expected share is 1 over the number of unique XC storms in `storm` (falling back to `1/Nstm_XC` when `storm` is missing; `Nstm_XC` counts storms before bad-storm removal). For TC it is the intensity bin rate times the storm's frequency within the bin, which needs `dsw` and `storm`.
-6. **Convergence** over the number of life cycles: running mean (with the confidence band of the mean at `lcs_convergence_confidence`, default 95%) and running percentiles (`project_CLs`) of storms per life cycle. With full Poisson sampling, this also shows the targets of `lcs_convergence_check` (λN within the tolerance, Poisson percentiles), the required number of life cycles `nLC_req` and the verdict. The stored result `config.lcs_convergence_results` is used when present. Rate-matched sampling has no targets and no check.
+6. **Convergence** over the number of life cycles: running mean (with the confidence band of the mean at `lcs_convergence_confidence`, default 95%) and running percentiles (`project_CLs`) of storms per life cycle. With full Poisson sampling, this also shows the targets of `chess.Model.LifeCycle.convergence_check` (λN within the tolerance, Poisson percentiles), the required number of life cycles `nLC_req` and the verdict. The stored result `config.lcs_convergence_results` is used when present. Rate-matched sampling has no targets and no check.
 
-λ is `Nstm_XC/Nyrs_XC` for XC, and `dsw.TC_SRR(end)` for TC (or the sample mean when `dsw` is missing). The sampling mode comes from `lcs_sampling_mode(config)`.
+λ is `Nstm_XC/Nyrs_XC` for XC, and `dsw.TC_SRR(end)` for TC (or the sample mean when `dsw` is missing). The sampling mode comes from `chess.Model.LifeCycle.sampling_mode(config)`.
 
 ![Sampling scheme dashboard for the XC run: storms per life cycle match Poisson with lambda N = 275.6; storms per year match Poisson(5.51); event type mix 100 % XC with bars ordered XC, TC Low, TC Mid, TC High; mean storms by year scatter around 5.5; all 232 storms sampled, with sampled shares from 0.0037 to 0.0050 spread evenly around the 1:1 line at the expected share 1/232 = 0.0043; convergence panel says converged, mcs_nLC = 300 ≥ nLC_req = 25](images/visualization/lcs_sampling_scheme_dashboard.png)
 
@@ -372,7 +376,7 @@ Six panels that check the LCS storm sampling for one storm type:
 
 | Method | Use |
 |---|---|
-| `split_into_events(ds_query, value_in)` | Splits each life cycle's series into one cell per storm (Timeseries: storms start where the step counter, column 11, is 0) |
+| `split_into_events(ds_query, value_in)` | Splits each life cycle's series into one cell per storm (Timeseries: storms start where the step counter, column 11 of `chess.Common.lcs_columns`, is 0) |
 | `get_damaging_instances(ds_query, field_to_plot)` | Damage values and time-step indices where an `S_*` series grows |
 
 ---
@@ -395,7 +399,7 @@ Names that can be plotted for the dataset: forcing first, then responses. Overto
 ax = sp.response_vs_forcing_plot(ax, ds_query, x_field, y_field, c_field)
 ```
 
-One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped. Log scales follow `response_library_headers`, for the colour scale too. On a log scale a value of zero or less cannot be drawn: those storms still count as valid but are hidden. The count at the top left reads `<valid> of <total> storms`, plus `(<n> hidden, <fields> ≤ 0)` when some are hidden. The colour field is named in the subtitle (`Color: <label>`), not on the colourbar, so a long label stays inside the panel. An unknown field raises `det_methods:unknownField` with the list of available fields.
+One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks use each storm's single value. Timeseries use the storm maxima, taken field by field, so the x and y values can come from different hours; `Rc` uses its minimum. Storms with a NaN in any of the three fields are dropped. Log scales follow `response_library_headers`, for the colour scale too. On a log scale a value of zero or less cannot be drawn: those storms still count as valid but are hidden. The count at the top left reads `<valid> of <total> storms`, plus `(<n> hidden, <fields> ≤ 0)` when some are hidden. The colour field is named in the subtitle (`Color: <label>`), not on the colourbar, so a long label stays inside the panel. An unknown field raises `chess:Visualization:det_methods:unknownField` with the list of available fields.
 
 ![Response vs forcing: R2% against Hm0 at the toe for 100 XC Peaks storms of a CHS-NA rubble mound DET run, coloured by SWL with the CHESS colormap (subtitle "Color: SWL [m, MSL]") from about 0.2 to 1.15 m; run-up rises from 2.5 to 5.2 m with Hm0 (1.0 to 1.7 m) and the highest points have the highest water levels](images/visualization/det_response_vs_forcing.png)
 
@@ -405,7 +409,7 @@ One point per storm: `x_field` against `y_field`, coloured by `c_field`. Peaks u
 ax = sp.peaks_vs_timeseries_plot(ax, ds_query, field)
 ```
 
-The same field from the Peaks run (x) and the Timeseries run (y), matched by storm ID, with a dashed 1:1 line. Peaks use `ds_query.match_type`. The run needs both datasets (`use_peaks = 1` and `use_timeseries = 1`), otherwise `det_methods:missingDataset` is raised. Points below the line mean the time-varying storm gives a smaller peak than the single Peaks record, for example because the SWL and Hm0 peaks do not happen at the same hour.
+The same field from the Peaks run (x) and the Timeseries run (y), matched by storm ID, with a dashed 1:1 line. Peaks use `ds_query.match_type`. The run needs both datasets (`use_peaks = 1` and `use_timeseries = 1`), otherwise `chess:Visualization:det_methods:missingDataset` is raised. Points below the line mean the time-varying storm gives a smaller peak than the single Peaks record, for example because the SWL and Hm0 peaks do not happen at the same hour.
 
 ![Peaks vs Timeseries: R2% from the Peaks dataset against the peak of the hourly Timeseries R2% for 232 matched storms; most points fall just below the dashed 1:1 line](images/visualization/det_peaks_vs_timeseries.png)
 
@@ -432,13 +436,13 @@ f.UserData.select({'Hm0_toe', 'q'});
 
 ![Response table for XC Timeseries storm 4282: hourly SWL and R2% + SWL elevations plotted over the 240-hour storm on one left axis, SWL [m, IGLD85], R2% + SWL [m]; both columns are one unit group, so the right axis is hidden; the hourly table is below with the SWL and R2p_SWL columns selected](images/visualization/det_response_table_timeseries.png)
 
-*Screenshot note: the two response table images predate Step 30 and show the old window without the control row. `response_table` now lives in `CHESSPlotsBase` (it was in `det_methods`) and covers every workflow.*
+*Screenshot note: the two response table images show the older window without the control row. `response_table` is a method of `chess.Visualization.CHESSPlotsBase` and covers every workflow.*
 
 ---
 
 ## Helpers (`aux_methods`)
 
-Static methods, called as `aux_methods.<name>(...)`.
+Static methods, called as `chess.Visualization.aux_methods.<name>(...)`.
 
 | Method | Use |
 |---|---|

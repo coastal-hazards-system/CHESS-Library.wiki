@@ -1,8 +1,8 @@
 # Low-Crested Breakwater Stability (Dn50_LCBW / Stability Factor FS_LCBW)
 
-> **Retired (2026-10-30).** The low-crested breakwater structure type (formerly `struc_type = 4`) was removed, together with the `compute_dn50_lcbw` switch and the `Dn50_LCBW` / `FS_LCBW` outputs. A project that still uses the 'Low Crested Breakwater' PSE type stops with an "Unsupported PSE type" error. Low and submerged rubble mound crests are sized by the [[Rubblemound Stability ANN]]. The function file is kept in `Structure_Responses/Equations/Retired/`, which is not on the MATLAB path, and this page is kept as reference.
+> **Retired (2026-10-30).** The low-crested breakwater structure type (formerly `struc_type = 4`) was removed, together with the `compute_dn50_lcbw` switch and the `Dn50_LCBW` / `FS_LCBW` outputs. A project that still uses the 'Low Crested Breakwater' PSE type stops with an "Unsupported PSE type" error. Low and submerged rubble mound crests are sized by the [[Rubblemound Stability ANN]]. The function file (`melby_low_crested_stability.m`) is not part of the v3 `chess` package; it lives only in the v2 function library (`Structure_Responses/Equations/Retired/`, branch `main`, up to v2.1.0). This page is kept as reference for those versions ([[Migrating from v2]]).
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Retired/melby_low_crested_stability.m` (formerly dispatched from `compute_structure_response.m`).
+**Source:** `melby_low_crested_stability.m` of the v2 function library (formerly dispatched from the v2 `compute_structure_response.m`); no equivalent in the v3 `chess` package.
 **Applied to:** the removed `struc_type = 4` (Low-Crested Breakwater). PROS and DET computed the stone size `Dn50_LCBW`; LCS computed the stability factor `FS_LCBW` for the existing stone.
 **Enable flag:** formerly `config.compute_dn50_lcbw` (removed)
 

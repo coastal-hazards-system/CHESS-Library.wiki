@@ -1,10 +1,11 @@
 ### [Home](Home)
 - [Getting Started](Getting-Started)
 - [GUI Walkthrough](GUI-Walkthrough)
-  - [Project Class (chessProject)](CHESS-Project-Class)
+  - [Project Class (chess.Project)](CHESS-Project-Class)
 
 ### Model Architecture
 - [Pipeline Overview](Model-Architecture)
+- [Class Reference](Class-Reference)
 - [Model Inputs](Model-Inputs)
 - [Model Outputs](Model-Outputs)
 - [Hotstart Levels](Hotstart-Levels)
@@ -63,4 +64,6 @@
 
 ### Reference
 - [Config Reference](config_reference)
+- [Migrating from v2](Migrating-from-v2)
+- [Release v3.0.0](Release-v3.0.0)
 - [Release v2.1.0](Release-v2.1.0)

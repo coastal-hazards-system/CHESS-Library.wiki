@@ -1,8 +1,8 @@
 # Oblique Waves Influence Factor (gamma_beta)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_Influence_Factors/oblique_waves_influence_factor.m` (called by `call_eurotop_ifactors.m`)
-**Applies to:** `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), through the factors passed to `Eurotop_r2p_q_Final.m`
-**Enable flag:** none of its own. It runs wherever `call_eurotop_ifactors.m` runs, that is, whenever the run-up or overtopping responses are computed ([[EurOtop Wave Runup R2p]], [[EurOtop Overtopping Discharge q]])
+**Source:** `chess.Equations.oblique_waves_influence_factor` (called by the influence factor step of `chess.ProtectionSystem`, used by `runup_and_overtopping`)
+**Applies to:** `struc_type` 1 (Levee), 2 (Floodwall), 3 (Rubblemound), through the factors passed to `chess.Equations.Eurotop_r2p_q_Final`
+**Enable flag:** none of its own. It runs wherever the influence factor step of `chess.ProtectionSystem` runs, that is, whenever the run-up or overtopping responses are computed ([[EurOtop Wave Runup R2p]], [[EurOtop Overtopping Discharge q]])
 
 ## What it models
 
@@ -21,19 +21,19 @@ No wave angle, structure orientation or wave directional spreading enters the ca
 
 | Symbol | Meaning | Units | Source |
 |---|---|---|---|
-| `Nstrm` (input) | Size vector of the output, passed straight to `ones`. `call_eurotop_ifactors.m` passes `size(Hm0)`, so both outputs have the shape of the wave height array at the forcing rows | — | `size(Hm0)` in `call_eurotop_ifactors.m` |
-| `gamma_beta_r2p` (output) | Oblique wave factor for run-up, `ones(Nstrm)` | — | Stored in `gammas.gamma_beta_r2p`; passed to `Eurotop_r2p_q_Final.m` as `gamma_beta_r2p` |
-| `gamma_beta_q` (output) | Oblique wave factor for overtopping, `ones(Nstrm)` | — | Stored in `gammas.gamma_beta_q`; passed to `Eurotop_r2p_q_Final.m` as `gamma_beta_OT` |
+| `Nstrm` (input) | Size vector of the output, passed straight to `ones`. the influence factor step of `chess.ProtectionSystem` passes `size(Hm0)`, so both outputs have the shape of the wave height array at the forcing rows | — | `size(Hm0_toe)` in the influence factor step of `chess.ProtectionSystem` |
+| `gamma_beta_r2p` (output) | Oblique wave factor for run-up, `ones(Nstrm)` | — | Stored in `gammas.gamma_beta_r2p`; passed to `chess.Equations.Eurotop_r2p_q_Final` as `gamma_beta_r2p` |
+| `gamma_beta_q` (output) | Oblique wave factor for overtopping, `ones(Nstrm)` | — | Stored in `gammas.gamma_beta_q`; passed to `chess.Equations.Eurotop_r2p_q_Final` as `gamma_beta_OT` |
 
 ## How CHESS calls it
 
-`call_eurotop_ifactors.m` runs once per forcing array (one call per storm in Timeseries mode) and calls
+The influence factor step of `chess.ProtectionSystem` runs once per forcing array (one call per storm in Timeseries mode) and calls
 
 ```matlab
-[gammas.gamma_beta_r2p, gammas.gamma_beta_q] = oblique_waves_influence_factor(size(Hm0));
+[gammas.gamma_beta_r2p, gammas.gamma_beta_q] = chess.Equations.oblique_waves_influence_factor(size(Hm0_toe));
 ```
 
-`compute_structure_response.m` then passes `gamma_beta_r2p` and `gamma_beta_q` to `Eurotop_r2p_q_Final.m`, where they multiply the run-up terms (Eqs. 5.1, 5.2, 6.1) and divide inside the overtopping exponentials (Eqs. 5.10, 5.11, 5.18, 6.5). With a value of 1 they leave every result unchanged. The floodwall branch of `Eurotop_r2p_q_Final.m` does not use the gamma factors at all.
+`chess.ProtectionSystem.runup_and_overtopping` then passes `gamma_beta_r2p` and `gamma_beta_q` to `chess.Equations.Eurotop_r2p_q_Final`, where they multiply the run-up terms (Eqs. 5.1, 5.2, 6.1) and divide inside the overtopping exponentials (Eqs. 5.10, 5.11, 5.18, 6.5). With a value of 1 they leave every result unchanged. The floodwall branch of `chess.Equations.Eurotop_r2p_q_Final` does not use the gamma factors at all.
 
 ## Notes / limitations
 

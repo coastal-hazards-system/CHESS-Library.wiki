@@ -1,10 +1,10 @@
 # Melby Seaside Armor Stone Stability (Dn50)
 
-> **Legacy option.** By default (`dn50_use_legacy_model = 0`) rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]]. With `dn50_use_legacy_model = 1` CHESS computes the seaside `Dn50` with this equation instead (leeside: [[Van Gent Leeside Armor Stone Stability Dn50]]), with the coefficients `km1`/`km2` from `load_empirical_coefficients` and the number of waves from the per-storm `storm_duration` (never `dt`). The function is in `Structure_Responses/Equations/Stability/` (on the MATLAB path). The same momentum-flux load is used by the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]].
+> **Legacy option.** By default (`dn50_use_legacy_model = 0`) rubble mound `Dn50` and `Dn50_Lee` come from the [[Rubblemound Stability ANN]]. With `dn50_use_legacy_model = 1` CHESS computes the seaside `Dn50` with this equation instead (leeside: [[Van Gent Leeside Armor Stone Stability Dn50]]), with the coefficients `km1`/`km2` from `CHESS_empirical_coefficients.txt` (read by `chess.ProtectionSystem.RubbleMound`) and the number of waves from the per-storm `storm_duration` (never `dt`). The function is `chess.Equations.melby_Dn50_seaside_stability`. The same momentum-flux load is used by the LCS seaside damage progression, [[Seaside Armor Damage Progression LCS CSR]].
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Stability/melby_Dn50_seaside_stability.m` (called from `compute_structure_response.m` when `dn50_use_legacy_model = 1`).
+**Source:** `chess.Equations.melby_Dn50_seaside_stability`, called by `chess.Equations.legacy_rubblemound_stability` (from `chess.ProtectionSystem.RubbleMound.stone_sizes`) when `dn50_use_legacy_model = 1`.
 **Applied to:** `struc_type = 3` (Rubblemound).
-**Enable flag:** `config.compute_dn50_seaside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the seaside ANN). NaN rules are those of the equation: `Hs <= 0.1`, a dry toe (`h <= 0`) or `Rc/Dn50 < 1` give NaN. `compute_structure_response.m` applies the same rules to the result through `stone_size_validity.m` ([[Rubblemound Stability ANN]]: seaside rules 0 and 11), also where the submerged correction is on.
+**Enable flag:** `config.compute_dn50_seaside` together with `config.dn50_use_legacy_model = 1` (with `0` the switch runs the seaside ANN). NaN rules are those of the equation: `Hs <= 0.1`, a dry toe (`h <= 0`) or `Rc/Dn50 < 1` give NaN. `chess.Equations.legacy_rubblemound_stability` applies the same rules to the result through `chess.Equations.stone_size_validity` ([[Rubblemound Stability ANN]]: seaside rules 0 and 11), also where the submerged correction is on.
 
 ## What it models
 
@@ -17,7 +17,7 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 - **Two breaking regimes.** Plunging waves (steep waves, `sm ≥ smc`) and surging waves (`sm < smc`) load the slope differently; the switch is the critical steepness `smc = cot(α)^−3`. Permeability `P` lets the core absorb part of the wave, so a permeable mound needs smaller stones.
 - **Damage grows with storm length.** Damage `S` grows with the number of waves `Nz = duration / Tm` (as `Nz^0.5`), so a longer duration needs a larger stone for the same `S`. In CHESS the duration is the forcing `storm_duration` (the event length of the storm, not the Timeseries row time step `dt`): `config.storm_duration`, or with `compute_storm_duration = 1` the SWL-hydrograph duration of each Timeseries storm.
 - **Design question.** Given a target damage `S` (`seaside_design_S`), what stone size is needed? The LCS counterpart, [[Seaside Armor Damage Progression LCS CSR]], asks the reverse: given the stone, how much damage accumulates?
-- **When it is not valid** the result is NaN: small waves (`Hm0 ≤ 0.1 m`), a dry toe, or a crest too low for the stone (`Rc / Dn50 < 1`, low-crested or submerged). A submerged crest is handled by [[Submerged Armor Stone Stability Dn50]] when `compute_dn50_submerged = 1`.
+- **When it is not valid** the result is NaN: small waves (`Hm0 ≤ 0.1 m`), a dry toe, or a crest too low for the stone (`Rc / Dn50 < 1`, low-crested or submerged). A submerged crest is handled by [[Submerged Armor Stone Stability Dn50]] when `dn50_legacy_submerged_correction = 1`.
 
 ## Conceptual diagram
 
@@ -25,7 +25,7 @@ This equation estimates the required nominal armor stone diameter (Dn50) on the 
 
 ## The equation
 
-Source: header comment attributes authorship to Jeff Melby (May 2012), later modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. The critical wave steepness term is explicitly annotated in-code as **"Melby & Kobayashi (2011)"**, matching the publication *Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." Journal of Coastal Research 27(1): 110–119* (cited in the "RELEVANT PUBLICATIONS" list of `chess_csr_dpa.m`, which documents the same underlying methodology family). The momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach also referenced there as *Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." Proc. of Coastal Structures 2003, 53–65*.
+Source: the function header credits Jeffrey A. Melby (the v2 header read: Jeff Melby, May 2012, later modified by Abigail Stehno, Dec 2020 and Nov 2021). The critical wave steepness term is explicitly annotated in-code as **"Melby & Kobayashi (2011)"**, matching the publication *Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." Journal of Coastal Research 27(1): 110–119* (cited in the "RELEVANT PUBLICATIONS" list of the v2.1.0 damage progression code, which documents the same underlying methodology family). The momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach also referenced there as *Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." Proc. of Coastal Structures 2003, 53–65*.
 
 **Momentum flux:**
 
@@ -35,7 +35,7 @@ A1 = 0.180 · (Hsig/h)^-0.391
 Mf = A0 · (h / (g·Tm²))^(-A1)
 ```
 
-**Local wave steepness (from linear dispersion relation, `wavnum1_VG`):**
+**Local wave steepness (from linear dispersion relation, `chess.BoundaryConditions.waves.wave_number`):**
 
 ```
 km = wave number at Tm
@@ -91,7 +91,7 @@ When it was called, with the (now removed) `config.compute_dn50_submerged = 1`, 
 
 ## References
 
-- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119. — the critical wave steepness term (`smc = cot(α)^-3`) is explicitly annotated in-code as "Melby & Kobayashi (2011)"; the full citation is transcribed from `chess_csr_dpa.m`'s "RELEVANT PUBLICATIONS" list, which documents the same underlying momentum-flux/damage methodology family.
-- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE. — the momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach cited under this title/venue in `chess_csr_dpa.m`'s reference list; not independently re-cited inside `melby_Dn50_seaside_stability.m` itself.
+- Melby, J. A., and N. K. Kobayashi. 2011. "Stone Armor Damage Initiation and Progression." *Journal of Coastal Research* 27(1): 110–119. — the critical wave steepness term (`smc = cot(α)^-3`) is explicitly annotated in-code as "Melby & Kobayashi (2011)"; the full citation is transcribed from the "RELEVANT PUBLICATIONS" list of the v2.1.0 damage progression code (now `chess.Equations.seaside_armor_stone_damage`), which documents the same underlying momentum-flux/damage methodology family.
+- Melby, J. A., and S. A. Hughes. 2004. "Armor Stability Based on Wave Momentum Flux." *Proceedings of Coastal Structures 2003*, 53–65. Reston, VA: ASCE. — the momentum-flux formulation (`Mf`, `A0`, `A1`) matches the approach cited under this title/venue in the reference list of the v2.1.0 damage progression code; not independently re-cited inside `chess.Equations.melby_Dn50_seaside_stability` itself.
 - Melby, J. A. Author attribution ("Written by Jeff Melby May 2012") per this file's own header, modified by Abigail Stehno (Dec 2020, Nov 2021) to add low-crested-breakwater handling. No specific paper title is attached to this authorship credit in the file itself — it is a general authorship/revision-history note, not a citation to a specific publication.
 - A commented-out, inactive alternative low-crested block in this same file cites **Burcharth et al. 2006, Eq. 5** (per CEM) by author/year only — no full title given in-code; not used by the active dispatch (see [[Melby Low Crested Breakwater Stability]] for the active LCBW path) and not independently verified here.

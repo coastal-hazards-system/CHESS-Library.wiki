@@ -1,8 +1,8 @@
 # Surface Roughness Influence Factor (gamma_f)
 
-**Source:** `CHESS_Library/Structure_Responses/Equations/Overtopping/Eurotop_Influence_Factors/surface_roughness_influence_factor.m` (called by `call_eurotop_ifactors.m`)
+**Source:** `chess.Equations.surface_roughness_influence_factor` (called by the influence factor step of `chess.ProtectionSystem`, used by `runup_and_overtopping`)
 **Applies to:** `struc_type` 1 (Levee) and 3 (Rubblemound). The function also runs for floodwalls, but the floodwall overtopping equations do not use `gamma_f`
-**Enable flag:** none of its own. It runs wherever `call_eurotop_ifactors.m` runs ([[EurOtop Wave Runup R2p]], [[EurOtop Overtopping Discharge q]])
+**Enable flag:** none of its own. It runs wherever the influence factor step of `chess.ProtectionSystem` runs ([[EurOtop Wave Runup R2p]], [[EurOtop Overtopping Discharge q]])
 
 ## What it models
 
@@ -33,13 +33,13 @@ Rows where `Hm0` is NaN fail both comparisons and keep the initial value 1. The 
 |---|---|---|---|
 | `gamma_f` (input) | Structure roughness influence factor, scalar. A value above 1 flags grass | — | `structure.roughness_ifactor` (from `config.roughness_ifactor`) |
 | `Hm0` | Spectral significant wave height at the toe | m | Project forcing at the toe |
-| `gamma_f` (output) | Roughness influence factor, one value per forcing row, size of `Hm0` | — | Stored in `gammas.gamma_f`; passed to `Eurotop_r2p_q_Final.m` as `gamma_f` |
+| `gamma_f` (output) | Roughness influence factor, one value per forcing row, size of `Hm0` | — | Stored in `gammas.gamma_f`; passed to `chess.Equations.Eurotop_r2p_q_Final` as `gamma_f` |
 
 ## How CHESS applies it
 
-`call_eurotop_ifactors.m` calls `surface_roughness_influence_factor(structure.roughness_ifactor, Hm0)` and stores the result in `gammas.gamma_f`. `compute_structure_response.m` passes it to `Eurotop_r2p_q_Final.m`:
+The influence factor step of `chess.ProtectionSystem` calls `chess.Equations.surface_roughness_influence_factor(roughness_ifactor, Hm0_toe)` and stores the result in `gammas.gamma_f`. `chess.ProtectionSystem.runup_and_overtopping` passes it to `chess.Equations.Eurotop_r2p_q_Final`:
 
-| Structure type | Use of `gamma_f` in `Eurotop_r2p_q_Final.m` |
+| Structure type | Use of `gamma_f` in `chess.Equations.Eurotop_r2p_q_Final` |
 |---|---|
 | 1 Levee, 2 <= cot(alpha) <= 9.99 | Multiplies the run-up terms (Eqs. 5.1, 5.2) and divides inside the overtopping exponentials (Eqs. 5.10, 5.11) |
 | 1 Levee, 0.1 < cot(alpha) < 2 | Not used (run-up Eq. 5.6 and overtopping Eq. 5.18 contain no `gamma_f`) |
